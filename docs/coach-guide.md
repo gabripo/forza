@@ -112,7 +112,11 @@ back out. The family coach can change or delete only the meals they logged for s
 **Your family today**: everyone's calories against their target, and behind it a page with each person's daily
 targets and meals, day by day, with each meal's macros and **+ Meal** to log one for them. Tapping a meal shows
 its foods, and **Change the foods** lets the family coach correct amounts or foods; that person's app then scores it
-again. Meals from another app (Build With Science) are changed there. Nobody else sees the page.
+again. Meals from another app (Build With Science) are changed there. **Copy this meal** keeps a whole meal (all its
+parts) on the phone; **Paste** under anyone (on the day shown, even another day) puts it into their food log, as the
+same or another meal of the day and at a portion (50–150%), then **Change the amounts** sets what they really ate,
+and **Undo** takes it back out. A pasted meal is a plain meal logged by hand: no sync ever replaces or deletes it, and
+a meal synced from another app is never pasted back into its own person's log. Nobody else sees the page.
 
 ## 4. Steps, weight and smart scales
 

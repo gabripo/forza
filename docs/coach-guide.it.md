@@ -114,7 +114,12 @@ per qualcun altro. Nella Home ha anche **La tua famiglia oggi**: le calorie di t
 toccandola, una pagina con gli obiettivi del giorno e i pasti di ognuno, giorno per giorno, con **+ Pasto** per
 registrarne uno per quella persona, con i macronutrienti di ogni pasto. Toccando un pasto si vedono i suoi alimenti, e
 **Cambia i cibi** permette di correggere quantità o alimenti; poi l'app di quella persona ricalcola il punteggio. I
-pasti che arrivano da un'altra app (Build With Science) si modificano lì. Nessun altro vede la pagina.
+pasti che arrivano da un'altra app (Build With Science) si modificano lì. **Copia questo pasto** tiene un pasto intero
+(tutte le sue parti) sul telefono; **Incolla** sotto una persona (nel giorno mostrato, anche un altro giorno) lo mette
+nel suo diario, come lo stesso pasto o un altro e in una porzione (50–150%), poi **Cambia le quantità** imposta quello
+che ha mangiato davvero, e **Annulla** lo toglie. Un pasto incollato è un normale pasto registrato a mano: nessuna
+sincronizzazione lo sostituisce o lo cancella, e un pasto sincronizzato da un'altra app non si incolla mai di nuovo
+nel diario della sua stessa persona. Nessun altro vede la pagina.
 
 ## 4. Passi, peso e bilance smart
 

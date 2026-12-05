@@ -515,6 +515,12 @@ export async function getFamilyMeal(id: string): Promise<(FoodLog & { person: st
   return error ? null : ((data as (FoodLog & { person: string }) | null) ?? null)
 }
 
+/** Meals pasted by the family coach (rows from pasteRows): into their own log or someone else's. Returns their ids. */
+export async function pasteMeals(rows: Omit<FoodLog, 'id'>[]): Promise<string[]> {
+  if (!rows.length) return []
+  return (check(await supabase.from('food_logs').insert(rows).select('id')) as { id: string }[]).map((r) => r.id)
+}
+
 /** The family coach changes someone's meal: its foods, totals, name and part of the day; their app scores it again. */
 export async function changeFamilyMeal(id: string, meal: Pick<FoodLog, 'items' | 'meal' | 'title' | 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g' | 'fiber_g' | 'sugar_g'> & Partial<Pick<FoodLog, 'salt_g' | 'satfat_g'>>): Promise<void> {
   check(await supabase.rpc('family_change_meal', { p_id: id, p_meal: meal }))
