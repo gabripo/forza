@@ -1,29 +1,33 @@
-import { ChevronLeft, ChevronRight, Pencil, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ClipboardPaste, Copy, Pencil, Plus, Undo2, X } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { KcalBar } from '../components/FamilyCard'
 import { useLogFor } from '../components/LogFor'
-import { Button, Card, Loading, PageHeader, Sheet } from '../components/ui'
+import { Button, Card, Loading, PageHeader, Segmented, Sheet } from '../components/ui'
 import { useApp } from '../lib/auth'
 import { daysAgo, localDay } from '../lib/calc'
-import { getFamilyOverview, useAsync, type FamilyMember } from '../lib/data'
+import { deleteFoods, getFamilyMeal, getFamilyOverview, pasteMeals, useAsync, type FamilyMember } from '../lib/data'
 import { eatenOf, useIsFamilyCoach } from '../lib/family'
 import { useI18n } from '../lib/i18n'
 import { dayDate, LOG_DAYS_BACK, startMeal, type LogStart } from '../lib/logDay'
 import { isSynced } from '../lib/mealAnomaly'
-import type { Meal } from '../lib/types'
+import { pastable, pastedKcal, pasteRows, useMealClipboard, type CopiedMeal } from '../lib/mealClipboard'
+import type { FoodLog, Meal } from '../lib/types'
 
 const MEALS: Meal[] = ['breakfast', 'lunch', 'snack', 'dinner']
 type FamilyMeal = FamilyMember['meals'][number]
+// A portion of the copied meal, for someone who ate less or more of it.
+const PORTIONS = [0.5, 0.75, 1, 1.25, 1.5]
 
 /**
  * The family at a glance, for the family coach only: day by day, each person's daily targets and what they logged,
  * meal by meal, with each meal's macros. Kept short for a phone; Forza! Coach on the computer has everything else. A
- * meal opens to show its foods and to change them; a meal can be logged for anyone, on the day shown.
+ * meal opens to show its foods and to change them; a meal can be logged for anyone, on the day shown. A whole meal can
+ * be copied and pasted into anyone's log (their own, the coach's, on any day shown), then its amounts changed.
  */
 export function Family() {
-  const { t, date } = useI18n()
-  const { session } = useApp()
+  const { t, date, num } = useI18n()
+  const { session, profile } = useApp()
   const me = session?.user.id
   const coach = useIsFamilyCoach()
   const navigate = useNavigate()
@@ -31,10 +35,18 @@ export function Family() {
   // Back from changing a meal: on the day it was eaten.
   const back = useLocation().state as { offset?: number } | null
   const [offset, setOffset] = useState(() => Math.min(LOG_DAYS_BACK, Math.max(0, Number(back?.offset) || 0)))
-  // A meal opened: its foods, and the way to change them.
-  const [opened, setOpened] = useState<{ person: FamilyMember; meal: Meal } | null>(null)
+  // A meal opened (whose, which): its foods, and the ways to change and copy them. Read from the day's data, so it
+  // shows a meal just pasted too.
+  const [opened, setOpened] = useState<{ person: string; meal: Meal } | null>(null)
   const day = localDay(daysAgo(offset))
-  const { data, loading, error } = useAsync(() => (coach ? getFamilyOverview(day) : Promise.resolve([])), [day, coach])
+  const { data, loading, error, reload } = useAsync(() => (coach ? getFamilyOverview(day) : Promise.resolve([])), [day, coach])
+  const clipboard = useMealClipboard()
+  const [copying, setCopying] = useState(false)
+  const [copyError, setCopyError] = useState(false)
+  // Whose log the copied meal is being pasted into; then what was pasted, to change its amounts or undo it.
+  const [pasteTo, setPasteTo] = useState<FamilyMember | null>(null)
+  const [pasted, setPasted] = useState<{ person: string; name: string; meal: Meal; ids: string[]; kcal: number; day: string } | null>(null)
+  const [undoing, setUndoing] = useState(false)
 
   if (coach === null) return <Loading />
   if (!coach) {
@@ -50,6 +62,50 @@ export function Family() {
 
   // The coach first, then everyone else by name.
   const people = data ? [...data.filter((p) => p.id === me), ...data.filter((p) => p.id !== me)] : []
+  const openedPerson = opened ? people.find((p) => p.id === opened.person) : undefined
+  const openedLogs = openedPerson && opened ? openedPerson.meals.filter((m) => m.meal === opened.meal) : []
+
+  /** The opened meal, all its parts in full (their values, salt, fibre…), kept to paste. */
+  async function copyOpened() {
+    if (!openedPerson || !opened || !openedLogs.length) return
+    setCopying(true)
+    setCopyError(false)
+    try {
+      const full = await Promise.all(openedLogs.map((l) => getFamilyMeal(l.id)))
+      // Without the name the family function adds: each part as it is kept.
+      const logs = full.filter((l): l is FoodLog & { person: string } => Boolean(l)).map((l) => {
+        const row: Partial<FoodLog & { person: string }> = { ...l }
+        delete row.person
+        return row as FoodLog
+      })
+      if (!logs.length) throw new Error('gone')
+      clipboard.copy({ from: openedPerson.id, fromName: openedPerson.name, meal: opened.meal, day, logs })
+      setOpened(null)
+    } catch {
+      setCopyError(true)
+    } finally {
+      setCopying(false)
+    }
+  }
+
+  async function undoPaste() {
+    if (!pasted) return
+    setUndoing(true)
+    try {
+      await deleteFoods(pasted.ids)
+      setPasted(null)
+      await reload()
+    } finally {
+      setUndoing(false)
+    }
+  }
+
+  /** Change the amounts of what was just pasted: one part opens straight to its foods, more open the meal. */
+  function changePasted() {
+    if (!pasted) return
+    if (pasted.ids.length === 1) navigate(`/food/edit/${pasted.ids[0]}`, { state: { back: '/family' } })
+    else setOpened({ person: pasted.person, meal: pasted.meal })
+  }
 
   /** A meal for this person on the day shown, starting on the first main meal they have not logged. */
   function addFor(p: FamilyMember) {
@@ -70,15 +126,77 @@ export function Family() {
         </button>
       </div>
       {error ? <p className="rounded-2xl bg-danger-soft p-3">{t('family.failed')}</p> : null}
+      {pasted ? (
+        <Card tone="leaf">
+          <p className="font-semibold">{t('mealPaste.done', { meal: t(`meal.${pasted.meal}`), name: pasted.name, kcal: num(pasted.kcal) })}</p>
+          <p className="mt-1 text-sm text-ink-2">{t('mealPaste.doneHint')}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button onClick={changePasted}>
+              <Pencil className="size-4" aria-hidden /> {t('mealPaste.change')}
+            </Button>
+            <Button variant="secondary" onClick={() => void undoPaste()} loading={undoing}>
+              <Undo2 className="size-4" aria-hidden /> {t('mealPaste.undo')}
+            </Button>
+          </div>
+        </Card>
+      ) : clipboard.copied ? (
+        <Card tone="sky">
+          <div className="flex items-start gap-2">
+            <Copy className="mt-0.5 size-5 shrink-0" aria-hidden />
+            <p className="min-w-0 flex-1">
+              <b>{t('mealPaste.copied', { meal: t(`meal.${clipboard.copied.meal}`), name: clipboard.copied.fromName, kcal: num(pastedKcal(clipboard.copied.logs)) })}</b>
+              <span className="block text-sm text-ink-2">{t('mealPaste.copiedHint')}</span>
+            </p>
+            <button onClick={clipboard.clear} className="grid size-10 shrink-0 place-items-center rounded-full active:bg-card" aria-label={t('mealPaste.clear')}>
+              <X className="size-5" />
+            </button>
+          </div>
+        </Card>
+      ) : null}
       {loading && !data ? <Loading /> : null}
       {people.map((p) => (
-        <PersonCard key={p.id} person={p} me={p.id === me} day={day} onAdd={() => addFor(p)} onOpen={(meal) => setOpened({ person: p, meal })} />
+        <PersonCard
+          key={p.id}
+          person={p}
+          me={p.id === me}
+          day={day}
+          onAdd={() => addFor(p)}
+          onOpen={(meal) => setOpened({ person: p.id, meal })}
+          copied={clipboard.copied && pastable(clipboard.copied, p.id).length ? clipboard.copied : null}
+          onPaste={() => {
+            setPasted(null)
+            setPasteTo(p)
+          }}
+        />
       ))}
-      <Sheet open={Boolean(opened)} onClose={() => setOpened(null)} title={opened ? t('family.mealOf', { meal: t(`meal.${opened.meal}`), name: opened.person.name }) : ''}>
-        {opened ? (
-          <MealFoods
-            logs={opened.person.meals.filter((m) => m.meal === opened.meal)}
-            onChange={(id) => navigate(`/food/edit/${id}`, { state: { back: '/family' } })}
+      <Sheet open={Boolean(opened && openedPerson)} onClose={() => setOpened(null)} title={opened && openedPerson ? t('family.mealOf', { meal: t(`meal.${opened.meal}`), name: openedPerson.name }) : ''}>
+        {opened && openedPerson ? (
+          <div className="grid gap-3">
+            <MealFoods logs={openedLogs} onChange={(id) => navigate(`/food/edit/${id}`, { state: { back: '/family' } })} />
+            {openedLogs.length ? (
+              <Button variant="secondary" onClick={() => void copyOpened()} loading={copying}>
+                <Copy className="size-5" aria-hidden /> {t('mealPaste.copy')}
+              </Button>
+            ) : null}
+            {copyError ? <p className="rounded-xl bg-danger-soft p-2 text-sm">{t('mealPaste.copyError')}</p> : null}
+          </div>
+        ) : null}
+      </Sheet>
+      <Sheet open={Boolean(pasteTo && clipboard.copied)} onClose={() => setPasteTo(null)} title={pasteTo ? t('mealPaste.title', { name: pasteTo.name }) : ''}>
+        {pasteTo && clipboard.copied && me ? (
+          <PasteMeal
+            copied={clipboard.copied}
+            to={pasteTo}
+            day={day}
+            onPaste={async (meal, factor) => {
+              const logs = pastable(clipboard.copied!, pasteTo.id)
+              const ids = await pasteMeals(pasteRows(logs, { to: pasteTo.id, me, myName: profile?.display_name || null, day, meal, factor }))
+              setPasteTo(null)
+              setPasted({ person: pasteTo.id, name: pasteTo.name, meal, ids, kcal: pastedKcal(logs, factor), day })
+              // Up to what was pasted, with the way to change its amounts.
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+              await reload()
+            }}
           />
         ) : null}
       </Sheet>
@@ -87,7 +205,23 @@ export function Family() {
 }
 
 /** One person on one day: the targets, what was eaten of them, and the meals logged. */
-function PersonCard({ person, me, day, onAdd, onOpen }: { person: FamilyMember; me: boolean; day: string; onAdd: () => void; onOpen: (meal: Meal) => void }) {
+function PersonCard({
+  person,
+  me,
+  day,
+  onAdd,
+  onOpen,
+  copied,
+  onPaste,
+}: {
+  person: FamilyMember
+  me: boolean
+  day: string
+  onAdd: () => void
+  onOpen: (meal: Meal) => void
+  copied: CopiedMeal | null
+  onPaste: () => void
+}) {
   const { t, num, date } = useI18n()
   const eaten = eatenOf(person.meals)
   const tg = person.target
@@ -160,6 +294,12 @@ function PersonCard({ person, me, day, onAdd, onOpen }: { person: FamilyMember; 
       ) : (
         <p className="mt-3 border-t border-line pt-3 text-ink-3">{t('family.nothingYet')}</p>
       )}
+      {/* A meal copied: pasted here, into this person's log on the day shown. */}
+      {copied ? (
+        <Button variant="secondary" block className="mt-3" onClick={onPaste} aria-label={t('mealPaste.pasteFor', { meal: t(`meal.${copied.meal}`), name: person.name })}>
+          <ClipboardPaste className="size-5 text-brand" aria-hidden /> {t('mealPaste.paste', { meal: t(`meal.${copied.meal}`) })}
+        </Button>
+      ) : null}
     </Card>
   )
 }
@@ -212,5 +352,57 @@ function MealFoods({ logs, onChange }: { logs: FamilyMeal[]; onChange: (id: stri
         </li>
       ))}
     </ul>
+  )
+}
+
+/**
+ * Pasting a copied meal into someone's log: which meal of the day it goes to (the same, unless changed) and how much
+ * of it they had; then each food's amount can still be changed.
+ */
+function PasteMeal({ copied, to, day, onPaste }: { copied: CopiedMeal; to: FamilyMember; day: string; onPaste: (meal: Meal, factor: number) => Promise<void> }) {
+  const { t, num, date } = useI18n()
+  const [meal, setMeal] = useState<Meal>(copied.meal)
+  const [factor, setFactor] = useState(1)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const logs = pastable(copied, to.id)
+  // Parts synced from another app stay out of their own person's log: that app brings them back already.
+  const left = copied.logs.length - logs.length
+  const already = to.meals.filter((m) => m.meal === meal)
+  async function paste() {
+    setBusy(true)
+    setFailed(false)
+    try {
+      await onPaste(meal, factor)
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="grid gap-4">
+      <div className="rounded-2xl bg-card-2 p-3">
+        <p className="font-semibold">{t('family.mealOf', { meal: t(`meal.${copied.meal}`), name: copied.fromName })}</p>
+        <p className="text-sm text-ink-2">{logs.map((l) => l.title).join(', ')}</p>
+      </div>
+      <div>
+        <p className="mb-1 font-semibold">{t('when.meal')}</p>
+        <Segmented options={MEALS.map((m) => ({ value: m, label: t(`meal.${m}`) }))} value={meal} onChange={setMeal} />
+      </div>
+      <div>
+        <p className="mb-1 font-semibold">{t('mealPaste.portion', { name: to.name })}</p>
+        <Segmented options={PORTIONS.map((p) => ({ value: p, label: `${num(p * 100)}%` }))} value={factor} onChange={setFactor} />
+      </div>
+      <p className="text-ink-2">
+        {t('mealPaste.into', { name: to.name, day: date(dayDate(day), { weekday: 'long', day: 'numeric', month: 'short' }), kcal: num(pastedKcal(logs, factor)) })}
+      </p>
+      {already.length ? <p className="rounded-xl bg-sun-soft p-2 text-sm">{t('mealPaste.already', { name: to.name, meal: t(`meal.${meal}`), kcal: num(eatenOf(already).kcal) })}</p> : null}
+      {left ? <p className="text-sm text-ink-3">{t('mealPaste.syncedLeft', { n: left })}</p> : null}
+      {failed ? <p className="rounded-xl bg-danger-soft p-2 text-sm">{t('common.saveError')}</p> : null}
+      <Button size="lg" block onClick={() => void paste()} loading={busy}>
+        <ClipboardPaste className="size-5" aria-hidden /> {t('mealPaste.confirm', { name: to.name })}
+      </Button>
+    </div>
   )
 }

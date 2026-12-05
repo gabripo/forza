@@ -469,6 +469,16 @@ targets on or before the day (`target_history`, kept each day their app opens, o
 says from when) and their meals of the day. Read-only: the rules on `food_logs` do not change. The section is in
 the shared Home list (`coach: true`), shown and listed in "Arrange the Home page" for the family coach only.
 
+**Copy and paste a meal (family coach only).** In an opened meal, **Copy this meal** reads every part in full through
+`family_meal()` and keeps it in `sessionStorage` (`forza.mealClipboard`, this phone only, until put away). Each
+person's card then has **Paste**: the meal of the day (the copied one by default) and a portion (50–150%), into the
+day shown, at that meal's usual time (never after now). The rows are inserted by the app under the rules already on
+`food_logs` (own meals, or `logged_by` = the coach for someone else, as when the coach logs a meal for them):
+`source = 'manual'`, no photo, no `shared_by`/`shared_from`, score cleared for that person's app. So neither the
+Health Connect nor the Build With Science sync, which only replace or delete `health_connect` and `import` rows, ever
+touches them; a synced part is left out when pasting into its own person's log (it would count twice). Then
+**Change the amounts** opens "Change the meal" on it, and **Undo** deletes what was pasted.
+
 **What should I order?** ("Cosa prendo dal menu?"): a photo of a restaurant menu, or the dishes written or
 dictated. Two AI steps in `food-estimate` (mode `menu`): a quick, low-cost model (the lite models of the order
 first) reads the menu into dishes with rough values per portion; a stronger model (`FOOD_AI_REASONING_ORDER`,
