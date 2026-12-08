@@ -531,6 +531,14 @@ export async function getFamilyWeek(monday: Date): Promise<FamilyWeekMember[]> {
   return check(await supabase.rpc('family_week', { p_from: from.toISOString(), p_to: to.toISOString() })) as FamilyWeekMember[]
 }
 
+/** The whole family over the last 7 days, today included (for the runs of days on the protein target). */
+export async function getFamilyRecent(): Promise<FamilyWeekMember[]> {
+  const now = new Date()
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6)
+  const to = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  return check(await supabase.rpc('family_week', { p_from: from.toISOString(), p_to: to.toISOString() })) as FamilyWeekMember[]
+}
+
 /** This person's week starting on this Monday: their meals (light) and their targets of those days. */
 export async function getMyWeek(monday: Date): Promise<{ meals: FamilyWeekMember['meals']; targets: DayTarget[] }> {
   const me = await myId()

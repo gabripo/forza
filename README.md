@@ -62,6 +62,9 @@ and adjust their plan from your own computer.
   every week "What happened last week". The week in bars: calories day by day, macros on average. After days short
   of protein (or of calories, when not losing fat), a few foods that bring it back, one tap away; after more than
   two days over the target, a cheeky nudge and three lighter days that pay it back.
+- 🥚 **Protein as real food, not grams.** What to eat now to reach today's protein, an upgrade for the meal eaten
+  the same way every day, a 7-day "if…, then…" experiment with your own before and after, and a nudge for the family
+  coach to cheer a run of days on target. Each can be turned off in Settings.
 - 🔥 **A target that learns from you.** The energy your body uses is measured more and more from your own food
   and scale, fully after about 4 weeks of logs and weigh-ins (two lessons explain why, and why two people of
   the same weight can need 750 kcal apart); days not all logged are left out (you are asked, and can change it later), intermittent fasting

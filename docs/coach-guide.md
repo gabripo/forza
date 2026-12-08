@@ -126,6 +126,13 @@ page. After more than two days in a row over the target (more than 5% over), the
 shows a cheeky nudge and three lighter days that pay it back: the calories over, spread over three days, never more
 than 20% less a day and never under the safe minimum.
 
+**Protein as real food.** To turn logging into eating differently, each person's Home and Food page may show:
+what to eat now to reach today's protein (a pot of yogurt, a tin of tuna, one tap to log it); an **Upgrade** for a
+meal logged the same way 3+ times in a week with too little protein (add a yogurt to that breakfast, and see the
+difference); a **7-day experiment** (one "if…, then…" small step, checked every evening, with their own before and
+after at the end). After 3 days in a row on protein a badge appears next to them in the family, and your Home
+suggests telling them: praise from you is worth more than any app. Each person can turn the nudges off in Settings.
+
 ## 4. Steps, weight and smart scales
 
 Forza! can read their daily **steps**, **weight** and **meals** from the phone, so they never have to type them.

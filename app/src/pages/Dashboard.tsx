@@ -8,6 +8,7 @@ import { CopyMealButton } from '../components/CopyMeal'
 import { DayQuestionCard } from '../components/DayCards'
 import { FamilyTodayCard } from '../components/FamilyCard'
 import { PaybackCard, usePayback } from '../components/WeekFood'
+import { ExperimentCard, ProteinTodayCard, UpgradeCard } from '../components/ProteinNudges'
 import type { FoodLog } from '../lib/types'
 import { MealAnomalyCards } from '../components/MealAnomalies'
 import { WeekSummaryCard } from '../components/WeekSummary'
@@ -336,6 +337,10 @@ export function Dashboard() {
         <DayQuestionCard food={view.food} notes={view.notes} targets={view.energy.targets} onAnswered={() => void reload()} />
         {/* After days short of protein (or of calories, when not losing fat): foods that bring it back today. */}
         {payback ? null : <CatchUpCard food={view.food} notes={view.notes} targets={view.energy.targets} />}
+        {/* The usual meal upgraded, today's protein as food, and the 7-day experiment (protein and whole food). */}
+        <UpgradeCard food={view.food} targets={view.energy.targets} onChanged={() => void reload()} />
+        <ProteinTodayCard food={view.food} notes={view.notes} targets={view.energy.targets} />
+        <ExperimentCard food={view.food} targets={view.energy.targets} />
         {/* Processed foods logged often: alternatives that fill up more ("Got it" puts it away for a week). */}
         <ProcessedCard food={view.food} />
         {/* Food today */}

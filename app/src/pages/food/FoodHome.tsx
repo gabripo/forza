@@ -33,6 +33,7 @@ import { useI18n } from '../../lib/i18n'
 import type { FoodLog, Meal, SharedCopy } from '../../lib/types'
 import { balancedDays } from '../../lib/rewards'
 import { MyWeekCard, PaybackCard, usePayback } from '../../components/WeekFood'
+import { ExperimentCard, ProteinTodayCard, UpgradeCard } from '../../components/ProteinNudges'
 import { useEnergy } from '../../lib/useEnergy'
 
 const MEALS: Meal[] = ['breakfast', 'lunch', 'snack', 'dinner']
@@ -173,6 +174,10 @@ export function FoodHome() {
       {!justLogged && offset === 0 ? <DayQuestionCard food={food} notes={notes} targets={tg} onAnswered={() => void reload()} /> : null}
       {/* After days short of protein (or of calories, when not losing fat): foods that bring it back today. */}
       {offset === 0 && !payback ? <CatchUpCard food={food} notes={notes} targets={tg} /> : null}
+      {/* The usual meal upgraded, today's protein as food, and the 7-day experiment (protein and whole food). */}
+      {offset === 0 ? <UpgradeCard food={food} targets={tg} onChanged={() => void reload()} /> : null}
+      {offset === 0 && !justLogged ? <ProteinTodayCard food={food} notes={notes} targets={tg} /> : null}
+      {offset === 0 ? <ExperimentCard food={food} targets={tg} /> : null}
       {/* Processed foods logged often (ice cream, biscuits, snacks…): alternatives that fill up more. */}
       {offset === 0 ? <ProcessedCard food={food} /> : null}
 

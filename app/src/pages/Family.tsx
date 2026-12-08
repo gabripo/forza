@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, ClipboardPaste, Copy, Pencil, Plus, Undo2, X } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { KcalBar } from '../components/FamilyCard'
+import { KcalBar, ProteinRunBadge } from '../components/FamilyCard'
 import { useLogFor } from '../components/LogFor'
 import { Button, Card, Loading, PageHeader, Segmented, Sheet } from '../components/ui'
 import { useApp } from '../lib/auth'
@@ -9,8 +9,8 @@ import { daysAgo, localDay, weekStart } from '../lib/calc'
 import { WeekBars, WeekNav } from '../components/WeekBars'
 import { WEEKS_BACK } from '../components/WeekFood'
 import { weekView } from '../lib/weekBars'
-import { deleteFoods, getFamilyMeal, getFamilyOverview, getFamilyWeek, pasteMeals, useAsync, type FamilyMember } from '../lib/data'
-import { eatenOf, useIsFamilyCoach } from '../lib/family'
+import { deleteFoods, getFamilyMeal, getFamilyOverview, getFamilyRecent, getFamilyWeek, pasteMeals, useAsync, type FamilyMember } from '../lib/data'
+import { eatenOf, proteinRuns, useIsFamilyCoach } from '../lib/family'
 import { useI18n } from '../lib/i18n'
 import { dayDate, LOG_DAYS_BACK, startMeal, type LogStart } from '../lib/logDay'
 import { isSynced } from '../lib/mealAnomaly'
@@ -52,6 +52,9 @@ export function Family() {
   const monday = new Date(thisMonday.getFullYear(), thisMonday.getMonth(), thisMonday.getDate() - 7 * weekBack)
   const weekQ = useAsync(() => (mode === 'week' ? getFamilyWeek(monday) : Promise.resolve(null)), [mode, weekBack])
   const clipboard = useMealClipboard()
+  // Days in a row on the protein target, for everyone to see (and cheer).
+  const recent = useAsync(() => getFamilyRecent().catch(() => []), [])
+  const runs = recent.data ? proteinRuns(recent.data) : new Map<string, number>()
   const [copying, setCopying] = useState(false)
   const [copyError, setCopyError] = useState(false)
   // Whose log the copied meal is being pasted into; then what was pasted, to change its amounts or undo it.
@@ -194,6 +197,7 @@ export function Family() {
           person={p}
           me={p.id === me}
           day={day}
+          run={runs.get(p.id) ?? 0}
           onAdd={coach ? () => addFor(p) : undefined}
           onOpen={(meal) => setOpened({ person: p.id, meal })}
           copied={coach && clipboard.copied && pastable(clipboard.copied, p.id).length ? clipboard.copied : null}
@@ -247,6 +251,7 @@ function PersonCard({
   person,
   me,
   day,
+  run,
   onAdd,
   onOpen,
   copied,
@@ -256,6 +261,7 @@ function PersonCard({
   me: boolean
   day: string
   onAdd?: () => void
+  run: number
   onOpen: (meal: Meal) => void
   copied: CopiedMeal | null
   onPaste: () => void
@@ -271,6 +277,11 @@ function PersonCard({
           {person.name}
           {me ? <span className="font-normal text-ink-3"> · {t('family.you')}</span> : null}
           {person.goal ? <span className="block text-sm font-normal text-ink-3">{t(`goal.${person.goal}`)}</span> : null}
+          {run >= 3 ? (
+            <span className="mt-1 block">
+              <ProteinRunBadge days={run} />
+            </span>
+          ) : null}
         </span>
       }
       action={

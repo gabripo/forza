@@ -129,6 +129,15 @@ settimana a barre nella pagina Cibo. Dopo più di due giorni di fila sopra l'obi
 telefono, e solo il suo, mostra una provocazione bonaria e tre giorni più leggeri per rimettersi in pari: le calorie
 in più, divise su tre giorni, mai più del 20% in meno al giorno e mai sotto il minimo sicuro.
 
+**Le proteine come cibo vero.** Per passare dal registrare al mangiare diversamente, la Home e la pagina Cibo di
+ognuno possono mostrare: cosa mangiare adesso per arrivare alle proteine di oggi (un vasetto di yogurt, una
+scatoletta di tonno, un tocco per registrarlo); un **Potenzia il solito** per un pasto registrato uguale 3 o più
+volte in una settimana con poche proteine (aggiungi uno yogurt a quella colazione e guarda la differenza); un
+**esperimento di 7 giorni** (un piccolo passo "se…, allora…", controllato ogni sera, con i propri numeri prima e
+dopo alla fine). Dopo 3 giorni di fila con le proteine giuste compare un badge accanto alla persona in famiglia, e
+la tua Home ti suggerisce di dirglielo: un complimento da te vale più di qualsiasi app. Ognuno può spegnere questi
+promemoria nelle Impostazioni.
+
 ## 4. Passi, peso e bilance smart
 
 Forza! può leggere **passi**, **peso** e **pasti** dal telefono, così non bisogna mai scriverli.

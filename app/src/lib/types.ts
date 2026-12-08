@@ -53,6 +53,26 @@ export interface Profile {
   bws_sync_requested_at: string | null
   /** Meals the person usually does not have (intermittent fasting): not asked about, not suggested. */
   skip_meals?: Meal[]
+  /** What the person cares about most from eating well (asked once): the reasons the app gives speak to it. */
+  food_driver?: FoodDriver | null
+  /** The 7-day experiment chosen (one small "if…, then…" action), with each day checked off. */
+  experiment?: Experiment | null
+  /** The protein and whole-food nudges are turned off (Settings). */
+  nudges_off?: boolean
+}
+
+export type FoodDriver = 'weight' | 'energy' | 'health' | 'strength'
+
+export interface Experiment {
+  /** An action of lib/experiment.ts, or none while only snoozed. */
+  action?: string
+  /** The first day (YYYY-MM-DD), and each day said done or not. */
+  start?: string
+  checks?: Record<string, boolean>
+  /** No new experiment offered before this day (after "not now", or one just finished). */
+  snoozed_until?: string
+  /** Experiments done before, the last few. */
+  past?: { action: string; start: string; done: number }[]
 }
 
 export interface BodyWeight {
