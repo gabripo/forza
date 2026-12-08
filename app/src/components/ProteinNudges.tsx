@@ -171,6 +171,8 @@ export function UpgradeCard({ food, targets, onChanged }: { food: FoodLog[]; tar
       const up = upgradeFor(r, locale)
       if (!up) continue
       const todayLog = food.find((f) => f.meal === r.meal && localDay(new Date(f.eaten_at)) === today && `${f.meal}|${f.title.trim().toLowerCase().replace(/\s+/g, ' ')}` === r.key)
+      // Already upgraded today (here or on another phone): nothing left to ask.
+      if (todayLog && !r.processed && Number(todayLog.protein_g) >= r.aim * 0.8) continue
       return { r, up, todayLog }
     }
     return null
@@ -191,6 +193,9 @@ export function UpgradeCard({ food, targets, onChanged }: { food: FoodLog[]; tar
       const tot = sumItems(items)
       const s = scorePlate(tot, log.meal, targets.kcal, false, new Date(log.eaten_at))
       await changeFood(log.id, { items, ...tot, meal: log.meal, title: log.title, score_fat_loss: s.fatLoss, score_muscle_gain: s.muscleGain })
+      // Done for today: put away, so a second tap can't add it twice.
+      dismiss(`forza.upgrade.${r.key}`)
+      setTick((n) => n + 1)
       onChanged()
     } finally {
       setBusy(false)
