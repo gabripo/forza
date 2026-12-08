@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useApp } from './auth'
-import { getFamilyCoach } from './data'
+import { getFamilyCoach, type FamilyWeekMember } from './data'
+import { proteinByDay, proteinStreak } from './protein'
+import { targetOn } from './weekBars'
 
 /**
  * Whether this person is the family coach (chosen in Forza! Coach): null while it is not known yet. Only the family
@@ -27,4 +29,21 @@ export function eatenOf(meals: { kcal: number; protein_g: number; carbs_g: numbe
     (a, m) => ({ kcal: a.kcal + Number(m.kcal), protein_g: a.protein_g + Number(m.protein_g), carbs_g: a.carbs_g + Number(m.carbs_g), fat_g: a.fat_g + Number(m.fat_g) }),
     { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
   )
+}
+
+/**
+ * Each person's days in a row on the protein target (from the last 7 days): the bottom of the protein range is
+ * about 88% of the target kept for the day (the middle of the range).
+ */
+export function proteinRuns(members: FamilyWeekMember[], now = new Date()): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const m of members) {
+    const byDay = proteinByDay(m.meals)
+    const low = (day: string) => {
+      const t = targetOn(day, m.targets)
+      return t ? t.protein_g * 0.88 : null
+    }
+    out.set(m.id, proteinStreak(byDay, low, now).days)
+  }
+  return out
 }

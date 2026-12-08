@@ -469,6 +469,46 @@ targets on or before the day (`target_history`, kept each day their app opens, o
 says from when) and their meals of the day. Read-only: the rules on `food_logs` do not change. The section is in
 the shared Home list (`coach: true`), shown and listed in "Arrange the Home page" for the family coach only.
 
+**The family for everyone.** Since `20261208000001_family_sharing.sql`, `family_overview()` and the new
+`family_week(from, to)` answer anyone of the family (`is_family_member()`: signed in with a profile set up), not only
+the family coach: the family page and **Your family today** on Home are for everyone, read-only. `family_week` gives,
+per person, the targets of the week (and the last one kept before it) and each meal's calories and macros, light;
+the phone makes the days in its own time zone. `family_meal()`, `family_change_meal()` and the rules on `food_logs`
+do not change: logging for someone, changing their meals and pasting stay with the coach. Nothing writes, so no
+sync is touched.
+
+**The week in bars** (`lib/weekBars.ts`, `components/WeekBars.tsx`): one bar a day, Monday to Sunday, green on
+target, red over it (more than 5%, as everywhere), blue today, a grey stub for a day not logged; the target of each
+day as a dashed line; the count of days on target and over, and protein, carbs and fat on average (days logged,
+today left out) as horizontal bars against their targets. No axes: the numbers are on the bars. On the Food page
+for the person (`MyWeekCard`, back twelve weeks) and per person in the family page's **Week**.
+
+**Paying back days over** (`paybackPlan`): more than two days in a row over the target (each over by more than 5%,
+today not counted) starts three lighter days, the day after the last one over. The calories over are spread over
+them, each day at most 20% under the usual target and never under the safe floor (`kcalFloor`); the rest is let
+go. Past days use their own targets (`target_history`), today and the days to come the target of now. The card
+(a cheeky opener, the facts, the plan and how each lighter day went) is on the person's own Home and Food page
+only, and hides the calorie catch-up card meanwhile, which would say the opposite.
+
+**Protein as real food** (`protein.ts`, `experiment.ts`, `ProteinNudges.tsx`). Logging alone changes nothing; the
+aim is one small act in the real world. Every card is the person's own, can be turned off in Settings
+(`profiles.nudges_off`) and never blocks logging (a ban would push people to stop logging, not to eat better):
+- *Why it matters to you.* Asked once (`profiles.food_driver`: weight, energy, health or strength), then every
+  protein card closes with the one reason that fits.
+- *Protein as food, not grams.* Today's gap becomes one food that covers it, or a pair (a pot of Greek yogurt, a
+  tin of tuna), each with a + that logs it. The run of days on target is shown, and is "at stake" when today is
+  short (loss aversion). It stays hidden while the protein catch-up card already says the same.
+- *Upgrade the usual.* The same meal (same name, same slot) on 3 or more of the last 7 days, short of protein for
+  its share of the day or with processed food, gets one add-on (yogurt at breakfast, tuna or chicken at lunch…)
+  and its effect in grams. "I really added it" changes today's meal, or opens a new one with it; "Tomorrow" hides
+  it for the day. Synced rows are never touched.
+- *A 7-day experiment.* When logging is steady but protein rarely on target, the person picks one
+  "if…, then…" (implementation intention) for 7 days; each evening the app asks "did you do it?", with the diary's
+  own evidence. At the end the result compares their numbers before and during (protein, days on target, weight
+  trend), and they choose to keep going, try another one or stop (no offer for 14 days).
+- *Cheers from the coach.* After 3 days in a row on protein, a badge shows next to the person in the family, and
+  the family coach's Home suggests telling them today (praise from someone close lands best), once per run.
+
 **Copy and paste a meal (family coach only).** In an opened meal, **Copy this meal** reads every part in full through
 `family_meal()` and keeps it in `sessionStorage` (`forza.mealClipboard`, this phone only, until put away). Each
 person's card then has **Paste**: the meal of the day (the copied one by default) and a portion (50–150%), into the

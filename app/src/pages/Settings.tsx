@@ -148,6 +148,19 @@ export function Settings() {
               ]}
             />
           </Field>
+          <Field label={t('settings.nudges')} hint={t('settings.nudgesHint')}>
+            <Segmented<'on' | 'off'>
+              value={draft.nudges_off ? 'off' : 'on'}
+              onChange={(v) => {
+                set('nudges_off', v === 'off')
+                void saveProfile({ nudges_off: v === 'off' })
+              }}
+              options={[
+                { value: 'on', label: t('settings.nudgesOn') },
+                { value: 'off', label: t('settings.nudgesOff') },
+              ]}
+            />
+          </Field>
           <Field label={t('settings.salt')} hint={t('settings.saltHint')}>
             <Segmented<'show' | 'hide'>
               value={draft.track_salt ? 'show' : 'hide'}

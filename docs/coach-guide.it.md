@@ -119,7 +119,24 @@ pasti che arrivano da un'altra app (Build With Science) si modificano lì. **Cop
 nel suo diario, come lo stesso pasto o un altro e in una porzione (50–150%), poi **Cambia le quantità** imposta quello
 che ha mangiato davvero, e **Annulla** lo toglie. Un pasto incollato è un normale pasto registrato a mano: nessuna
 sincronizzazione lo sostituisce o lo cancella, e un pasto sincronizzato da un'altra app non si incolla mai di nuovo
-nel diario della sua stessa persona. Nessun altro vede la pagina.
+nel diario della sua stessa persona.
+
+**Tutti vedono la famiglia.** La pagina (e **La tua famiglia oggi** in Home) è aperta a tutti in famiglia, in sola
+lettura: calorie, macronutrienti e pasti di ognuno, giorno per giorno, e con **Settimana** la settimana di tutti a
+barre (una barra al giorno, verde nell'obiettivo, rossa sopra; poi proteine, carboidrati e grassi in media rispetto
+agli obiettivi). Registrare, modificare, copiare e incollare restano al coach di famiglia. Ognuno ha anche la sua
+settimana a barre nella pagina Cibo. Dopo più di due giorni di fila sopra l'obiettivo (oltre il 5%), il suo
+telefono, e solo il suo, mostra una provocazione bonaria e tre giorni più leggeri per rimettersi in pari: le calorie
+in più, divise su tre giorni, mai più del 20% in meno al giorno e mai sotto il minimo sicuro.
+
+**Le proteine come cibo vero.** Per passare dal registrare al mangiare diversamente, la Home e la pagina Cibo di
+ognuno possono mostrare: cosa mangiare adesso per arrivare alle proteine di oggi (un vasetto di yogurt, una
+scatoletta di tonno, un tocco per registrarlo); un **Potenzia il solito** per un pasto registrato uguale 3 o più
+volte in una settimana con poche proteine (aggiungi uno yogurt a quella colazione e guarda la differenza); un
+**esperimento di 7 giorni** (un piccolo passo "se…, allora…", controllato ogni sera, con i propri numeri prima e
+dopo alla fine). Dopo 3 giorni di fila con le proteine giuste compare un badge accanto alla persona in famiglia, e
+la tua Home ti suggerisce di dirglielo: un complimento da te vale più di qualsiasi app. Ognuno può spegnere questi
+promemoria nelle Impostazioni.
 
 ## 4. Passi, peso e bilance smart
 

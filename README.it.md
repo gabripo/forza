@@ -59,11 +59,18 @@ italiano: la lingua si cambia in qualsiasi momento.*
 - 👨‍👩‍👧 **Cucini una volta, registri per tutti.** Condividi un pasto con chi l'ha mangiato, ognuno con la sua
   porzione; l'archivio degli alimenti di famiglia cresce con ogni pasto registrato. Una persona scelta in Forza!
   Coach come coach di famiglia può anche registrare i pasti per gli altri, direttamente nel loro diario, e vede sul
-  telefono la giornata di tutta la famiglia: obiettivi, pasti e macronutrienti, con gli alimenti di ogni pasto da correggere.
+  telefono gli alimenti di ogni pasto da correggere, e può copiare e incollare pasti interi tra le persone. Tutti
+  vedono la giornata e la settimana di tutta la famiglia: obiettivi, pasti e macronutrienti, in sola lettura.
 - 🧭 **La giornata e la settimana a colpo d'occhio.** Un punteggio gentile per tutta la giornata, un anello di
   quanto porta ogni pasto all'obiettivo del giorno (calorie, proteine, carboidrati o grassi), il dettaglio di ogni
-  pasto, una frase di incoraggiamento in Home e ogni settimana "Cosa è successo la scorsa settimana". Dopo giorni
-  con poche proteine (o poche calorie, se non stai perdendo peso), qualche alimento per recuperare, a un tocco.
+  pasto, una frase di incoraggiamento in Home e ogni settimana "Cosa è successo la scorsa settimana". La settimana a
+  barre: calorie giorno per giorno, macronutrienti in media. Dopo giorni con poche proteine (o poche calorie, se non
+  stai perdendo peso), qualche alimento per recuperare, a un tocco; dopo più di due giorni sopra l'obiettivo, una
+  provocazione bonaria e tre giorni più leggeri per rimettersi in pari.
+- 🥚 **Le proteine come cibo vero, non grammi.** Cosa mangiare adesso per arrivare alle proteine di oggi, un
+  potenziamento per il pasto mangiato sempre uguale, un esperimento di 7 giorni "se…, allora…" con i tuoi numeri
+  prima e dopo, e un invito al coach di famiglia a festeggiare i giorni di fila con le proteine giuste. Si spegne
+  tutto nelle Impostazioni.
 - 🔥 **Un obiettivo che impara da te.** L'energia che il corpo consuma è misurata sempre di più dai tuoi pasti e
   dalla tua bilancia, del tutto dopo circa 4 settimane di diario e pesate (due lezioni spiegano perché, e perché
   due persone dello stesso peso possono avere bisogno di 750 kcal di differenza); le giornate non registrate per intero restano fuori (te lo chiede, e puoi cambiarlo dopo),

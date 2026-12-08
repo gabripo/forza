@@ -32,6 +32,8 @@ import { recipeDraftFromLogs } from '../../lib/recipeFromLogs'
 import { useI18n } from '../../lib/i18n'
 import type { FoodLog, Meal, SharedCopy } from '../../lib/types'
 import { balancedDays } from '../../lib/rewards'
+import { MyWeekCard, PaybackCard, usePayback } from '../../components/WeekFood'
+import { ExperimentCard, ProteinTodayCard, UpgradeCard } from '../../components/ProteinNudges'
 import { useEnergy } from '../../lib/useEnergy'
 
 const MEALS: Meal[] = ['breakfast', 'lunch', 'snack', 'dinner']
@@ -43,6 +45,8 @@ export function FoodHome() {
   const navState = useLocation().state as { logged?: boolean; loggedIds?: string[]; offset?: number; loggedFor?: LoggedFor } | null
   const justLogged = Boolean(navState?.logged)
   const { energy, food, weights, notes, loading, reload } = useEnergy()
+  // More than two days over the target: the lighter days that pay it back.
+  const payback = usePayback(profile, food, energy?.targets ?? null)
   const [savingCheckin, setSavingCheckin] = useState(false)
   // Home's "Copy a meal" opens yesterday, where every meal can be copied to today.
   const [offset, setOffset] = useState(navState?.offset ?? 0)
@@ -166,9 +170,14 @@ export function FoodHome() {
       ) : null}
       {/* Meals that look logged by mistake: right after logging, and once each meal is over. */}
       <MealAnomalyCards food={food} onChanged={() => void reload()} />
+      {offset === 0 && payback ? <PaybackCard plan={payback} /> : null}
       {!justLogged && offset === 0 ? <DayQuestionCard food={food} notes={notes} targets={tg} onAnswered={() => void reload()} /> : null}
       {/* After days short of protein (or of calories, when not losing fat): foods that bring it back today. */}
-      {offset === 0 ? <CatchUpCard food={food} notes={notes} targets={tg} /> : null}
+      {offset === 0 && !payback ? <CatchUpCard food={food} notes={notes} targets={tg} /> : null}
+      {/* The usual meal upgraded, today's protein as food, and the 7-day experiment (protein and whole food). */}
+      {offset === 0 ? <UpgradeCard food={food} targets={tg} onChanged={() => void reload()} /> : null}
+      {offset === 0 && !justLogged ? <ProteinTodayCard food={food} notes={notes} targets={tg} /> : null}
+      {offset === 0 ? <ExperimentCard food={food} targets={tg} /> : null}
       {/* Processed foods logged often (ice cream, biscuits, snacks…): alternatives that fill up more. */}
       {offset === 0 ? <ProcessedCard food={food} /> : null}
 
@@ -466,6 +475,9 @@ export function FoodHome() {
       </div>
 
       {entries.length ? <DayEvaluationCard totals={totalsOf(entries)} targets={tg} day={day} /> : null}
+
+      {/* The week in bars: calories day by day against the target, macros on average. */}
+      <MyWeekCard targets={tg} />
 
       <Card
         title={t('food.energyTitle')}
