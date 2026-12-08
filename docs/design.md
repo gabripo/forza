@@ -469,6 +469,27 @@ targets on or before the day (`target_history`, kept each day their app opens, o
 says from when) and their meals of the day. Read-only: the rules on `food_logs` do not change. The section is in
 the shared Home list (`coach: true`), shown and listed in "Arrange the Home page" for the family coach only.
 
+**The family for everyone.** Since `20261208000001_family_sharing.sql`, `family_overview()` and the new
+`family_week(from, to)` answer anyone of the family (`is_family_member()`: signed in with a profile set up), not only
+the family coach: the family page and **Your family today** on Home are for everyone, read-only. `family_week` gives,
+per person, the targets of the week (and the last one kept before it) and each meal's calories and macros, light;
+the phone makes the days in its own time zone. `family_meal()`, `family_change_meal()` and the rules on `food_logs`
+do not change: logging for someone, changing their meals and pasting stay with the coach. Nothing writes, so no
+sync is touched.
+
+**The week in bars** (`lib/weekBars.ts`, `components/WeekBars.tsx`): one bar a day, Monday to Sunday, green on
+target, red over it (more than 5%, as everywhere), blue today, a grey stub for a day not logged; the target of each
+day as a dashed line; the count of days on target and over, and protein, carbs and fat on average (days logged,
+today left out) as horizontal bars against their targets. No axes: the numbers are on the bars. On the Food page
+for the person (`MyWeekCard`, back twelve weeks) and per person in the family page's **Week**.
+
+**Paying back days over** (`paybackPlan`): more than two days in a row over the target (each over by more than 5%,
+today not counted) starts three lighter days, the day after the last one over. The calories over are spread over
+them, each day at most 20% under the usual target and never under the safe floor (`kcalFloor`); the rest is let
+go. Past days use their own targets (`target_history`), today and the days to come the target of now. The card
+(a cheeky opener, the facts, the plan and how each lighter day went) is on the person's own Home and Food page
+only, and hides the calorie catch-up card meanwhile, which would say the opposite.
+
 **Copy and paste a meal (family coach only).** In an opened meal, **Copy this meal** reads every part in full through
 `family_meal()` and keeps it in `sessionStorage` (`forza.mealClipboard`, this phone only, until put away). Each
 person's card then has **Paste**: the meal of the day (the copied one by default) and a portion (50–150%), into the

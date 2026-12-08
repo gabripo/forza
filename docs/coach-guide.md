@@ -116,7 +116,15 @@ again. Meals from another app (Build With Science) are changed there. **Copy thi
 parts) on the phone; **Paste** under anyone (on the day shown, even another day) puts it into their food log, as the
 same or another meal of the day and at a portion (50–150%), then **Change the amounts** sets what they really ate,
 and **Undo** takes it back out. A pasted meal is a plain meal logged by hand: no sync ever replaces or deletes it, and
-a meal synced from another app is never pasted back into its own person's log. Nobody else sees the page.
+a meal synced from another app is never pasted back into its own person's log.
+
+**Everyone sees the family.** The page (and **Your family today** on Home) is open to everyone in the family,
+read-only: each person's calories, macros and meals, day by day, and with **Week** everyone's week in bars (one bar
+a day, green on target, red over it; then protein, carbs and fat on average against their targets). Logging,
+changing, copying and pasting stay with the family coach. Each person also has their own week in bars on the Food
+page. After more than two days in a row over the target (more than 5% over), their own phone, and only theirs,
+shows a cheeky nudge and three lighter days that pay it back: the calories over, spread over three days, never more
+than 20% less a day and never under the safe minimum.
 
 ## 4. Steps, weight and smart scales
 

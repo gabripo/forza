@@ -7,6 +7,8 @@ import { ConsistencyLink } from '../components/Consistency'
 import { CopyMealButton } from '../components/CopyMeal'
 import { DayQuestionCard } from '../components/DayCards'
 import { FamilyTodayCard } from '../components/FamilyCard'
+import { PaybackCard, usePayback } from '../components/WeekFood'
+import type { FoodLog } from '../lib/types'
 import { MealAnomalyCards } from '../components/MealAnomalies'
 import { WeekSummaryCard } from '../components/WeekSummary'
 import { CatchUpCard } from '../components/CatchUp'
@@ -24,7 +26,6 @@ import { copySuggestion } from '../lib/copyMeal'
 import { getActivities, getFood, getFoodDays, getLessonProgress, getMoves, getQuizAnswers, getSessions, getSteps, getTemplates, getWeights, useAsync } from '../lib/data'
 import { motivation } from '../lib/dayCheck'
 import { computeEnergy } from '../lib/energy'
-import { useIsFamilyCoach } from '../lib/family'
 import { useI18n } from '../lib/i18n'
 import { activityMinutes, nextTemplate } from '../lib/plan'
 import { POINTS, weekPoints } from '../lib/rewards'
@@ -35,12 +36,12 @@ import { nextMeal } from '../lib/nextMeal'
 import { useKeepTargets } from '../lib/useEnergy'
 import { lastWeekSummary } from '../lib/weekSummary'
 
+const NO_FOOD: FoodLog[] = []
+
 export function Dashboard() {
   const { t, l, num, kg, date, locale } = useI18n()
   const { profile, session } = useApp()
   const navigate = useNavigate()
-  // The family coach also sees the whole family's day, in a section of its own.
-  const familyCoach = useIsFamilyCoach()
   const [logOpen, setLogOpen] = useState(false)
   const knowledge = useKnowledge()
   const { data, loading, reload } = useAsync(
@@ -135,6 +136,8 @@ export function Dashboard() {
     }
   }, [data, profile, date, locale, knowledge])
   useKeepTargets(view?.energy ?? null)
+  // More than two days over the target: the lighter days that pay it back (on this phone only).
+  const payback = usePayback(profile, view?.food ?? NO_FOOD, view?.energy.targets ?? null)
   // Back to the app (after the scale, or the "Forza Sync" shortcut): what arrived meanwhile shows at once.
   useEffect(() => {
     const onVisible = () => {
@@ -329,9 +332,10 @@ export function Dashboard() {
     food: (
       <>
         {/* Once a day is over: was everything logged, was a meal skipped? */}
+        {payback ? <PaybackCard plan={payback} /> : null}
         <DayQuestionCard food={view.food} notes={view.notes} targets={view.energy.targets} onAnswered={() => void reload()} />
         {/* After days short of protein (or of calories, when not losing fat): foods that bring it back today. */}
-        <CatchUpCard food={view.food} notes={view.notes} targets={view.energy.targets} />
+        {payback ? null : <CatchUpCard food={view.food} notes={view.notes} targets={view.energy.targets} />}
         {/* Processed foods logged often: alternatives that fill up more ("Got it" puts it away for a week). */}
         <ProcessedCard food={view.food} />
         {/* Food today */}
@@ -380,7 +384,7 @@ export function Dashboard() {
         </Card>
       </>
     ),
-    family: familyCoach && session ? <FamilyTodayCard me={session.user.id} /> : null,
+    family: session ? <FamilyTodayCard me={session.user.id} /> : null,
     points: (
       <>
         {/* Points and the family challenge */}

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import catalogue from '../data/exercises.json'
 import { daysAgo, localDay, sumItems } from './calc'
+import type { DayTarget } from './weekBars'
 import { supabase } from './supabase'
 import type { WorkoutMove } from './plan'
 import type { QuizAnswer } from './pointsQuiz'
@@ -507,6 +508,45 @@ export async function getFamilyOverview(day: string): Promise<FamilyMember[]> {
   const from = new Date(y, m - 1, d)
   const to = new Date(y, m - 1, d + 1)
   return check(await supabase.rpc('family_overview', { p_from: from.toISOString(), p_to: to.toISOString(), p_day: day })) as FamilyMember[]
+}
+
+/** One person of the family over a week, for the weekly bars: the targets of those days and each meal, light. */
+export interface FamilyWeekMember {
+  id: string
+  name: string
+  goal: string | null
+  targets: DayTarget[]
+  meals: Pick<FoodLog, 'eaten_at' | 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g'>[]
+}
+
+/** The start and end of the week starting on this Monday, in this phone's time zone. */
+function weekRange(monday: Date): { from: Date; to: Date } {
+  const from = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate())
+  return { from, to: new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7) }
+}
+
+/** The whole family over the week starting on this Monday: everyone in the family can see it. */
+export async function getFamilyWeek(monday: Date): Promise<FamilyWeekMember[]> {
+  const { from, to } = weekRange(monday)
+  return check(await supabase.rpc('family_week', { p_from: from.toISOString(), p_to: to.toISOString() })) as FamilyWeekMember[]
+}
+
+/** This person's week starting on this Monday: their meals (light) and their targets of those days. */
+export async function getMyWeek(monday: Date): Promise<{ meals: FamilyWeekMember['meals']; targets: DayTarget[] }> {
+  const me = await myId()
+  const { from, to } = weekRange(monday)
+  const [meals, targets] = await Promise.all([
+    supabase.from('food_logs').select('eaten_at, kcal, protein_g, carbs_g, fat_g').eq('user_id', me).gte('eaten_at', from.toISOString()).lt('eaten_at', to.toISOString()).order('eaten_at'),
+    // The targets of the week, and those kept before it (the last one stands for the days without one).
+    supabase.from('target_history').select('day, kcal, protein_g, carbs_g, fat_g').eq('user_id', me).lt('day', localDay(to)).order('day', { ascending: false }).limit(40),
+  ])
+  return { meals: check(meals) as FamilyWeekMember['meals'], targets: (check(targets) as DayTarget[]).reverse() }
+}
+
+/** This person's targets kept over the last weeks, oldest first (for the lighter days after days over). */
+export async function getRecentTargets(days = 14): Promise<DayTarget[]> {
+  const me = await myId()
+  return check(await supabase.from('target_history').select('day, kcal, protein_g, carbs_g, fat_g').eq('user_id', me).gte('day', localDay(daysAgo(days))).order('day')) as DayTarget[]
 }
 
 /** A meal of anyone in the family, for the family coach to change (with whose it is); null for anyone else. */

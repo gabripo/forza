@@ -5,8 +5,11 @@ import { KcalBar } from '../components/FamilyCard'
 import { useLogFor } from '../components/LogFor'
 import { Button, Card, Loading, PageHeader, Segmented, Sheet } from '../components/ui'
 import { useApp } from '../lib/auth'
-import { daysAgo, localDay } from '../lib/calc'
-import { deleteFoods, getFamilyMeal, getFamilyOverview, pasteMeals, useAsync, type FamilyMember } from '../lib/data'
+import { daysAgo, localDay, weekStart } from '../lib/calc'
+import { WeekBars, WeekNav } from '../components/WeekBars'
+import { WEEKS_BACK } from '../components/WeekFood'
+import { weekView } from '../lib/weekBars'
+import { deleteFoods, getFamilyMeal, getFamilyOverview, getFamilyWeek, pasteMeals, useAsync, type FamilyMember } from '../lib/data'
 import { eatenOf, useIsFamilyCoach } from '../lib/family'
 import { useI18n } from '../lib/i18n'
 import { dayDate, LOG_DAYS_BACK, startMeal, type LogStart } from '../lib/logDay'
@@ -24,6 +27,8 @@ const PORTIONS = [0.5, 0.75, 1, 1.25, 1.5]
  * meal by meal, with each meal's macros. Kept short for a phone; Forza! Coach on the computer has everything else. A
  * meal opens to show its foods and to change them; a meal can be logged for anyone, on the day shown. A whole meal can
  * be copied and pasted into anyone's log (their own, the coach's, on any day shown), then its amounts changed.
+ * Everyone in the family sees the page, read-only: logging, changing, copying and pasting are the coach's. The week
+ * shows everyone's calories day by day and macros on average, in bars.
  */
 export function Family() {
   const { t, date, num } = useI18n()
@@ -39,7 +44,13 @@ export function Family() {
   // shows a meal just pasted too.
   const [opened, setOpened] = useState<{ person: string; meal: Meal } | null>(null)
   const day = localDay(daysAgo(offset))
-  const { data, loading, error, reload } = useAsync(() => (coach ? getFamilyOverview(day) : Promise.resolve([])), [day, coach])
+  const { data, loading, error, reload } = useAsync(() => getFamilyOverview(day), [day])
+  // The day, or the whole week in bars (back up to twelve weeks).
+  const [mode, setMode] = useState<'day' | 'week'>('day')
+  const [weekBack, setWeekBack] = useState(0)
+  const thisMonday = weekStart(new Date())
+  const monday = new Date(thisMonday.getFullYear(), thisMonday.getMonth(), thisMonday.getDate() - 7 * weekBack)
+  const weekQ = useAsync(() => (mode === 'week' ? getFamilyWeek(monday) : Promise.resolve(null)), [mode, weekBack])
   const clipboard = useMealClipboard()
   const [copying, setCopying] = useState(false)
   const [copyError, setCopyError] = useState(false)
@@ -49,16 +60,6 @@ export function Family() {
   const [undoing, setUndoing] = useState(false)
 
   if (coach === null) return <Loading />
-  if (!coach) {
-    return (
-      <div className="grid gap-4">
-        <PageHeader title={t('family.title')} back="/" />
-        <Card>
-          <p>{t('family.onlyCoach')}</p>
-        </Card>
-      </div>
-    )
-  }
 
   // The coach first, then everyone else by name.
   const people = data ? [...data.filter((p) => p.id === me), ...data.filter((p) => p.id !== me)] : []
@@ -116,6 +117,39 @@ export function Family() {
   return (
     <div className="grid gap-4">
       <PageHeader title={t('family.title')} subtitle={t('family.subtitle')} back="/" />
+      <Segmented
+        options={[
+          { value: 'day' as const, label: t('family.modeDay') },
+          { value: 'week' as const, label: t('family.modeWeek') },
+        ]}
+        value={mode}
+        onChange={setMode}
+      />
+      {mode === 'week' ? (
+        <>
+          <div className="rounded-3xl border border-line bg-card p-1">
+            <WeekNav monday={monday} onMove={(n) => setWeekBack(Math.min(WEEKS_BACK, Math.max(0, weekBack - n)))} canBack={weekBack < WEEKS_BACK} canForward={weekBack > 0} />
+          </div>
+          {weekQ.error ? <p className="rounded-2xl bg-danger-soft p-3">{t('family.failed')}</p> : null}
+          {!weekQ.data ? <Loading /> : null}
+          {(weekQ.data ? [...weekQ.data.filter((p) => p.id === me), ...weekQ.data.filter((p) => p.id !== me)] : []).map((p) => (
+            <Card
+              key={p.id}
+              title={
+                <span>
+                  {p.name}
+                  {p.id === me ? <span className="font-normal text-ink-3"> · {t('family.you')}</span> : null}
+                  {p.goal ? <span className="block text-sm font-normal text-ink-3">{t(`goal.${p.goal}`)}</span> : null}
+                </span>
+              }
+            >
+              <WeekBars week={weekView(monday, p.meals, p.targets)} compact />
+            </Card>
+          ))}
+          <p className="text-center text-xs text-ink-3">{t('family.everyoneSees')}</p>
+        </>
+      ) : (
+      <>
       <div className="flex items-center justify-between rounded-3xl border border-line bg-card p-1">
         <button onClick={() => setOffset(Math.min(LOG_DAYS_BACK, offset + 1))} disabled={offset >= LOG_DAYS_BACK} className="grid size-11 place-items-center rounded-full active:bg-card-2 disabled:opacity-30" aria-label={t('food.prevDay')}>
           <ChevronLeft className="size-6" />
@@ -126,7 +160,7 @@ export function Family() {
         </button>
       </div>
       {error ? <p className="rounded-2xl bg-danger-soft p-3">{t('family.failed')}</p> : null}
-      {pasted ? (
+      {!coach ? null : pasted ? (
         <Card tone="leaf">
           <p className="font-semibold">{t('mealPaste.done', { meal: t(`meal.${pasted.meal}`), name: pasted.name, kcal: num(pasted.kcal) })}</p>
           <p className="mt-1 text-sm text-ink-2">{t('mealPaste.doneHint')}</p>
@@ -160,20 +194,24 @@ export function Family() {
           person={p}
           me={p.id === me}
           day={day}
-          onAdd={() => addFor(p)}
+          onAdd={coach ? () => addFor(p) : undefined}
           onOpen={(meal) => setOpened({ person: p.id, meal })}
-          copied={clipboard.copied && pastable(clipboard.copied, p.id).length ? clipboard.copied : null}
+          copied={coach && clipboard.copied && pastable(clipboard.copied, p.id).length ? clipboard.copied : null}
           onPaste={() => {
             setPasted(null)
             setPasteTo(p)
           }}
         />
       ))}
+      <p className="text-center text-xs text-ink-3">{t('family.everyoneSees')}</p>
+      </>
+      )}
       <Sheet open={Boolean(opened && openedPerson)} onClose={() => setOpened(null)} title={opened && openedPerson ? t('family.mealOf', { meal: t(`meal.${opened.meal}`), name: openedPerson.name }) : ''}>
         {opened && openedPerson ? (
           <div className="grid gap-3">
-            <MealFoods logs={openedLogs} onChange={(id) => navigate(`/food/edit/${id}`, { state: { back: '/family' } })} />
-            {openedLogs.length ? (
+            {/* Changing and copying are the family coach's: everyone else only looks. */}
+            <MealFoods logs={openedLogs} onChange={coach ? (id) => navigate(`/food/edit/${id}`, { state: { back: '/family' } }) : undefined} />
+            {coach && openedLogs.length ? (
               <Button variant="secondary" onClick={() => void copyOpened()} loading={copying}>
                 <Copy className="size-5" aria-hidden /> {t('mealPaste.copy')}
               </Button>
@@ -217,7 +255,7 @@ function PersonCard({
   person: FamilyMember
   me: boolean
   day: string
-  onAdd: () => void
+  onAdd?: () => void
   onOpen: (meal: Meal) => void
   copied: CopiedMeal | null
   onPaste: () => void
@@ -236,9 +274,11 @@ function PersonCard({
         </span>
       }
       action={
-        <Button size="sm" variant="secondary" onClick={onAdd} aria-label={t('family.addFor', { name: person.name })}>
-          <Plus className="size-4" aria-hidden /> {t('family.add')}
-        </Button>
+        onAdd ? (
+          <Button size="sm" variant="secondary" onClick={onAdd} aria-label={t('family.addFor', { name: person.name })}>
+            <Plus className="size-4" aria-hidden /> {t('family.add')}
+          </Button>
+        ) : undefined
       }
     >
       <div className="mb-1 flex items-baseline justify-between gap-2">
@@ -318,7 +358,7 @@ function MacroLine({ values }: { values: { protein_g: number; carbs_g: number; f
  * One meal of someone, opened: each part logged (a plate, a recipe portion…) with its foods, calories and macros, and
  * the way to change its foods and amounts. Meals from another app are changed there.
  */
-function MealFoods({ logs, onChange }: { logs: FamilyMeal[]; onChange: (id: string) => void }) {
+function MealFoods({ logs, onChange }: { logs: FamilyMeal[]; onChange?: (id: string) => void }) {
   const { t, num } = useI18n()
   return (
     <ul className="grid gap-3">
@@ -344,11 +384,11 @@ function MealFoods({ logs, onChange }: { logs: FamilyMeal[]; onChange: (id: stri
           ) : null}
           {isSynced(log) ? (
             <p className="mt-2 text-sm text-ink-3">{t('food.syncedFrom', { app: log.origin || 'Health Connect' })}</p>
-          ) : (
+          ) : onChange ? (
             <Button size="sm" className="mt-2" onClick={() => onChange(log.id)}>
               <Pencil className="size-4" aria-hidden /> {t('family.change')}
             </Button>
-          )}
+          ) : null}
         </li>
       ))}
     </ul>
