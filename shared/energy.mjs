@@ -363,9 +363,15 @@ function computeEnergy(profile, weights, steps, sessions, food, notes = [], now 
 	const goodDays = [...kcalByDay];
 	let adaptive = null;
 	let adaptiveWeight = 0;
+	let measured = null;
 	const window = trend.filter((p) => new Date(p.day) >= since28);
 	if (goodDays.length >= 14 && window.length >= 4) {
 		const span = Math.max(7, (new Date(window.at(-1).day).getTime() - new Date(window[0].day).getTime()) / 864e5);
+		measured = {
+			avgKcal: Math.round(avg(goodDays.map(([, k]) => k))),
+			weightChangeKg: Math.round((window.at(-1).trend - window[0].trend) * 100) / 100,
+			spanDays: Math.round(span)
+		};
 		adaptive = adaptiveTdee(avg(goodDays.map(([, k]) => k)), window.at(-1).trend - window[0].trend, span);
 		adaptiveWeight = .8 * Math.min(1, goodDays.length / 28) * Math.min(1, window.length / 8);
 	}
@@ -388,7 +394,8 @@ function computeEnergy(profile, weights, steps, sessions, food, notes = [], now 
 		avgWorkoutMinutes,
 		loggedFoodDays: goodDays.length,
 		weighIns: window.length,
-		leftOutDays: [...skip].filter((d) => d >= localDay(since28)).length
+		leftOutDays: [...skip].filter((d) => d >= localDay(since28)).length,
+		measured
 	};
 }
 /**

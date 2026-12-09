@@ -14,6 +14,9 @@ export interface Energy {
   weighIns: number
   /** Days of the last 4 weeks left out because their food was not all logged. */
   leftOutDays: number
+  /** What the food log and the scale say, when there is enough of both: the average logged on complete days, and
+   * the weight trend's change over `spanDays`. Their energy balance is the measured value in `tdee.adaptive`. */
+  measured: { avgKcal: number; weightChangeKg: number; spanDays: number } | null
 }
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
@@ -106,9 +109,11 @@ export function computeEnergy(
   const goodDays = [...kcalByDay]
   let adaptive: number | null = null
   let adaptiveWeight = 0
+  let measured: Energy['measured'] = null
   const window = trend.filter((p) => new Date(p.day) >= since28)
   if (goodDays.length >= MIN_DAYS && window.length >= 4) {
     const span = Math.max(7, (new Date(window.at(-1)!.day).getTime() - new Date(window[0].day).getTime()) / 86_400_000)
+    measured = { avgKcal: Math.round(avg(goodDays.map(([, k]) => k))), weightChangeKg: Math.round((window.at(-1)!.trend - window[0].trend) * 100) / 100, spanDays: Math.round(span) }
     adaptive = adaptiveTdee(avg(goodDays.map(([, k]) => k)), window.at(-1)!.trend - window[0].trend, span)
     adaptiveWeight = 0.8 * Math.min(1, goodDays.length / FULL_DAYS) * Math.min(1, window.length / 8)
   }
@@ -125,6 +130,7 @@ export function computeEnergy(
     loggedFoodDays: goodDays.length,
     weighIns: window.length,
     leftOutDays: [...skip].filter((d) => d >= localDay(since28)).length,
+    measured,
   }
 }
 
