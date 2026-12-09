@@ -263,6 +263,12 @@ Open Forza! Coach whenever you like:
   instead (read on their phone with the food log), or **A number set by hand**: write the **Daily calories**,
   and protein, carbohydrates and fat follow. **Salt and sodium** shows salt in their food log (limit 5 g a day).
   They can change the same in the app: **Food → Adjust** and **Settings**.
+- **People → Daily targets → Recalibrate to maintenance**: everyone's calories and macros worked out again for
+  keeping their weight, from the food they log against their weight over the last 4 weeks (the formula from steps
+  and workouts fills in where the log is short). For each person you see the targets now and at maintenance, and
+  why: what they ate on complete days, how their weight moved, the formula, and what is removed (the goal, the
+  weekly check-ins, your adjustment, a number set by hand). Tick who to change and save. People who follow
+  Build With Science's targets are left as they are.
 - **Lessons & tips** (at the top): change any lesson's text, cards, references and quiz, hide or reorder
   lessons, write new ones, and change the tips of the day. **Ideas from a topic**: write a topic ("sleep
   habits") and the food AI drafts a lesson with its quiz and three tips of the day, in English and Italian;

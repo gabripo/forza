@@ -436,3 +436,30 @@ test("food log: Coach copies meals into another person's log, ones from another 
   await assert.rejects(copyMeals(db, 'gabriele', { to: 'gabriele', ids: ['m1'] }), /someone else/)
   await assert.rejects(copyMeals(db, 'gabriele', { to: 'gabriella', ids: [] }), /from 1 to 50/)
 })
+
+test('recalibration: maintenance from the food log, without goal, check-ins or adjustments; BWS left out', async () => {
+  const { proposal } = await import('../lib/recalibrate.mjs')
+  const day = (n, h = 12) => {
+    const d = new Date()
+    d.setDate(d.getDate() - n)
+    d.setHours(h, 0, 0, 0)
+    return d.toISOString()
+  }
+  const profile = { id: 'x', display_name: 'X', sex: 'male', birth_year: 1990, height_cm: 180, goal: 'muscle_gain', goal_pace: 'normal', activity_level: 'moderate', kcal_source: 'forza', kcal_adjust: 450, kcal_manual: 200, start_weight_kg: 80 }
+  const data = {
+    weights: Array.from({ length: 14 }, (_, i) => ({ measured_at: day(i * 2, 7), weight_kg: 80 })),
+    steps: [],
+    sessions: [],
+    food: Array.from({ length: 26 }, (_, i) => ({ eaten_at: day(i + 1), kcal: 2500 })),
+    notes: [],
+  }
+  const r = proposal(profile, data)
+  assert.equal(r.skip, null)
+  // Steady weight on 2,500 kcal: the food log says 2,500; the formula fills in the rest (20%).
+  assert.equal(r.why.measured.avgKcal, 2500)
+  assert.ok(Math.abs(r.why.adaptive - 2500) < 5)
+  assert.ok(r.after.kcal < r.before.kcal - 600, `${r.after.kcal} vs ${r.before.kcal}`)
+  assert.ok(Math.abs(r.after.kcal - Math.round(r.why.tdee / 10) * 10) <= 10)
+  assert.equal(r.after.protein_g, 112) // 1.4 g/kg × 80
+  assert.equal(proposal({ ...profile, kcal_source: 'bws', bws_targets: { kcal: [2350, 2450] } }, data).skip, 'bws')
+})

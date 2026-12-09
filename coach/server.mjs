@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import QRCode from 'qrcode'
 import { cleanTemplate, importHistory } from '../shared/history-import.mjs'
 import { computeEnergy, incompleteDays, pastTargets, targetSeries } from '../shared/energy.mjs'
+import { applyRecalibration, recalibration } from './lib/recalibrate.mjs'
 import { HOME_SECTIONS, homeOrder } from '../shared/home-sections.mjs'
 import { addCustom, deleteCustom, saveOverride, updateCustom, uploadMedia } from './lib/exercises.mjs'
 import { addMeal, copyMeals, deleteMeal, foodPicks, updateMeal } from './lib/meals.mjs'
@@ -679,6 +680,9 @@ const routes = [
   // The family coach, who logs meals in the app for the others too.
   ['GET', /^\/api\/family$/, () => family()],
   ['PUT', /^\/api\/family$/, (_m, body) => setFamilyCoach(body)],
+  // Everyone's targets back to maintenance, from their own food log: a preview first (reads only), then the chosen people.
+  ['GET', /^\/api\/recalibrate$/, () => recalibration(need())],
+  ['POST', /^\/api\/recalibrate$/, (_m, body) => applyRecalibration(need(), body.ids)],
   ['GET', /^\/api\/users\/([\w-]+)$/, (m) => userData(m[1])],
   ['GET', /^\/api\/users\/([\w-]+)\/progress$/, (m, _body, query) => progressData(m[1], query)],
   ['GET', /^\/api\/users\/([\w-]+)\/food-day$/, (m, _body, query) => foodDay(m[1], query)],

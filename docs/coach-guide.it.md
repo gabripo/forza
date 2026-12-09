@@ -282,6 +282,12 @@ Apri Forza! Coach quando vuoi:
   **A number set by hand**: scrivi le **Daily calories** e proteine, carboidrati e grassi le seguono. **Salt and
   sodium** mostra il sale nel diario alimentare (limite 5 g al giorno). Si può cambiare anche dall'app: **Cibo →
   Modifica** e **Impostazioni**.
+- **People → Daily targets → Recalibrate to maintenance**: calorie e macronutrienti di tutti ricalcolati per
+  mantenere il peso, dal cibo che registrano rispetto al peso delle ultime 4 settimane (la formula da passi e
+  allenamenti completa dove il diario è corto). Per ognuno vedi gli obiettivi di ora e quelli di mantenimento, e
+  il perché: quanto ha mangiato nei giorni completi, come si è mosso il peso, la formula e cosa viene tolto
+  (l'obiettivo, i check-in settimanali, la tua correzione, un numero impostato a mano). Spunta chi cambiare e
+  salva. Chi segue gli obiettivi di Build With Science resta com'è.
 - **Lessons & tips** (in alto): cambia testo, schede, riferimenti e quiz di qualsiasi lezione, nascondi o
   riordina le lezioni, scrivine di nuove e cambia i consigli del giorno. **Ideas from a topic**: scrivi un
   argomento ("abitudini del sonno") e l'AI del cibo prepara una lezione con il suo quiz e tre consigli del

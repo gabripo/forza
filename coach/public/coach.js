@@ -20,6 +20,7 @@ const state = {
   aiPhoto: null,
   signin: null,
   view: 'people',
+  recal: null,
   users: [],
   selected: null,
   data: null,
@@ -120,6 +121,9 @@ function peopleView() {
     <aside class="no-print">
       <div class="card"><h2>People</h2><ul class="users">${list || '<li class="muted">No accounts yet.</li>'}</ul></div>
       ${familyCoachCard()}
+      <div class="card"><h2>Daily targets</h2>
+        <button class="btn secondary" data-action="recal-open">Recalibrate to maintenance…</button>
+        <p class="muted small">Everyone's calories and macros worked out again from the food they log and their weight, for keeping their weight. You see each change before saving it.</p></div>
       <div class="card">
         <h2>Add a person</h2>
         <form class="stack" data-form="create-user">
@@ -131,7 +135,64 @@ function peopleView() {
         </form>
       </div>
     </aside>
-    <section>${state.selected ? detailView() : '<div class="card muted">Select a person to see their progress and edit their plan.</div>'}</section>
+    <section>${state.recal ? recalView() : state.selected ? detailView() : '<div class="card muted">Select a person to see their progress and edit their plan.</div>'}</section>
+  </div>`
+}
+
+const GOALS = { fat_loss: 'fat loss', muscle_gain: 'muscle gain', maintain: 'maintenance' }
+const macrosText = (t) => `${fmtNum(t.protein_g)} g protein · ${fmtNum(t.carbs_g)} g carbs · ${fmtNum(t.fat_g)} g fat`
+
+/** Where one person's maintenance comes from, in words. */
+function recalWhy(r) {
+  const w = r.why
+  const lines = []
+  if (w.measured) {
+    const ch = w.measured.weightChangeKg
+    lines.push(`Food log: ${fmtNum(w.measured.avgKcal)} kcal a day on ${w.loggedFoodDays} complete days; weight ${ch > 0 ? '+' : ''}${fmtKg(ch)} kg in ${w.measured.spanDays} days → the body uses about <b>${fmtNum(w.adaptive ?? 0)}</b> kcal${w.adaptive == null ? ' (not plausible, left out)' : ''}.`)
+  } else {
+    lines.push(`Food log: not enough yet (${w.loggedFoodDays} complete days of the 14 needed, ${w.weighIns} weigh-ins of the 4 needed), so the formula only.`)
+  }
+  lines.push(
+    w.avgSteps != null
+      ? `Formula: resting ${fmtNum(w.bmr)} × 1.2 + ${fmtNum(w.avgSteps)} steps a day (${fmtNum(w.stepsKcal)}) + ${fmtNum(w.workoutsPerWeek, 1)} workouts a week of ${w.avgWorkoutMinutes} min (${fmtNum(w.trainingKcal)}) = <b>${fmtNum(w.formula)}</b> kcal.`
+      : `Formula: resting ${fmtNum(w.bmr)} × activity "${esc(w.activity ?? 'light')}" = <b>${fmtNum(w.formula)}</b> kcal (no steps synced).`,
+  )
+  if (w.adaptiveWeight > 0) lines.push(`Used: <b>${fmtNum(w.tdee)}</b> kcal, the food log counting ${Math.round(w.adaptiveWeight * 100)}% (at most 80%, with 4 weeks of complete days and 8 weigh-ins).`)
+  if (w.leftOutDays) lines.push(`${w.leftOutDays} day${w.leftOutDays === 1 ? '' : 's'} of the last 4 weeks left out: under 70% of the target and not marked "all logged".`)
+  const b = r.before
+  const gone = []
+  if (b.source === 'manual') gone.push(`their hand-set ${fmtNum(b.target)} kcal`)
+  if (b.goal && b.goal !== 'maintain') gone.push(`the ${GOALS[b.goal] ?? b.goal} goal (${esc(b.pace ?? 'normal')} pace)`)
+  if (b.adjust) gone.push(`weekly check-ins ${b.adjust > 0 ? '+' : ''}${b.adjust}`)
+  if (b.manual) gone.push(`your adjustment ${b.manual > 0 ? '+' : ''}${b.manual}`)
+  if (gone.length) lines.push(`Removed: ${gone.join(', ')}.`)
+  return lines.map((l) => `<div>${l}</div>`).join('')
+}
+
+/** Everyone's targets now and at maintenance; the coach ticks who to change. */
+function recalView() {
+  const rows = state.recal.rows
+  if (!rows) return '<div class="card muted">Working out everyone\'s maintenance from their logs…</div>'
+  const body = rows
+    .map((r) => {
+      if (r.skip === 'bws')
+        return `<tr><td></td><td><b>${esc(r.name)}</b></td><td colspan="3" class="muted small">Follows Build With Science's targets (${fmtNum(r.before.kcal)} kcal): left as it is.</td></tr>`
+      const diff = r.after.kcal - r.before.kcal
+      const big = Math.abs(diff) >= Math.max(150, r.before.kcal * 0.1)
+      return `<tr>
+        <td><input type="checkbox" class="recal-pick" value="${esc(r.id)}" checked aria-label="Recalibrate ${esc(r.name)}"></td>
+        <td><b>${esc(r.name)}</b><div class="small muted">${esc(GOALS[r.before.goal] ?? 'no goal')}${r.before.source === 'manual' ? ', set by hand' : ''}</div></td>
+        <td class="num">${fmtNum(r.before.kcal)} kcal<div class="small muted">${macrosText(r.before)}</div></td>
+        <td class="num"><b>${fmtNum(r.after.kcal)} kcal</b> <span class="pill ${big ? 'warn' : 'info'}">${diff > 0 ? '+' : ''}${fmtNum(diff)}</span><div class="small muted">${macrosText(r.after)}</div></td>
+        <td class="small">${recalWhy(r)}</td>
+      </tr>`
+    })
+    .join('')
+  return `<div class="card">
+    <div class="row"><h2 style="margin:0">Recalibrate to maintenance</h2><button class="btn secondary" data-action="recal-close">Close</button></div>
+    <p class="muted">For each person: the calories their body uses, measured from the food they log against their weight (the formula from steps and workouts fills in where the log is short), with no goal, check-in or hand-set change on top. Protein becomes 1.4 g per kg (maintenance), fat 25–35% of the calories, carbohydrates the rest. Their phone keeps learning from what they log, and the weekly check-ins keep their weight steady from here.</p>
+    <div class="scroll"><table><thead><tr><th></th><th>Person</th><th class="num">Now</th><th class="num">Maintenance</th><th>Why</th></tr></thead><tbody>${body}</tbody></table></div>
+    <div class="row" style="margin-top:12px"><button class="btn" data-action="recal-apply">Put the ticked people on maintenance</button><span class="muted small">Their phones show the new targets the next time they open Forza!.</span></div>
   </div>`
 }
 
@@ -2195,7 +2256,35 @@ app.addEventListener('click', async (e) => {
   const ti = Number(btn.dataset.plan)
   const ei = Number(btn.dataset.ex)
   try {
+    if (action === 'recal-open') {
+      state.recal = { rows: null }
+      render()
+      state.recal.rows = await api('/api/recalibrate')
+      return render()
+    }
+    if (action === 'recal-close') {
+      state.recal = null
+      return render()
+    }
+    if (action === 'recal-apply') {
+      const ids = [...document.querySelectorAll('.recal-pick:checked')].map((x) => x.value)
+      if (!ids.length) return toast('Tick at least one person')
+      const names = state.recal.rows.filter((r) => ids.includes(r.id)).map((r) => r.name).join(', ')
+      if (!confirm(`Put ${names} on maintenance? Their goal becomes "maintenance", and check-ins, adjustments and hand-set calories are cleared.`)) return
+      btn.disabled = true
+      try {
+        const { done } = await api('/api/recalibrate', { method: 'POST', body: { ids } })
+        toast(`Done: ${done.map((x) => `${x.name} ${fmtNum(x.kcal)} kcal`).join(', ')}`)
+        state.recal = null
+        await loadUsers()
+        if (state.selected) await selectUser(state.selected)
+        return render()
+      } finally {
+        btn.disabled = false
+      }
+    }
     if (action === 'select') {
+      state.recal = null
       state.signin = null
       state.mealEdit = null
       return selectUser(btn.dataset.id)
