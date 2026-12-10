@@ -820,6 +820,10 @@ accessibility tree (`uiautomator dump`) over ADB, plus screenshots for the colou
 - **Faithful plan**: weekdays and supersets come from the plan preview; the number of sets is capped by
   what was really done recently (Build With Science counts optional extra sets).
 - **Device-independent**: positions are written for one phone and scaled by screen density.
+- **When `uiautomator` never answers** (some phones, e.g. a Motorola Razr): a hanging reader is stopped
+  before the next try; after two failures Coach asks the *Forza! Health* helper's accessibility service for the
+  same list (an ADB-only broadcast, `BwsDumpReceiver`, prints it to the phone's log) and keeps using it for the
+  run. Without the helper it turns animations off for the run and tries again.
 - **Automatic sync**: Coach checks every minute for phones with automatic sync on, connected by cable or
   Wi-Fi debugging. It starts only when the phone is awake, unlocked and untouched for 3 minutes (Android's
   power manager reports the last touch), posts a notification on the phone first, imports only the new
