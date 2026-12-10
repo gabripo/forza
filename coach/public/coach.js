@@ -81,6 +81,10 @@ async function selectUser(id) {
   state.data = await api(`/api/users/${id}`)
   state.plan = structuredClone(state.data.templates)
   render()
+  if (state.tab === 'alerts') {
+    delete state.alerts?.[id]
+    loadAlerts(id)
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -212,10 +216,10 @@ function detailView() {
   if (!d) return '<div class="card muted">Loading…</div>'
   const p = d.profile ?? {}
   const user = state.users.find((u) => u.id === state.selected)
-  const tabs = ['overview', 'plan', 'workouts', 'food', 'checkins', 'phone', 'profile', 'import', 'account']
-  const labels = { overview: 'Overview', plan: 'Workout plan', workouts: 'Workouts', food: 'Food', checkins: 'Check-ins', phone: 'Sign in a phone', profile: 'Profile', import: 'Import', account: 'Account' }
+  const tabs = ['overview', 'plan', 'workouts', 'food', 'alerts', 'checkins', 'phone', 'profile', 'import', 'account']
+  const labels = { overview: 'Overview', plan: 'Workout plan', workouts: 'Workouts', food: 'Food', alerts: 'Alerts', checkins: 'Check-ins', phone: 'Sign in a phone', profile: 'Profile', import: 'Import', account: 'Account' }
   const age = p.birth_year ? new Date().getFullYear() - p.birth_year : '—'
-  const body = { overview, plan: planView, workouts: workoutsView, food: foodView, checkins: checkinsView, phone: phoneView, profile: profileView, import: importView, account: accountView }[state.tab](d)
+  const body = { overview, plan: planView, workouts: workoutsView, food: foodView, alerts: alertsView, checkins: checkinsView, phone: phoneView, profile: profileView, import: importView, account: accountView }[state.tab](d)
   return `<div class="card no-print">
       <div class="row"><h2 style="margin:0">${esc(p.display_name || user?.email)}</h2>
       <span class="muted">${user?.no_email ? 'no email' : esc(user?.email)} · ${esc(p.goal?.replace('_', ' ') ?? 'no goal')} · ${age} y · ${fmtNum(p.height_cm)} cm · ${esc(p.activity_level ?? '')} · ${esc(p.locale ?? '')}</span></div>
@@ -1171,6 +1175,96 @@ function mealItemInput(el) {
     }
   } else it.per = withPer(it).per
   document.getElementById('meal-totals').textContent = mealTotalsText()
+}
+
+const EXPERIMENTS = {
+  breakfast_protein: 'If I have breakfast, then I add a Greek yogurt or an egg.',
+  protein_lunch_dinner: 'If I make lunch or dinner, then the protein goes on the plate first.',
+  snack_swap: 'If I get hungry in the afternoon, then yogurt, fruit or nuts instead of biscuits or snacks.',
+  whole_day: 'If I go shopping, then real food instead of packaged products.',
+}
+const shortDay = (day) => fmtDate(`${day}T12:00:00`, { day: 'numeric', month: 'short' })
+const dayRange = (a, b) => (a === b ? shortDay(a) : `${shortDay(a)} – ${shortDay(b)}`)
+
+/** One alert, in words: what the app said, and how it went. */
+function alertItem(a) {
+  const x = a.detail
+  const when = `${dayRange(a.from, a.to)} · ${a.days} ${a.days === 1 ? 'day' : 'days'}${a.ongoing ? ' · <span class="pill info">showing now</span>' : ''}`
+  let icon, title, body, tone
+  if (x.kind === 'payback') {
+    const ok = x.plan.filter((p) => p.state === 'done').length
+    const past = x.plan.filter((p) => p.state === 'done' || p.state === 'missed').length
+    icon = '🔥'
+    tone = past === 0 ? 'info' : ok === past ? 'good' : ok ? 'info' : 'warn'
+    title = `Over the target ${x.streak.length} days in a row (${dayRange(x.streak[0], x.streak.at(-1))}): +${fmtNum(x.surplus)} kcal`
+    body = `Asked for 3 lighter days, paying back ${fmtNum(x.paidBack)} kcal:<ul class="tight">${x.plan
+      .map((p) => `<li>${shortDay(p.day)}: ${fmtNum(p.kcal)} kcal (usual ${fmtNum(p.usual)}) → ${p.state === 'next' ? 'to come' : `ate ${fmtNum(p.eaten)}${p.state === 'today' ? ' so far' : ''} ${p.state === 'done' ? '✓' : p.state === 'missed' ? (p.eaten ? '✗ over' : '✗ nothing logged') : ''}`}</li>`)
+      .join('')}</ul>${past ? `<b>${ok} of ${past}</b> lighter ${past === 1 ? 'day' : 'days'} kept.` : ''}`
+  } else if (x.kind === 'protein_short' || x.kind === 'kcal_short') {
+    const unit = x.kind === 'protein_short' ? 'g' : 'kcal'
+    icon = x.kind === 'protein_short' ? '🥚' : '🍽️'
+    tone = 'warn'
+    title = x.kind === 'protein_short' ? 'Short of protein' : 'Short of calories'
+    body = `Days short ate about ${fmtNum(x.eaten)} ${unit} (target ${fmtNum(x.target)} ${unit}), up to ${x.worstShort} of the last 3 days. The app suggested foods to catch up.`
+  } else if (x.kind === 'protein_run') {
+    icon = '🏅'
+    tone = 'good'
+    title = `On protein ${x.best} days in a row`
+    body = 'A badge next to them in the family; the family coach\'s Home suggested cheering them.'
+  } else if (x.kind === 'repeat_meal') {
+    icon = '🔁'
+    tone = 'info'
+    title = `«${esc(x.title)}» at ${esc(x.meal)}, ${x.times} times in 7 days`
+    body = x.processed && x.protein >= x.aim * 0.8 ? 'Processed foods in it. "Upgrade the usual" suggested a better version.' : `${fmtNum(x.protein)} g of protein, about ${fmtNum(x.aim)} g expected for that meal. "Upgrade the usual" suggested one food to add.`
+  } else if (x.kind === 'processed') {
+    icon = '🏭'
+    tone = 'info'
+    title = `Processed foods in ${x.meals} meals on ${x.days} days (2 weeks)`
+    body = `${x.names.map(esc).join(', ')}. The app suggested swaps.`
+  } else {
+    icon = '🧪'
+    const tried = x.done ?? 0
+    tone = a.ongoing ? 'info' : tried >= 5 ? 'good' : 'warn'
+    title = `7-day experiment: ${esc(EXPERIMENTS[x.action] ?? x.action)}`
+    body = a.ongoing ? `Day ${a.days} of 7: said done on ${tried} of ${x.checked} days asked so far.` : `Said done on ${tried} of 7 days.`
+  }
+  return `<li class="alert alert-${tone}"><div class="alert-icon" aria-hidden="true">${icon}</div><div><div class="small muted">${when}</div><b>${title}</b><div class="small">${body}</div></div></li>`
+}
+
+/** The messages and alarms their app showed, replayed from what they logged. */
+function alertsView(d) {
+  const a = state.alerts?.[state.selected]
+  if (!a) return '<div class="card muted">Replaying 8 weeks of their logs…</div>'
+  if (a.error) return `<div class="card">Could not load the alerts: ${esc(a.error)}</div>`
+  const count = (k) => a.alerts.filter((x) => x.kind === k)
+  const days = (k) => count(k).reduce((s, x) => s + x.days, 0)
+  const pb = count('payback')
+  const kept = pb.flatMap((x) => x.detail.plan).filter((p) => p.state === 'done').length
+  const due = pb.flatMap((x) => x.detail.plan).filter((p) => p.state === 'done' || p.state === 'missed').length
+  const best = Math.max(0, ...count('protein_run').map((x) => x.detail.best))
+  const tiles = [
+    ['Days over (3+ in a row)', pb.length ? `${pb.length}×` : 'none', due ? `${kept} of ${due} lighter days kept` : ''],
+    ['Short of protein', days('protein_short') ? `${days('protein_short')} days` : 'never', 'days the catch-up card asked'],
+    ['Best protein run', best ? `${best} days` : '—', `${count('protein_run').length} ${count('protein_run').length === 1 ? 'run' : 'runs'} of 3+ days`],
+    ['Same meal again', count('repeat_meal').length ? `${count('repeat_meal').length} ${count('repeat_meal').length === 1 ? 'meal' : 'meals'}` : 'none', 'low in protein or processed'],
+  ]
+  const list = a.alerts.map(alertItem).join('')
+  return `<div class="card">
+      <h2>Alerts, last 8 weeks</h2>
+      <p class="muted small">What their app told ${esc(p(d).display_name || 'them')}, replayed day by day from what they logged, with the app's own rules (each card as it was in the morning). They may have closed a card without reading it.${a.nudgesOff ? ' <b>They turned the protein nudges off in Settings</b>: the protein run, same meal and experiment cards did not show.' : ''}${a.driver ? ` What matters most to them: <b>${esc(a.driver)}</b>.` : ''}</p>
+      <div class="tiles">${tiles.map(([l, v, h]) => `<div class="tile"><div class="label">${l}</div><div class="value" style="font-size:18px">${v}</div><div class="small muted">${h}</div></div>`).join('')}</div>
+    </div>
+    <div class="card">${list ? `<ul class="alerts">${list}</ul>` : '<p class="muted">No alerts in the last 8 weeks.</p>'}</div>`
+}
+
+async function loadAlerts(id) {
+  state.alerts ??= {}
+  try {
+    state.alerts[id] = await api(`/api/users/${id}/alerts`)
+  } catch (e) {
+    state.alerts[id] = { error: e.message }
+  }
+  if (state.selected === id && state.tab === 'alerts') render()
 }
 
 function checkinsView(d) {
@@ -2396,6 +2490,7 @@ app.addEventListener('click', async (e) => {
       state.tab = btn.dataset.tab
       render()
       if (state.tab === 'food') loadPhotos()
+      if (state.tab === 'alerts') loadAlerts(state.selected)
       if (state.tab === 'import') {
         await loadAuto()
         render()

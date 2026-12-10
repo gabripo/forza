@@ -3,7 +3,7 @@
 // protein target, and a 7-day experiment of their own choosing. The motivation behind each is in docs/design.md.
 import { FOODS, PROCESSED_FOODS, foodAt, type Food } from '../data/foods'
 import { localDay, type Targets } from './calc'
-import { isSynced } from './mealAnomaly'
+import { isSynced } from './synced'
 import type { FoodItem, FoodLog, Locale, Meal } from './types'
 
 /** A day is on the protein target from the bottom of its range (the same as everywhere in the app). */
@@ -50,7 +50,7 @@ export function repeatedMeals(food: FoodLog[], targets: Pick<Targets, 'protein_g
   since.setHours(0, 0, 0, 0)
   const groups = new Map<string, FoodLog[]>()
   for (const f of food) {
-    if (isSynced(f) || new Date(f.eaten_at) < since || !f.title.trim()) continue
+    if (isSynced(f) || new Date(f.eaten_at) < since || new Date(f.eaten_at) > now || !f.title.trim()) continue
     const k = `${f.meal}|${keyOf(f.title)}`
     groups.set(k, [...(groups.get(k) ?? []), f])
   }

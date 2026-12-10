@@ -282,6 +282,11 @@ Apri Forza! Coach quando vuoi:
   **A number set by hand**: scrivi le **Daily calories** e proteine, carboidrati e grassi le seguono. **Salt and
   sodium** mostra il sale nel diario alimentare (limite 5 g al giorno). Si può cambiare anche dall'app: **Cibo →
   Modifica** e **Impostazioni**.
+- **Alerts** (per ogni persona): cosa le ha detto l'app nelle ultime 8 settimane, dal più recente: giorni sopra
+  l'obiettivo e i tre giorni più leggeri (e quali ha rispettato), giorni con poche proteine o poche calorie,
+  giorni di fila con le proteine giuste, lo stesso pasto ripetuto, i cibi processati e gli esperimenti di 7 giorni.
+  È ricostruito da quello che ha registrato, con le stesse regole dell'app, com'era ogni scheda al mattino: può
+  aver chiuso una scheda senza leggerla.
 - **People → Daily targets → Recalibrate to maintenance**: calorie e macronutrienti di tutti ricalcolati per
   mantenere il peso, dal cibo che registrano rispetto al peso delle ultime 4 settimane (la formula da passi e
   allenamenti completa dove il diario è corto). Per ognuno vedi gli obiettivi di ora e quelli di mantenimento, e

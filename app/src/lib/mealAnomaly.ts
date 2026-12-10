@@ -37,8 +37,7 @@ export interface MealAnomaly {
   heavy?: FoodLog
 }
 
-/** From another app (Health Connect, or Build With Science read on the phone): changed there, not here. */
-export const isSynced = (e: Pick<FoodLog, 'source' | 'origin'>) => e.source === 'health_connect' || (e.source === 'import' && Boolean(e.origin))
+export { isSynced } from './synced'
 
 /** The meal of the day this is, with the day: one key per meal. */
 const slotOf = (f: Pick<FoodLog, 'eaten_at' | 'meal'>) => `${localDay(new Date(f.eaten_at))}|${f.meal}`
