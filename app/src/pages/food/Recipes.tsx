@@ -719,7 +719,7 @@ function FromLogSheet({ open, onClose, onAdd }: { open: boolean; onClose: () => 
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold">{e.title}</span>
                         <span className="text-sm text-ink-2">
-                          {num(Number(e.kcal))} kcal{e.origin && e.source === 'health_connect' ? ` · ${e.origin}` : ''}
+                          {num(Number(e.kcal))} kcal{e.origin && (e.source === 'health_connect' || e.source === 'apple_health') ? ` · ${e.origin}` : ''}
                         </span>
                       </span>
                     </label>

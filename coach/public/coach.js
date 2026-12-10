@@ -907,7 +907,7 @@ const NUTRIENTS = ['kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'sugar_g'
 // Known for some foods only: blank means not known.
 const OPTIONAL_NUTRIENTS = ['satfat_g', 'salt_g']
 // Meals logged by another app come back from there at the next sync: they are changed in that app.
-const syncedMeal = (f) => f.source === 'health_connect' || (f.source === 'import' && Boolean(f.origin))
+const syncedMeal = (f) => f.source === 'health_connect' || f.source === 'apple_health' || (f.source === 'import' && Boolean(f.origin))
 
 function foodView(d) {
   // Meals ticked here go to another person's food log ("Copy to"), synced ones included.

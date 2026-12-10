@@ -3,12 +3,13 @@ import { useState } from 'react'
 import { mealForNow } from '../components/PlateResult'
 import { daysAgo, localDay } from './calc'
 import { copyMealsToToday, deleteFoods } from './data'
+import { isSynced } from './synced'
 import type { FoodLog, Meal } from './types'
 
 const ORDER: Meal[] = ['breakfast', 'lunch', 'snack', 'dinner']
 
 /** Meals logged by another app come back from there: copying them here would count them twice. */
-const synced = (f: FoodLog) => f.source === 'health_connect' || (f.source === 'import' && Boolean(f.origin))
+const synced = (f: FoodLog) => isSynced(f)
 
 export interface CopySuggestion {
   meal: Meal

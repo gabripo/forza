@@ -53,7 +53,37 @@ depending on your iOS version) for *Workouts* in the last 7 days, and build line
 `start date, end date, type` (dates formatted `yyyy-MM-dd'T'HH:mm:ssZ`) joined with new lines.
 Send them as a fourth JSON field, `activities_text`. They appear as activities on the Forza! weekly schedule.
 
-Run it once with ▶︎ and allow access to **Steps** and **Weight** when asked.
+**Optional: meals from Build With Science+ (or another food app).** On iPhone, Forza! cannot read other apps'
+screens as it does on Android, but Build With Science+ can share every food it logs with Apple Health:
+
+- In **BWS+**: **Profile Settings → Integrations → Share Nutrition to Apple Health** on, and allow it to write
+  *Dietary Energy*, *Protein*, *Carbohydrates* and *Total Fat* when asked.
+
+Then, in the shortcut, before step 8, add four times the same three actions as steps 5–7, once per type:
+
+| Type [*Italian*] | Unit | Rename the result to |
+|---|---|---|
+| **Dietary Energy** [*Energia alimentare*] | kcal | `Kcal` |
+| **Protein** [*Proteine*] | g | `Protein` |
+| **Carbohydrates** [*Carboidrati*] | g | `Carbs` |
+| **Total Fat** [*Grassi totali*] | g | `Fat` |
+
+- **Find Health Samples**: the type above, *Start Date* **is in the last 7 days**, no grouping, sort *Oldest First*.
+  If other apps also log food on that iPhone, add a filter *Source* **is** *BWS+*, so only those meals arrive.
+- **Repeat with Each** → **Format Date** → *Start Date* → Custom: **`yyyy-MM-dd'T'HH:mmZ`** (the `Z` adds the
+  time zone, e.g. `2026-12-10T08:30+0100`) → **Text**: `Formatted Date` *space* `Value`.
+- **End Repeat** → **Combine Text** with **New Lines**, renamed as in the table.
+
+In step 8, add four more text fields to the JSON body: `kcal_text` = `Kcal`, `protein_text` = `Protein`,
+`carbs_text` = `Carbs`, `fat_text` = `Fat`.
+
+Forza! puts together what was logged in the same minute as one food, and groups a day's foods by the hour:
+breakfast until 11:00, lunch until 15:00, a snack until 18:00, then dinner. Apple Health does not pass the
+foods' names to Shortcuts, so a meal shows as *BWS+ · 08:30* with its calories and macros. Meals changed or
+deleted in BWS+ within the last week change or disappear in Forza! at the next run. Like meals synced on
+Android, they are changed in BWS+, not in Forza!.
+
+Run it once with ▶︎ and allow access to **Steps** and **Weight** (and the four food types, if added) when asked.
 In Forza! the *Last sync* time appears under your sync key.
 
 > Decimal commas (`72,5`) and thousands separators (`8.432`) are handled by the server,
@@ -69,6 +99,8 @@ Run the shortcut with ▶︎ and read the notification:
 | *the sync key is cut short* | The key was copied partly. In Forza! tap **Copy** and paste it again in step 1. |
 | *this sync key is no longer valid* | A new key was created in Forza! after the shortcut was built. Paste the current one in step 1. |
 | *✓ 0 days of steps, 0 weigh-ins* | The key works, but Health gives the shortcut nothing: open **Health** → your picture (top right) → **Apps** → **Shortcuts** [*Comandi*] and turn on **Steps** and **Weight**. |
+| *No meals from Health in the last 7 days* | In BWS+ turn on **Share Nutrition to Apple Health**; in **Health** → your picture → **Apps** → **Shortcuts** turn on *Dietary Energy*, *Protein*, *Carbohydrates* and *Total Fat*. A *Source is BWS+* filter must match the name Health shows for the app. |
+| *Lines arrived without a readable date* | A **Format Date** action is not on the custom format: `yyyy-MM-dd` for steps, `yyyy-MM-dd'T'HH:mm` for weight, `yyyy-MM-dd'T'HH:mmZ` for food. |
 | no notification, or an error from Shortcuts | Check the address in step 8: it must end with `/functions/v1/health-ingest`. |
 
 In Forza! (Settings → Connect Health & scale) and in Forza! Coach (the person's Overview, *Last health sync*)

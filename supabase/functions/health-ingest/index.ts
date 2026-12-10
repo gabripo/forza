@@ -14,11 +14,17 @@
 //   meals        [{ day, meal, origin, at, items: [{ name, kcal, protein_g, carbs_g, fat_g, fiber_g, sugar_g }] }]
 //   meals_since  ISO start of the window the meals cover: synced meals in it that are no longer sent
 //                were deleted in the food app, and are deleted here too
+//   kcal_text, protein_text, carbs_text, fat_text
+//                food from Apple Health (iPhone Shortcut): one "yyyy-MM-dd'T'HH:mmZ value" line per sample,
+//                grouped into meals here (nutrition.ts). Synced meals of the last 7 days that are no longer
+//                sent were deleted in the food app, and are deleted here too
+//   food_origin  the app that logged that food (default "Build With Science")
 //   report       what the phone found, per kind of data (Android helper): kept for the family coach
 //
 // The answer has a `message` in the person's language ("Forza! ✓ 7 giorni di passi, 2 pesate"), which
 // the iPhone Shortcut shows as its notification; errors explain what to fix.
 import { adminClient, corsHeaders, json, sha256Hex } from '../_shared/util.ts'
+import { appleMeals, localDayOf, readable } from './nutrition.ts'
 
 const MEALS = ['breakfast', 'lunch', 'dinner', 'snack']
 const NUTRIENTS = ['kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'sugar_g'] as const
@@ -133,7 +139,7 @@ function syncKey(req: Request, body: Record<string, unknown>): { key: string } |
 }
 
 /** "Forza! ✓ 7 giorni di passi, 2 pesate", with a hint when nothing arrived. */
-function summary(locale: string, source: string, n: { steps: number; weights: number; activities: number; meals: number }, garbled = false): string {
+function summary(locale: string, source: string, n: { steps: number; weights: number; activities: number; meals: number }, garbled = false, noFood = false): string {
   const it = locale === 'it'
   const parts = [
     it ? `${n.steps} giorni di passi` : `${n.steps} days of steps`,
@@ -146,10 +152,14 @@ function summary(locale: string, source: string, n: { steps: number; weights: nu
     text += it
       ? '. Ho ricevuto righe senza una data leggibile: nel comando rapido, "Formatta data" deve usare il formato personalizzato yyyy-MM-dd.'
       : '. Lines arrived without a readable date: in the shortcut, "Format Date" must use the custom format yyyy-MM-dd.'
-  } else if (!n.steps && !n.weights && source === 'apple_health') {
+  } else if (!n.steps && !n.weights && !n.meals && source === 'apple_health') {
     text += it
       ? '. Nessun dato da Salute: apri Salute → profilo → App (Condivisione) → Comandi e attiva Passi e Peso.'
       : '. No data from Health: open Health → profile → Apps (Sharing) → Shortcuts and turn on Steps and Weight.'
+  } else if (noFood) {
+    text += it
+      ? '. Nessun pasto da Salute negli ultimi 7 giorni: in BWS+ attiva Profile Settings → Integrations → Share Nutrition to Apple Health, e in Salute → profilo → App → Comandi attiva Energia alimentare, Proteine, Carboidrati e Grassi totali.'
+      : '. No meals from Health in the last 7 days: in BWS+ turn on Profile → Integrations → Share Nutrition to Apple Health, and in Health → profile → Apps → Shortcuts turn on Dietary Energy, Protein, Carbohydrates and Total Fat.'
   }
   return text
 }
@@ -257,6 +267,24 @@ Deno.serve(async (req) => {
     if (error) return json({ error: 'activities_failed', detail: error.message }, 500)
   }
 
+  // Food from the iPhone: one text per nutrient, grouped into meals here (see nutrition.ts).
+  const nutritionTexts = {
+    kcal: textOf(body.kcal_text),
+    protein_g: textOf(body.protein_text),
+    carbs_g: textOf(body.carbs_text),
+    fat_g: textOf(body.fat_text),
+  }
+  const foodOrigin = String(body.food_origin ?? '').trim().slice(0, 60) || 'Build With Science'
+  const fromIphone = nutritionTexts.kcal !== null
+  const iphoneMeals = fromIphone ? appleMeals(nutritionTexts, foodOrigin === 'Build With Science' ? 'BWS+' : foodOrigin) : []
+  if (fromIphone) {
+    body.meals = iphoneMeals.map((m) => ({ ...m, origin: foodOrigin }))
+    // The Shortcut reads the last 7 days: only meals well inside them can have been deleted in the food app.
+    // Nothing is deleted when nothing arrived (Health access turned off would otherwise empty the week).
+    body.meals_since = iphoneMeals.length ? new Date(Date.now() - 6.5 * 86_400_000).toISOString() : null
+  }
+  const mealSource = fromIphone ? 'apple_health' : 'health_connect'
+
   let meals = 0
   const since = new Date(String(body.meals_since ?? ''))
   if (Array.isArray(body.meals) && !Number.isNaN(since.getTime())) {
@@ -278,7 +306,7 @@ Deno.serve(async (req) => {
       if (Number.isNaN(at.getTime()) || !items.length) continue
       const total = (k: (typeof NUTRIENTS)[number]) => Math.round(items.reduce((a, i) => a + i[k], 0) * 10) / 10
       rows.push({
-        id: await stableId(`hc-meal:${userId}:${String(m.day)}:${meal}:${origin}`),
+        id: await stableId(`${fromIphone ? 'ah' : 'hc'}-meal:${userId}:${String(m.day)}:${meal}:${origin}`),
         user_id: userId,
         eaten_at: at.toISOString(),
         meal,
@@ -290,26 +318,29 @@ Deno.serve(async (req) => {
         fat_g: total('fat_g'),
         fiber_g: total('fiber_g'),
         sugar_g: total('sugar_g'),
-        source: 'health_connect',
+        source: mealSource,
         origin: APP_NAMES[origin] ?? origin,
+        day: String(m.day),
       })
     }
     if (rows.length) {
-      const { error } = await admin.from('food_logs').upsert(rows, { onConflict: 'id' })
+      const { error } = await admin.from('food_logs').upsert(rows.map(({ day: _day, ...r }) => r), { onConflict: 'id' })
       if (error) return json({ error: 'meals_failed', detail: error.message }, 500)
     }
     // Mirror deletions made in the food app, only inside the window the phone just read.
-    const { data: existing } = await admin.from('food_logs').select('id').eq('user_id', userId).eq('source', 'health_connect').gte('eaten_at', since.toISOString())
+    const { data: existing } = await admin.from('food_logs').select('id').eq('user_id', userId).eq('source', mealSource).gte('eaten_at', since.toISOString())
     const keep = new Set(rows.map((r) => r.id))
     const gone = (existing ?? []).map((r) => r.id).filter((id) => !keep.has(id))
     if (gone.length) await admin.from('food_logs').delete().in('id', gone)
-    // Days whose Build With Science meals now come from Health Connect: the copies read from the app's
-    // screens on the phone (bws-ingest) go, so nothing is counted twice.
+    // Days whose Build With Science meals now come from Health Connect or Apple Health: the copies read from
+    // the app's screens (bws-ingest) go, so nothing is counted twice.
     const offset = Number(body.utc_offset_min)
-    if (Number.isFinite(offset) && rows.some((r) => r.origin === 'Build With Science')) {
-      const days = new Set(rows.filter((r) => r.origin === 'Build With Science').map((r) => new Date(new Date(r.eaten_at).getTime() + offset * 60_000).toISOString().slice(0, 10)))
+    const bws = rows.filter((r) => r.origin === 'Build With Science')
+    if ((fromIphone || Number.isFinite(offset)) && bws.length) {
+      const days = new Set(bws.map((r) => (fromIphone ? r.day : new Date(new Date(r.eaten_at).getTime() + offset * 60_000).toISOString().slice(0, 10))))
       const { data: copies } = await admin.from('food_logs').select('id, eaten_at').eq('user_id', userId).eq('source', 'import').eq('origin', 'Build With Science').gte('eaten_at', since.toISOString())
-      const dupes = (copies ?? []).filter((c) => days.has(new Date(new Date(c.eaten_at).getTime() + offset * 60_000).toISOString().slice(0, 10))).map((c) => c.id)
+      const dayOf = (at: string) => (fromIphone ? localDayOf(at) : new Date(new Date(at).getTime() + offset * 60_000).toISOString().slice(0, 10))
+      const dupes = (copies ?? []).filter((c) => days.has(dayOf(c.eaten_at))).map((c) => c.id)
       if (dupes.length) await admin.from('food_logs').delete().in('id', dupes)
     }
     meals = rows.length
@@ -323,6 +354,7 @@ Deno.serve(async (req) => {
   const unreadable = {
     ...(!received.steps && stepsText !== null ? { steps_text: sample(stepsText) } : {}),
     ...(!received.weights && weightsText !== null ? { weights_text: sample(weightsText) } : {}),
+    ...(!received.meals && nutritionTexts.kcal !== null && nutritionTexts.kcal.trim() ? { kcal_text: sample(nutritionTexts.kcal) } : {}),
   }
   const report = {
     ...(sent.length < 4000 && body.report && typeof body.report === 'object' ? (body.report as Record<string, unknown>) : {}),
@@ -334,6 +366,8 @@ Deno.serve(async (req) => {
   const now = new Date().toISOString()
   await admin.from('sync_tokens').update({ last_used_at: now, last_report: report }).eq('user_id', userId)
   const { data: person } = await admin.from('profiles').select('locale').eq('id', userId).maybeSingle()
-  const garbled = [stepsText, weightsText].some((t) => t !== null && t.trim() && parseLines(t).length === 0)
-  return json({ ok: true, ...received, message: summary(person?.locale ?? 'it', source, received, garbled) })
+  const garbled =
+    [stepsText, weightsText].some((t) => t !== null && t.trim() && parseLines(t).length === 0) ||
+    Object.values(nutritionTexts).some((t) => t !== null && t.trim() && !readable(t))
+  return json({ ok: true, ...received, message: summary(person?.locale ?? 'it', source, received, garbled, fromIphone && !received.meals) })
 })

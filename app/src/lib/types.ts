@@ -173,7 +173,7 @@ export interface FoodLog {
   score_fat_loss: number | null
   score_muscle_gain: number | null
   photo_path: string | null
-  source: 'ai' | 'manual' | 'barcode' | 'voice' | 'import' | 'health_connect' | 'shared'
+  source: 'ai' | 'manual' | 'barcode' | 'voice' | 'import' | 'health_connect' | 'apple_health' | 'shared'
   ai_notes: string | null
   /** For meals synced from Health Connect: the app that logged them (e.g. Build With Science); for a shared meal, who shared it. */
   origin?: string | null

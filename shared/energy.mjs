@@ -4271,8 +4271,8 @@ const PROCESSED_FOODS = /* @__PURE__ */ new Set([
 	"kebab"
 ]);
 // src/lib/synced.ts
-/** From another app (Health Connect, or Build With Science read on the phone): changed there, not here. */
-const isSynced = (e) => e.source === "health_connect" || e.source === "import" && Boolean(e.origin);
+/** From another app (Health Connect, Apple Health, or Build With Science read on the phone): changed there, not here. */
+const isSynced = (e) => e.source === "health_connect" || e.source === "apple_health" || e.source === "import" && Boolean(e.origin);
 // src/lib/protein.ts
 /** The share of the day's protein a meal should bring, roughly. */
 const MEAL_SHARE = {

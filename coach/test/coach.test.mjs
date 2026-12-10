@@ -274,6 +274,7 @@ test('food log: a meal changed in Coach, with its totals', () => {
   assert.throws(() => mealItems([{ name: 'Cake', kcal: -5 }]), /kcal must be between/)
   assert.equal(isSynced({ source: 'import', origin: 'Build With Science' }), true)
   assert.equal(isSynced({ source: 'health_connect' }), true)
+  assert.equal(isSynced({ source: 'apple_health' }), true)
   assert.equal(isSynced({ source: 'import', origin: null }), false)
   assert.equal(isSynced({ source: 'ai' }), false)
 })
