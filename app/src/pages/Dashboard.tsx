@@ -361,11 +361,14 @@ export function Dashboard() {
             <Ring value={view.eaten.kcal} max={view.energy.targets.kcal} size={112}>
               <div>
                 <div className="text-xl font-extrabold tabular">{num(view.eaten.kcal)}</div>
-                <div className="text-xs text-ink-2">/ {num(view.energy.targets.kcal)} kcal</div>
+                <div className="text-xs text-ink-2 tabular">
+                  / {num(view.energy.targets.ranges.kcal[0])}–{num(view.energy.targets.ranges.kcal[1])} kcal
+                </div>
               </div>
             </Ring>
             <div className="flex-1">
-              <MacroBar label={t('macro.protein')} value={view.eaten.protein} target={view.energy.targets.protein_g} color="var(--macro-protein)" />
+              <MacroBar label={t('macro.protein')} value={view.eaten.protein} target={view.energy.targets.protein_g} range={view.energy.targets.ranges.protein_g} color="var(--macro-protein)" />
+              <p className="mt-1 text-sm text-ink-2">{t('target.aim', { n: num(view.energy.targets.kcal), unit: 'kcal' })}</p>
               <p className="mt-2 text-sm text-ink-3">{t('dash.proteinWhy')}</p>
             </div>
           </div>

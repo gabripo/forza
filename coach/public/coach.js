@@ -262,14 +262,17 @@ function targetsView(d) {
   const span = (r, unit) => (r ? `${fmtNum(r[0])}–${fmtNum(r[1])} ${unit}` : '')
   const r = t.ranges ?? {}
   const satfat = sum('satfat_g')
+  // A range to stay inside, and its middle to aim for; limits (at most / at least) are a single number.
   const rows = [
-    ['Protein', t.protein_g, 'g', span(r.protein_g, 'g'), `${pct(t.protein_g, 4)}% of calories`, sum('protein_g')],
-    ['Carbohydrates', t.carbs_g, 'g', span(r.carbs_g, 'g'), `${pct(t.carbs_g, 4)}%`, sum('carbs_g')],
-    ['Fat', t.fat_g, 'g', span(r.fat_g, 'g'), `${pct(t.fat_g, 9)}%`, sum('fat_g')],
+    ['Protein', t.protein_g, 'g', r.protein_g, `${pct(t.protein_g, 4)}% of calories`, sum('protein_g')],
+    ['Carbohydrates', t.carbs_g, 'g', r.carbs_g, `${pct(t.carbs_g, 4)}%`, sum('carbs_g')],
+    ['Fat', t.fat_g, 'g', r.fat_g, `${pct(t.fat_g, 9)}%`, sum('fat_g')],
     ['Saturated fat', t.satfat_g, 'g', 'at most', 'under 10% of calories', satfat, satfat > t.satfat_g],
     ['Fibre', t.fiber_g, 'g', 'at least', '', sum('fiber_g')],
     ...(pr.track_salt ? [['Salt', t.salt_g, 'g', 'at most', `sodium ${fmtNum(t.salt_g * 400)} mg`, sum('salt_g'), sum('salt_g') > t.salt_g]] : []),
   ]
+  // Eaten against the range: under, inside (✓) or over.
+  const mark = (v, range) => (!Array.isArray(range) || waiting ? '' : v < range[0] ? ' <span class="muted small">under</span>' : v > range[1] ? ' <span class="pill warn">over</span>' : ' <span class="pill good">✓ in range</span>')
   const source =
     pr.kcal_source === 'manual' && pr.kcal_target
       ? 'Set by hand'
@@ -277,19 +280,91 @@ function targetsView(d) {
         ? `Build With Science's ranges`
         : `Forza!: ${fmtNum(e.tdee.tdee)} kcal used a day (${e.tdee.method === 'blended' ? 'formula and food log' : e.tdee.method === 'steps_and_workouts' ? 'from steps and workouts' : 'from the activity level'}), ${pr.goal === 'maintain' ? 'kept' : `${pr.goal_pace ?? 'normal'} pace`}${pr.kcal_adjust ? `, check-ins ${pr.kcal_adjust > 0 ? '+' : ''}${pr.kcal_adjust}` : ''}${pr.kcal_manual ? `, adjustment ${pr.kcal_manual > 0 ? '+' : ''}${pr.kcal_manual}` : ''}`
   return `<div class="card"><h2>Daily targets</h2>
-    <p class="muted small">${esc(source)}. Each target is a range; their phone shows the middle. Change them in Profile; they can change them too in Food → Adjust.</p>
+    <p class="muted small">${esc(source)}. Each target is a range: any day inside it is fine, and the middle is where to aim. Their phone shows the same ranges with the middle marked. Fine-tune them in Profile; they can change the calories too in Food → Adjust.</p>
     <div class="row no-print" style="margin-bottom:8px">
       <button class="btn small secondary" data-action="food-day" data-step="-1">‹ Day before</button>
       <input type="date" id="food-day" value="${day}" max="${today}" aria-label="Day">
       <button class="btn small secondary" data-action="food-day" data-step="1"${day === today ? ' disabled' : ''}>Day after ›</button>
       ${day === today ? '' : '<button class="btn small secondary" data-action="food-day" data-step="0">Today</button>'}
     </div>
-    <table><thead><tr><th></th><th class="num">Middle</th><th class="num">Range</th><th></th><th class="num">${day === today ? 'Eaten today' : `Eaten on ${fmtDate(`${day}T12:00:00`, { weekday: 'short', day: 'numeric', month: 'short' })}`}</th></tr></thead><tbody>
-      <tr><td><b>Calories</b></td><td class="num"><b>${fmtNum(t.kcal)} kcal</b></td><td class="num">${span(r.kcal, 'kcal')}</td><td class="small muted">${pr.kcal_source === 'manual' ? '' : `body uses about ${fmtNum(e.tdee.tdee)}`}</td><td class="num">${waiting ? '…' : fmtNum(sum('kcal'))}</td></tr>
-      ${rows.map(([label, v, unit, range, note, eatenThen, over]) => `<tr><td>${label}</td><td class="num">${fmtNum(v)} ${unit}</td><td class="num small">${range}</td><td class="small muted">${note}</td><td class="num">${waiting ? '…' : `${over ? '<span class="pill warn">' : ''}${fmtNum(eatenThen, 1)} ${unit}${over ? '</span>' : ''}`}</td></tr>`).join('')}
+    <table><thead><tr><th></th><th class="num">Range (min–max)</th><th class="num">Aim for (middle)</th><th></th><th class="num">${day === today ? 'Eaten today' : `Eaten on ${fmtDate(`${day}T12:00:00`, { weekday: 'short', day: 'numeric', month: 'short' })}`}</th></tr></thead><tbody>
+      <tr><td><b>Calories</b></td><td class="num"><b>${span(r.kcal, 'kcal')}</b></td><td class="num"><b>${fmtNum(t.kcal)} kcal</b></td><td class="small muted">${pr.kcal_source === 'manual' ? '' : `body uses about ${fmtNum(e.tdee.tdee)}`}</td><td class="num">${waiting ? '…' : fmtNum(sum('kcal'))}${mark(sum('kcal'), r.kcal)}</td></tr>
+      ${rows
+        .map(([label, v, unit, range, note, eatenThen, over]) => {
+          const isRange = Array.isArray(range)
+          return `<tr><td>${label}</td><td class="num">${isRange ? span(range, unit) : `<span class="small muted">${range}</span> ${fmtNum(v)} ${unit}`}</td><td class="num">${isRange ? `${fmtNum(v)} ${unit}` : ''}</td><td class="small muted">${note}</td><td class="num">${waiting ? '…' : `${over ? '<span class="pill warn">' : ''}${fmtNum(eatenThen, 1)} ${unit}${over ? '</span>' : ''}${isRange ? mark(eatenThen, range) : ''}`}</td></tr>`
+        })
+        .join('')}
     </tbody></table>
+    ${howView(d)}
     ${waiting ? `<p class="muted">${esc(waiting)}</p>` : mealSplitView(eaten, t)}
   </div>`
+}
+
+/** How the targets are worked out, step by step, with this person's numbers and each formula. */
+function howView(d) {
+  const b = d.breakdown
+  if (!b) return ''
+  const kcal = (n) => `${fmtNum(n)} kcal`
+  const signed = (n) => `${n > 0 ? '+' : '−'}${fmtNum(Math.abs(n))} kcal`
+  const pr = p(d)
+  const age = pr.birth_year ? new Date().getFullYear() - pr.birth_year : 40
+  const w = d.energy.weightKg
+  const step = (n, title, body) => `<li><b>${n}. ${title}</b><div class="small">${body}</div></li>`
+  const tunedNote = b.tuned.length ? `<p class="small"><span class="pill">Fine-tuned</span> ${b.tuned.map((k) => ({ protein_per_kg: 'protein', fat_pct: 'fat share', kcal_band: 'calorie range' })[k]).join(', ')} (Profile → Fine-tune the targets).</p>` : ''
+  const steps = [
+    step(
+      1,
+      `At rest: ${kcal(b.rest.used)}`,
+      `Mifflin-St Jeor: 10 × ${fmtNum(w, 1)} kg (trend weight) + 6.25 × ${fmtNum(pr.height_cm ?? 170)} cm − 5 × ${age} years ${pr.sex === 'female' ? '− 161' : '+ 5'} = ${kcal(b.rest.mifflin)}.` +
+        (b.rest.lean !== null
+          ? ` Katch-McArdle, from lean mass (body fat ${fmtNum(b.rest.fatPct, 1)}%, the median of the scale's last readings): 370 + 21.6 × ${fmtNum(w * (1 - b.rest.fatPct / 100), 1)} kg = ${kcal(b.rest.lean)}. The average of the two is used.`
+          : ' With body fat from a smart scale (last 90 days), the Katch-McArdle formula from lean mass would be averaged in.'),
+    ),
+    step(
+      2,
+      `Moving: ${kcal(b.moving.formula)}`,
+      b.moving.factor !== null
+        ? `No steps from the phone yet: at rest × ${b.moving.factor} for the activity level they chose.`
+        : `At rest × 1.2 (daily basics) ${signed(b.moving.daily)}; walking ${fmtNum(b.moving.avgSteps)} steps a day × 0.04 kcal × weight ÷ 70 ${signed(b.moving.stepsKcal)}; training (workouts a week × minutes, about 4 kcal per kg an hour above rest) ${signed(b.moving.trainingKcal)}.`,
+    ),
+    step(
+      3,
+      `Energy used a day: ${kcal(b.tdee)}`,
+      b.measured.value
+        ? `Measured from ${b.measured.days} complete days of food and ${b.measured.weighIns} weigh-ins (average eaten − trend change × 7,700 kcal ÷ days) = ${kcal(b.measured.value)}, counting ${Math.round(b.measured.share * 100)}%: formula × (1 − share) + measured × share. The share grows with the days logged, at most 80%.`
+        : `The formula alone: the food log counts from 14 complete days and 4 weigh-ins in 4 weeks (now ${b.measured.days} and ${b.measured.weighIns}).`,
+    ),
+    step(
+      4,
+      `Calorie target: ${kcal(b.kcal.middle)}`,
+      b.source === 'manual'
+        ? 'Set by hand (Profile → Calorie target from).'
+        : b.source === 'bws'
+          ? "Build With Science's own range, read on their phone; its middle is the target."
+          : [
+              `Energy used ${kcal(b.tdee)}`,
+              b.goal.goal === 'fat_loss'
+                ? `lose fat, ${b.goal.pace} pace: ${b.goal.lossPctPerWeek}% of ${fmtNum(w, 1)} kg a week × 7,700 ÷ 7 ${b.goal.capped ? '(capped at 25% of the energy used) ' : ''}${signed(b.goal.kcal)} (about ${fmtNum(Math.abs(b.goal.kgPerWeek), 2)} kg a week)`
+                : b.goal.goal === 'muscle_gain'
+                  ? `build muscle, ${b.goal.pace} pace ${signed(b.goal.kcal)}`
+                  : 'maintenance: no change',
+              b.checkins ? `weekly check-ins ${signed(b.checkins)}` : '',
+              b.adjustment ? `your adjustment ${signed(b.adjustment)}` : '',
+              b.floor.applied ? `never below ${kcal(b.floor.kcal)}` : '',
+            ]
+              .filter(Boolean)
+              .join('; ') + `, rounded to 10. Range: ± ${fmtNum(b.kcal.band)} kcal.`,
+    ),
+    step(
+      5,
+      'Macros',
+      `Protein ${fmtNum(b.protein.perKg, 1)} g (± 0.2) per kg of ${fmtNum(b.protein.refKg, 1)} kg${b.protein.refKg < w - 0.5 ? ' (the weight at a BMI of 27: protein does not grow with fat)' : ''} = ${fmtNum(b.protein.range[0])}–${fmtNum(b.protein.range[1])} g. ` +
+        `Fat ${fmtNum(b.fat.pct - 5)}–${fmtNum(b.fat.pct + 5)}% of the calories ÷ 9 = ${fmtNum(b.fat.range[0])}–${fmtNum(b.fat.range[1])} g. ` +
+        `Carbohydrates: the calories left ÷ 4 = ${fmtNum(b.carbs.range[0])}–${fmtNum(b.carbs.range[1])} g. Fibre: 14 g per 1,000 kcal, at least 25 g. Saturated fat: under 10% of the calories ÷ 9.`,
+    ),
+  ]
+  return `<details class="how"><summary>How these targets are worked out</summary><ol class="tight">${steps.join('')}</ol>${tunedNote}</details>`
 }
 
 // In the order of the day: the arcs follow it clockwise from the top.
@@ -1859,6 +1934,15 @@ function profileView(d) {
         <label class="field">Calorie adjustment (kcal/day)<input name="kcal_manual" inputmode="numeric" value="${esc(p.kcal_manual ?? 0)}" title="Added every day to what Forza! works out; negative to lower it"></label>
         <label class="field">Calorie target from<select name="kcal_source"><option value="forza" ${p.kcal_source === 'bws' || p.kcal_source === 'manual' ? '' : 'selected'}>Forza! (worked out from their data)</option><option value="manual" ${p.kcal_source === 'manual' ? 'selected' : ''}>A number set by hand (below)</option><option value="bws" ${p.kcal_source === 'bws' ? 'selected' : ''} ${p.bws_targets ? '' : 'disabled'}>Build With Science${p.bws_targets?.kcal ? ` (${p.bws_targets.kcal[0]}–${p.bws_targets.kcal[1]} kcal, read ${fmtDate(p.bws_targets_at)})` : ' (not read yet: needs a workout sync on their phone)'}</option></select></label>
         <label class="field">Daily calories, set by hand<input name="kcal_target" inputmode="numeric" value="${esc(p.kcal_target ?? '')}" placeholder="e.g. 1800" title="Used with “A number set by hand”: protein, carbs and fat follow it"></label>
+        <fieldset class="field tune">
+          <legend>Fine-tune the targets <span class="muted small">(empty = Forza!'s default)</span></legend>
+          <div class="grid3">
+            <label class="field">Protein (g per kg)<input name="tune_protein_per_kg" inputmode="decimal" value="${esc(p.target_tuning?.protein_per_kg ?? '')}" placeholder="${esc(d.breakdown?.protein && !p.target_tuning?.protein_per_kg ? fmtNum(d.breakdown.protein.perKg, 1) : '1.4–1.8')}" title="1 to 2.6 g per kg. Defaults: 1.4 maintenance, 1.8 fat loss, 1.6 muscle gain"></label>
+            <label class="field">Fat (% of calories, middle)<input name="tune_fat_pct" inputmode="numeric" value="${esc(p.target_tuning?.fat_pct ?? '')}" placeholder="${esc(d.tuningDefaults?.fat_pct ?? 30)}" title="20 to 40%. The range is this ± 5 points"></label>
+            <label class="field">Calorie range (± kcal)<input name="tune_kcal_band" inputmode="numeric" value="${esc(p.target_tuning?.kcal_band ?? '')}" placeholder="${esc(d.tuningDefaults?.kcal_band ?? 50)}" title="25 to 250 kcal either side of the middle"></label>
+          </div>
+          <p class="muted small">Carbohydrates take the calories left. To move the calories themselves, use the pace, the calorie adjustment above, or a number set by hand.</p>
+        </fieldset>
         <label class="field">Salt and sodium<select name="track_salt"><option value="false" ${p.track_salt ? '' : 'selected'}>Not shown</option><option value="true" ${p.track_salt ? 'selected' : ''}>Shown in the food log (limit 5 g of salt a day)</option></select></label>
         <label class="field">Training section<select name="hide_training"><option value="false" ${p.hide_training ? '' : 'selected'}>Shown</option><option value="true" ${p.hide_training ? 'selected' : ''}>Hidden (never logs workouts in the app)</option></select></label>
       </div>
@@ -2663,9 +2747,17 @@ app.addEventListener('submit', async (e) => {
     }
     if (form.dataset.form === 'profile') {
       const body = { ...data, finish_setup: Boolean(data.finish_setup) }
+      const tuning = {}
+      for (const k of ['protein_per_kg', 'fat_pct', 'kcal_band']) tuning[k] = data[`tune_${k}`] ?? ''
+      for (const k of Object.keys(data)) if (k.startsWith('tune_')) delete body[k]
+      body.target_tuning = tuning
+      const before = state.data.energy?.targets?.kcal
       state.data.profile = await api(`/api/users/${state.selected}/profile`, { method: 'PUT', body })
-      await loadUsers()
-      toast('Profile saved')
+      // The targets are worked out on the server from the profile: load them again, or the old ones stay on screen.
+      const [fresh] = await Promise.all([api(`/api/users/${state.selected}`), loadUsers()])
+      Object.assign(state.data, { profile: fresh.profile, energy: fresh.energy, breakdown: fresh.breakdown, targetHistory: fresh.targetHistory, partialDays: fresh.partialDays, foodDays: fresh.foodDays })
+      const after = state.data.energy?.targets?.kcal
+      toast(before && after && before !== after ? `Profile saved: daily calories ${fmtNum(before)} → ${fmtNum(after)} kcal` : 'Profile saved')
       return render()
     }
     if (form.dataset.form === 'auto-on') {

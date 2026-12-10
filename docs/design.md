@@ -201,7 +201,9 @@ The calorie target is built in five explainable steps, shown in the app with the
 (*Food → How is this calculated?*):
 
 1. **At rest (BMR)**: Mifflin-St Jeor, `10 × weight + 6.25 × height − 5 × age + 5` (men) or `− 161`
-   (women), using the smoothed trend weight.
+   (women), using the smoothed trend weight. When a smart scale gave body fat in the last 90 days (the median of
+   the last 5 readings), Katch-McArdle `370 + 21.6 × lean mass` is averaged in: it knows that muscle burns more
+   than fat at the same weight, and the average keeps a scale's rough fat reading from counting for everything.
 2. **Moving**: with steps from the phone, `BMR × 1.2` (daily basics) + walking (0.04 kcal per step for
    70 kg, scaled by weight) + training (≈ 4 kcal per kg of body weight per hour above rest, averaged over the
    week); without steps, `BMR ×` the activity factor the person chose (1.2–1.9).
@@ -218,9 +220,11 @@ The calorie target is built in five explainable steps, shown in the app with the
    A 0.5 kg water swing on the last weigh-in moves a 1-week measurement by 550 kcal a day, a 4-week one by
    138. Before 2 weeks the measurement is too noisy to help, so the formula stands alone. The
    explainer links to the two lessons that tell this with examples (below).
-4. **Goal and pace**: a fixed daily difference from TDEE, chosen as a pace (*Food → Adjust*, Settings, or
-   the coach): fat loss −250 / **−500** / −750 kcal (slow / **normal** / fast; 500 kcal a day is about
-   0.45 kg a week, at 7,700 kcal per kg), muscle gain +150 / **+250** / +400 kcal, maintain = TDEE.
+4. **Goal and pace**: a daily difference from TDEE, chosen as a pace (*Food → Adjust*, Settings, or
+   the coach). Fat loss is a share of the body weight a week: 0.25 / **0.5** / 0.75% (slow / **normal** / fast),
+   `deficit = share × trend weight × 7,700 kcal ÷ 7` (normal at 80 kg: 0.4 kg a week, 440 kcal a day), at most
+   25% of TDEE; 0.5–1% a week keeps lean mass best (Helms et al. 2014), and a fixed 500 kcal was too much for a
+   light person and too little for a heavy one. Muscle gain +150 / **+250** / +400 kcal, maintain = TDEE.
    A **weekly check-in** compares the trend with that pace and suggests ±100–150 kcal, never more than
    ±600 in total; on top, a **manual adjustment** (±1,500 kcal, in 50 kcal steps in the app); never below
    1,200 (women) / 1,500 (men) kcal. The target can also be **set by hand** (800–6,000 kcal, by the person
@@ -228,15 +232,23 @@ The calorie target is built in five explainable steps, shown in the app with the
    rest, and no check-in nudges it. Someone who uses Build With Science can **follow its target** instead:
    the phone reads its daily calorie and macro ranges with the food log, and the app uses their middle
    (no check-in then: Build With Science adjusts its own target).
-5. **Split**: protein 1.8 / 1.6 / 1.4 g per kg (at least 1.4 after 60; above BMI 30 a reference weight
-   is used), fat 30% of calories, carbohydrates the rest, fibre 14 g per 1,000 kcal; saturated fat at most
+5. **Split**: protein 1.8 / 1.6 / 1.4 g per kg (at least 1.4 after 60; above BMI 30 the weight at a BMI of
+   27 is used), fat 30% of calories, carbohydrates the rest, fibre 14 g per 1,000 kcal; saturated fat at most
    10% of the calories (WHO).
 
-**Ranges.** As in Build With Science, calories and macros are ranges: calories ±50 kcal, protein ±0.2 g per kg,
-fat 25–35% of the calories, carbohydrates the rest of the calories from the lowest to the highest that fits.
-Each target is the middle of its range, and that middle is the only number on Home, the Food page and the
-challenge; the ranges appear in *How is this calculated?* and in Forza! Coach. People who follow Build With
-Science get its own ranges.
+**Fine-tuning by the coach.** Forza! Coach → Profile → *Fine-tune the targets* sets, per person,
+`profiles.target_tuning`: protein in g per kg (1–2.6), the middle of the fat share (20–40% of the calories) and
+the calorie range (±25–250 kcal). Empty keeps the default; the app clamps every value (`tuningOf`). The calories
+themselves move with the pace, the calorie adjustment or a number set by hand.
+
+**Ranges.** As in Build With Science, calories and macros are ranges: calories ±50 kcal (or the coach's band),
+protein ±0.2 g per kg, fat ±5 points around 30% (or the coach's share), carbohydrates the rest of the calories
+from the lowest to the highest that fits. The Food page and Home show each range (`2,130–2,330 kcal`) with its
+middle marked on the bar and written out ("aim for 2,230 kcal, the middle"): any day inside is fine, the middle
+is where to aim; under the range, the page says how much is left to the middle, inside it says so, above it says
+how much over the top. Coach's *Daily targets* lists range, middle and what was eaten (under / in range / over),
+and *How these targets are worked out* gives each step with the person's numbers (`targetsExplain.ts`, shared
+with the app's explainer). People who follow Build With Science get its own ranges.
 
 **Saturated fat.** Next to the other macros, against the limit of 10% of the calories (about 18 g for
 1,650 kcal). Past it, the bar turns red and a warning on the Food page and on Home says where saturated fat

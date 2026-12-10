@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { Button, Card, Field, Input, NumberInput, PageHeader, Segmented } from '../components/ui'
 import { useApp } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
-import { PACE_KCAL } from '../lib/calc'
+import { KCAL_PER_KG, paceKcal } from '../lib/calc'
 import type { ActivityLevel, Goal, Locale, Pace, Profile, Sex } from '../lib/types'
 
 export function Settings() {
@@ -89,7 +89,7 @@ export function Settings() {
             />
           </Field>
           {draft.goal && draft.goal !== 'maintain' ? (
-            <Field label={t('target.pace')} hint={t(`target.paceHint.${draft.goal}`, { kcal: num(Math.abs(PACE_KCAL[draft.goal][draft.goal_pace ?? 'normal'])), kg: num(Math.abs((PACE_KCAL[draft.goal][draft.goal_pace ?? 'normal'] * 7) / 7700), 2) })}>
+            <Field label={t('target.pace')} hint={t(`target.paceHint.${draft.goal}`, { kcal: num(Math.abs(paceKcal(draft, Number(draft.start_weight_kg ?? 70)))), kg: num(Math.abs((paceKcal(draft, Number(draft.start_weight_kg ?? 70)) * 7) / KCAL_PER_KG), 2) })}>
               <Segmented<Pace>
                 value={draft.goal_pace ?? 'normal'}
                 onChange={(v) => set('goal_pace', v)}

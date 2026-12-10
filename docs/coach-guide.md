@@ -277,8 +277,12 @@ Open Forza! Coach whenever you like:
   uses (dots), week by week; the weeks before the app kept them are worked out again from their logs. In the
   app: Food → Your targets over time, and the Progress dashboard. In the app: **Progress → Progress
   dashboard**.
-- **Profile → Pace towards the goal**: how fast to lose fat (slow, normal or fast: 250, 500 or 750 kcal a day
-  below what their body uses) or to gain muscle (150, 250 or 400 kcal above). **Calorie adjustment** adds or
+- **Profile → Pace towards the goal**: how fast to lose fat (slow, normal or fast: 0.25%, 0.5% or 0.75% of their
+  weight a week, never more than a quarter of what their body uses) or to gain muscle (150, 250 or 400 kcal a day
+  above). Changing the goal or the pace changes the targets at once: the save message says from what to what.
+  **Fine-tune the targets**: protein in g per kg, the fat share of the calories, and how wide the calorie range
+  is (empty keeps Forza!'s default). **Overview → Daily targets** shows each target as a range with its middle,
+  the amount to aim for, and **How these targets are worked out** gives every step with their numbers. **Calorie adjustment** adds or
   takes away a fixed amount every day, and **Calorie target from** can follow Build With Science's daily target
   instead (read on their phone with the food log), or **A number set by hand**: write the **Daily calories**,
   and protein, carbohydrates and fat follow. **Salt and sodium** shows salt in their food log (limit 5 g a day).

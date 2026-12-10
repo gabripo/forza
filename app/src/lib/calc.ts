@@ -26,8 +26,39 @@ export function bmr(p: Pick<Profile, 'sex' | 'birth_year' | 'height_cm'>, weight
   return Math.round(base + (p.sex === 'female' ? -161 : 5))
 }
 
+/** Basal metabolic rate from lean mass, Katch-McArdle equation (kcal/day): 370 + 21.6 × fat-free mass. */
+export function bmrLean(weightKg: number, fatPct: number): number {
+  return Math.round(370 + 21.6 * weightKg * (1 - fatPct / 100))
+}
+
+/** Body fat readings this old or older are not used. */
+const FAT_DAYS = 90
+
+/**
+ * The body fat % of the last 90 days (the median of the last 5 readings: scales scatter a lot), or none. A smart
+ * scale's reading is rough, so it only ever counts for half of the resting energy (see estimateTdee).
+ */
+export function recentFatPct(weights: Pick<BodyWeight, 'measured_at' | 'body_fat_pct'>[], now = new Date()): number | null {
+  const since = now.getTime() - FAT_DAYS * DAY
+  const xs = weights
+    .filter((w) => w.body_fat_pct != null && Number(w.body_fat_pct) >= 3 && Number(w.body_fat_pct) <= 60)
+    .filter((w) => new Date(w.measured_at).getTime() >= since && new Date(w.measured_at).getTime() <= now.getTime())
+    .sort((a, b) => a.measured_at.localeCompare(b.measured_at))
+    .slice(-5)
+    .map((w) => Number(w.body_fat_pct))
+    .sort((a, b) => a - b)
+  return xs.length ? xs[Math.floor(xs.length / 2)] : null
+}
+
 export interface TdeeEstimate {
+  /** At rest: Mifflin-St Jeor, or the average with Katch-McArdle when a body fat reading is known. */
   bmr: number
+  /** Mifflin-St Jeor alone (from weight, height, age and sex). */
+  bmrMifflin: number
+  /** Katch-McArdle (from lean mass), when a body fat reading of the last 90 days is known. */
+  bmrLean: number | null
+  /** The body fat % used for it. */
+  fatPct: number | null
   /** Estimate from profile + logged steps and workouts. */
   formula: number
   /** Estimate from food logged vs weight change, when there is enough data. */
@@ -50,9 +81,16 @@ export function estimateTdee(args: {
   adaptive?: number | null
   /** How much the measured value should count (0–0.8), from how much was logged. Default 0.5. */
   adaptiveWeight?: number
+  /** A recent body fat %, from the scale. */
+  fatPct?: number | null
 }): TdeeEstimate {
   const { profile, weightKg, avgSteps, workoutsPerWeek, avgWorkoutMinutes } = args
-  const base = bmr(profile, weightKg)
+  const mifflin = bmr(profile, weightKg)
+  const fatPct = args.fatPct ?? null
+  // Two formulas agree better than one: with the scale's body fat, the average of the formula from weight and
+  // height and the one from lean mass (a muscular person burns more at rest than one of the same weight with more fat).
+  const lean = fatPct !== null ? bmrLean(weightKg, fatPct) : null
+  const base = lean !== null ? Math.round((mifflin + lean) / 2) : mifflin
   let formula: number
   let stepsKcal = 0
   let trainingKcal = 0
@@ -74,6 +112,9 @@ export function estimateTdee(args: {
   const w = plausible ? Math.min(0.8, Math.max(0, args.adaptiveWeight ?? 0.5)) : 0
   return {
     bmr: base,
+    bmrMifflin: mifflin,
+    bmrLean: lean,
+    fatPct,
     formula,
     adaptive: plausible ? Math.round(adaptive) : null,
     tdee: w > 0 ? Math.round(formula * (1 - w) + adaptive! * w) : formula,
@@ -113,11 +154,41 @@ export interface Targets {
 }
 
 /** Calories either side of the target, as Build With Science shows them (2,350–2,450). */
-const KCAL_BAND = 50
+export const KCAL_BAND = 50
 /** Protein either side of the target, in g per kg of (reference) body weight. */
-const PROTEIN_BAND = 0.2
-/** Fat: 25–35% of the calories. */
-const FAT_SHARE: Range = [0.25, 0.35]
+export const PROTEIN_BAND = 0.2
+/** Fat: 25–35% of the calories (the middle, 30%, ± 5 points). */
+export const FAT_PCT = 30
+const FAT_PCT_BAND = 5
+
+/** Protein a day, in g per kg of (reference) body weight, per goal. */
+export const PROTEIN_PER_KG: Record<Goal, number> = { maintain: 1.4, fat_loss: 1.8, muscle_gain: 1.6 }
+
+/**
+ * The coach's fine-tuning of the targets (Forza! Coach → Profile), each one optional: protein in g per kg, the
+ * middle of the fat share in % of the calories, and how wide the calorie range is either side of the middle.
+ */
+export interface TargetTuning {
+  protein_per_kg?: number | null
+  fat_pct?: number | null
+  kcal_band?: number | null
+}
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
+
+/** The tuning as used: every value inside safe limits, or the default. */
+export function tuningOf(p: Pick<Profile, 'goal' | 'birth_year' | 'target_tuning'>): { proteinPerKg: number; fatPct: number; kcalBand: number; tuned: (keyof TargetTuning)[] } {
+  const t = p.target_tuning ?? {}
+  const goal: Goal = p.goal ?? 'maintain'
+  const fallback = ageFrom(p.birth_year) >= 60 ? Math.max(PROTEIN_PER_KG[goal], 1.4) : PROTEIN_PER_KG[goal]
+  const tuned = (['protein_per_kg', 'fat_pct', 'kcal_band'] as const).filter((k) => t[k] != null && Number.isFinite(Number(t[k])))
+  return {
+    proteinPerKg: t.protein_per_kg != null ? clamp(Number(t.protein_per_kg), 1.0, 2.6) : fallback,
+    fatPct: t.fat_pct != null ? clamp(Number(t.fat_pct), 20, 40) : FAT_PCT,
+    kcalBand: t.kcal_band != null ? clamp(Math.round(Number(t.kcal_band)), 25, 250) : KCAL_BAND,
+    tuned,
+  }
+}
 /** WHO: saturated fat under 10% of the calories (9 kcal a gram). */
 export const satfatLimit = (kcal: number) => Math.round((kcal * 0.1) / 9)
 
@@ -130,15 +201,15 @@ export const SALT_LIMIT_G = 5
 export const sodiumMg = (saltG: number) => Math.round(saltG * 400)
 
 /** Reference weight for protein: avoids huge targets for people carrying a lot of fat. */
-function proteinWeight(p: Profile, weightKg: number): number {
+export function proteinWeight(p: Pick<Profile, 'height_cm'>, weightKg: number): number {
   const h = (p.height_cm ?? 170) / 100
   const bmi = weightKg / (h * h)
   return bmi > 30 ? 27 * h * h : weightKg
 }
 
 /**
- * kcal a day added to (or taken from) the energy the body uses, per goal and pace. Normal fat loss is the
- * classic 500 kcal a day: about 0.45 kg a week, since a kilo of body weight is about 7,700 kcal.
+ * Muscle gain: kcal a day added to the energy the body uses, per pace (a lean gain is slow: a surplus beyond
+ * this mostly adds fat).
  */
 export const PACE_KCAL: Record<Goal, Record<Pace, number>> = {
   fat_loss: { slow: -250, normal: -500, fast: -750 },
@@ -146,31 +217,54 @@ export const PACE_KCAL: Record<Goal, Record<Pace, number>> = {
   maintain: { slow: 0, normal: 0, fast: 0 },
 }
 
-export const paceKcal = (p: Pick<Profile, 'goal' | 'goal_pace'>): number => PACE_KCAL[p.goal ?? 'maintain'][p.goal_pace ?? 'normal'] ?? 0
+/**
+ * Fat loss: the share of body weight lost a week, per pace (0.5–1% a week keeps muscle best; Helms et al. 2014).
+ * A fixed 500 kcal is a lot for a light person and little for a heavy one: the share fits everyone.
+ */
+export const LOSS_PCT_PER_WEEK: Record<Pace, number> = { slow: 0.25, normal: 0.5, fast: 0.75 }
+
+/** At most a quarter of the energy the body uses comes off, whatever the pace. */
+export const MAX_DEFICIT_SHARE = 0.25
+
+/** kcal in a kilo of body weight lost or gained. */
+export const KCAL_PER_KG = 7700
+
+/**
+ * kcal a day added to (or taken from) the energy the body uses, for the goal and pace. Fat loss: the weekly
+ * share of the body weight × 7,700 kcal ÷ 7 (normal, 80 kg: 0.4 kg a week, 440 kcal a day), at most 25% of the
+ * energy used. Without the weight, 70 kg.
+ */
+export function paceKcal(p: Pick<Profile, 'goal' | 'goal_pace'>, weightKg = 70, tdee?: number): number {
+  const goal: Goal = p.goal ?? 'maintain'
+  const pace: Pace = p.goal_pace ?? 'normal'
+  if (goal !== 'fat_loss') return PACE_KCAL[goal][pace] ?? 0
+  const deficit = ((LOSS_PCT_PER_WEEK[pace] / 100) * weightKg * KCAL_PER_KG) / 7
+  const capped = tdee ? Math.min(deficit, tdee * MAX_DEFICIT_SHARE) : deficit
+  return -Math.round(capped / 10) * 10
+}
 
 /** The lowest daily target Forza! sets, whatever the goal. */
 export const kcalFloor = (p: Pick<Profile, 'sex'>): number => (p.sex === 'female' ? 1200 : 1500)
 
 export function dailyTargets(p: Profile, weightKg: number, tdee: number): Targets {
-  const goal: Goal = p.goal ?? 'maintain'
   const floor = kcalFloor(p)
-  const base = tdee + paceKcal(p)
+  const base = tdee + paceKcal(p, weightKg, tdee)
   // Weekly check-ins nudge the target up or down based on what the scale really does; the person or
   // their coach can add their own adjustment on top, or set the number themselves (macros follow it).
   const manual = p.kcal_source === 'manual' && p.kcal_target ? p.kcal_target : null
   const kcal = manual ?? Math.round(Math.max(floor, base + (p.kcal_adjust ?? 0) + (p.kcal_manual ?? 0)) / 10) * 10
-  const perKg = goal === 'maintain' ? 1.4 : goal === 'fat_loss' ? 1.8 : 1.6
-  const gPerKg = ageFrom(p.birth_year) >= 60 ? Math.max(perKg, 1.4) : perKg
+  const tune = tuningOf(p)
   const refKg = proteinWeight(p, weightKg)
+  const band = tune.kcalBand
   // Ranges first; each target is the middle of its range.
-  const protein: Range = [Math.round(refKg * (gPerKg - PROTEIN_BAND)), Math.round(refKg * (gPerKg + PROTEIN_BAND))]
-  const fat: Range = [Math.round((kcal * FAT_SHARE[0]) / 9), Math.round((kcal * FAT_SHARE[1]) / 9)]
+  const protein: Range = [Math.round(refKg * (tune.proteinPerKg - PROTEIN_BAND)), Math.round(refKg * (tune.proteinPerKg + PROTEIN_BAND))]
+  const fat: Range = [Math.round((kcal * (tune.fatPct - FAT_PCT_BAND)) / 100 / 9), Math.round((kcal * (tune.fatPct + FAT_PCT_BAND)) / 100 / 9)]
   const ranges = {
-    kcal: [kcal - KCAL_BAND, kcal + KCAL_BAND] as Range,
+    kcal: [kcal - band, kcal + band] as Range,
     protein_g: protein,
     fat_g: fat,
     // Carbohydrates are the rest of the calories, from the lowest to the highest that still fits.
-    carbs_g: [Math.max(0, Math.round((kcal - KCAL_BAND - protein[1] * 4 - fat[1] * 9) / 4)), Math.max(0, Math.round((kcal + KCAL_BAND - protein[0] * 4 - fat[0] * 9) / 4))] as Range,
+    carbs_g: [Math.max(0, Math.round((kcal - band - protein[1] * 4 - fat[1] * 9) / 4)), Math.max(0, Math.round((kcal + band - protein[0] * 4 - fat[0] * 9) / 4))] as Range,
   }
   const fiber = Math.max(25, Math.round((kcal / 1000) * 14))
   return {
@@ -547,7 +641,7 @@ export function calorieCheckin(p: Profile, weights: BodyWeight[], now = new Date
   const confidence = recent.length >= 8 && span >= 14 ? 'high' : recent.length >= 4 && span >= 7 ? 'medium' : 'low'
   const weight = trend.at(-1)?.trend ?? Number(p.start_weight_kg ?? 70)
   // The pace chosen for the goal, in kilos a week (7,700 kcal per kilo).
-  const goalKgPerWeek = Math.round(((paceKcal(p) * 7) / 7700) * 100) / 100
+  const goalKgPerWeek = Math.round(((paceKcal(p, weight) * 7) / KCAL_PER_KG) * 100) / 100
   const slope = slopePerWeek(trend.map((x) => ({ day: x.day, kg: x.trend })))
   if (confidence === 'low' || slope === null) {
     return { due, confidence, actualKgPerWeek: slope, goalKgPerWeek, change: 0, verdict: 'not_enough_data' }

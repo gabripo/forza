@@ -484,3 +484,32 @@ test('alerts: days over and the lighter days are replayed, a missed lighter day 
   assert.deepEqual(pb[0].detail.plan.map((p) => p.state), ['done', 'missed', 'done'])
   assert.ok(alerts.some((a) => a.kind === 'protein_run'))
 })
+
+test('targets: changing the goal moves the calories, the deficit follows the weight, and the coach can fine-tune', async () => {
+  const { computeEnergy, explainTargets, paceKcal } = await import('../../shared/energy.mjs')
+  const base = { sex: 'male', birth_year: 1980, height_cm: 180, start_weight_kg: 80, activity_level: 'light', goal: 'maintain', goal_pace: 'normal', kcal_source: 'forza', kcal_adjust: 0, kcal_manual: 0 }
+  const weights = Array.from({ length: 10 }, (_, i) => ({ measured_at: new Date(Date.now() - (i + 1) * 86_400_000).toISOString(), weight_kg: 80 }))
+  const at = (p) => computeEnergy(p, weights, [], [], [], [])
+  const keep = at(base)
+  const lose = at({ ...base, goal: 'fat_loss' })
+  // 0.5% of 80 kg a week × 7,700 ÷ 7 = 440 kcal a day less.
+  assert.equal(keep.targets.kcal - lose.targets.kcal, 440)
+  assert.equal(paceKcal({ goal: 'fat_loss', goal_pace: 'normal' }, 120), -660)
+  // At most a quarter of the energy used.
+  assert.equal(paceKcal({ goal: 'fat_loss', goal_pace: 'fast' }, 200, 2400), -600)
+  assert.ok(at({ ...base, goal: 'muscle_gain' }).targets.kcal > keep.targets.kcal)
+  // Ranges: the middle is the target; tuning widens the calories and moves protein and fat.
+  assert.deepEqual(keep.targets.ranges.kcal, [keep.targets.kcal - 50, keep.targets.kcal + 50])
+  const tuned = at({ ...base, target_tuning: { protein_per_kg: 2, fat_pct: 25, kcal_band: 100 } })
+  assert.deepEqual(tuned.targets.ranges.kcal, [tuned.targets.kcal - 100, tuned.targets.kcal + 100])
+  assert.deepEqual(tuned.targets.ranges.protein_g, [144, 176])
+  assert.deepEqual(tuned.targets.ranges.fat_g, [Math.round((tuned.targets.kcal * 0.2) / 9), Math.round((tuned.targets.kcal * 0.3) / 9)])
+  assert.deepEqual(explainTargets({ ...base, target_tuning: { protein_per_kg: 2 } }, tuned).tuned, ['protein_per_kg'])
+  // Out-of-range tuning is held to safe limits.
+  assert.equal(explainTargets({ ...base, target_tuning: { protein_per_kg: 9 } }, keep).protein.perKg, 2.6)
+  // A body fat reading from the scale averages in the lean-mass formula.
+  const lean = computeEnergy(base, weights.map((w) => ({ ...w, body_fat_pct: 15 })), [], [], [], [])
+  const b = explainTargets(base, lean)
+  assert.equal(b.rest.lean, Math.round(370 + 21.6 * 80 * 0.85))
+  assert.equal(b.rest.used, Math.round((b.rest.mifflin + b.rest.lean) / 2))
+})

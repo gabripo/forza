@@ -16,9 +16,27 @@ function bmr(p, weightKg) {
 	const base = 10 * weightKg + 6.25 * (p.height_cm ?? 170) - 5 * ageFrom(p.birth_year);
 	return Math.round(base + (p.sex === "female" ? -161 : 5));
 }
+/** Basal metabolic rate from lean mass, Katch-McArdle equation (kcal/day): 370 + 21.6 × fat-free mass. */
+function bmrLean(weightKg, fatPct) {
+	return Math.round(370 + 21.6 * weightKg * (1 - fatPct / 100));
+}
+/** Body fat readings this old or older are not used. */
+const FAT_DAYS = 90;
+/**
+* The body fat % of the last 90 days (the median of the last 5 readings: scales scatter a lot), or none. A smart
+* scale's reading is rough, so it only ever counts for half of the resting energy (see estimateTdee).
+*/
+function recentFatPct(weights, now = /* @__PURE__ */ new Date()) {
+	const since = now.getTime() - FAT_DAYS * DAY;
+	const xs = weights.filter((w) => w.body_fat_pct != null && Number(w.body_fat_pct) >= 3 && Number(w.body_fat_pct) <= 60).filter((w) => new Date(w.measured_at).getTime() >= since && new Date(w.measured_at).getTime() <= now.getTime()).sort((a, b) => a.measured_at.localeCompare(b.measured_at)).slice(-5).map((w) => Number(w.body_fat_pct)).sort((a, b) => a - b);
+	return xs.length ? xs[Math.floor(xs.length / 2)] : null;
+}
 function estimateTdee(args) {
 	const { profile, weightKg, avgSteps, workoutsPerWeek, avgWorkoutMinutes } = args;
-	const base = bmr(profile, weightKg);
+	const mifflin = bmr(profile, weightKg);
+	const fatPct = args.fatPct ?? null;
+	const lean = fatPct !== null ? bmrLean(weightKg, fatPct) : null;
+	const base = lean !== null ? Math.round((mifflin + lean) / 2) : mifflin;
 	let formula;
 	let stepsKcal = 0;
 	let trainingKcal = 0;
@@ -34,6 +52,9 @@ function estimateTdee(args) {
 	const w = plausible ? Math.min(.8, Math.max(0, args.adaptiveWeight ?? .5)) : 0;
 	return {
 		bmr: base,
+		bmrMifflin: mifflin,
+		bmrLean: lean,
+		fatPct,
 		formula,
 		adaptive: plausible ? Math.round(adaptive) : null,
 		tdee: w > 0 ? Math.round(formula * (1 - w) + adaptive * w) : formula,
@@ -50,12 +71,33 @@ function estimateTdee(args) {
 function adaptiveTdee(avgIntakeKcal, trendChangeKg, days) {
 	return avgIntakeKcal - trendChangeKg * 7700 / days;
 }
-/** Calories either side of the target, as Build With Science shows them (2,350–2,450). */
-const KCAL_BAND = 50;
 /** Protein either side of the target, in g per kg of (reference) body weight. */
 const PROTEIN_BAND = .2;
-/** Fat: 25–35% of the calories. */
-const FAT_SHARE = [.25, .35];
+const FAT_PCT_BAND = 5;
+/** Protein a day, in g per kg of (reference) body weight, per goal. */
+const PROTEIN_PER_KG = {
+	maintain: 1.4,
+	fat_loss: 1.8,
+	muscle_gain: 1.6
+};
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+/** The tuning as used: every value inside safe limits, or the default. */
+function tuningOf(p) {
+	const t = p.target_tuning ?? {};
+	const goal = p.goal ?? "maintain";
+	const fallback = ageFrom(p.birth_year) >= 60 ? Math.max(PROTEIN_PER_KG[goal], 1.4) : PROTEIN_PER_KG[goal];
+	const tuned = [
+		"protein_per_kg",
+		"fat_pct",
+		"kcal_band"
+	].filter((k) => t[k] != null && Number.isFinite(Number(t[k])));
+	return {
+		proteinPerKg: t.protein_per_kg != null ? clamp(Number(t.protein_per_kg), 1, 2.6) : fallback,
+		fatPct: t.fat_pct != null ? clamp(Number(t.fat_pct), 20, 40) : 30,
+		kcalBand: t.kcal_band != null ? clamp(Math.round(Number(t.kcal_band)), 25, 250) : 50,
+		tuned
+	};
+}
 /** WHO: saturated fat under 10% of the calories (9 kcal a gram). */
 const satfatLimit = (kcal) => Math.round(kcal * .1 / 9);
 const middle = (r) => Math.round((r[0] + r[1]) / 2);
@@ -69,8 +111,8 @@ function proteinWeight(p, weightKg) {
 	return weightKg / (h * h) > 30 ? 27 * h * h : weightKg;
 }
 /**
-* kcal a day added to (or taken from) the energy the body uses, per goal and pace. Normal fat loss is the
-* classic 500 kcal a day: about 0.45 kg a week, since a kilo of body weight is about 7,700 kcal.
+* Muscle gain: kcal a day added to the energy the body uses, per pace (a lean gain is slow: a surplus beyond
+* this mostly adds fat).
 */
 const PACE_KCAL = {
 	fat_loss: {
@@ -89,24 +131,48 @@ const PACE_KCAL = {
 		fast: 0
 	}
 };
-const paceKcal = (p) => PACE_KCAL[p.goal ?? "maintain"][p.goal_pace ?? "normal"] ?? 0;
+/**
+* Fat loss: the share of body weight lost a week, per pace (0.5–1% a week keeps muscle best; Helms et al. 2014).
+* A fixed 500 kcal is a lot for a light person and little for a heavy one: the share fits everyone.
+*/
+const LOSS_PCT_PER_WEEK = {
+	slow: .25,
+	normal: .5,
+	fast: .75
+};
+/** At most a quarter of the energy the body uses comes off, whatever the pace. */
+const MAX_DEFICIT_SHARE = .25;
+/** kcal in a kilo of body weight lost or gained. */
+const KCAL_PER_KG = 7700;
+/**
+* kcal a day added to (or taken from) the energy the body uses, for the goal and pace. Fat loss: the weekly
+* share of the body weight × 7,700 kcal ÷ 7 (normal, 80 kg: 0.4 kg a week, 440 kcal a day), at most 25% of the
+* energy used. Without the weight, 70 kg.
+*/
+function paceKcal(p, weightKg = 70, tdee) {
+	const goal = p.goal ?? "maintain";
+	const pace = p.goal_pace ?? "normal";
+	if (goal !== "fat_loss") return PACE_KCAL[goal][pace] ?? 0;
+	const deficit = LOSS_PCT_PER_WEEK[pace] / 100 * weightKg * KCAL_PER_KG / 7;
+	const capped = tdee ? Math.min(deficit, tdee * MAX_DEFICIT_SHARE) : deficit;
+	return -Math.round(capped / 10) * 10;
+}
 /** The lowest daily target Forza! sets, whatever the goal. */
 const kcalFloor = (p) => p.sex === "female" ? 1200 : 1500;
 function dailyTargets(p, weightKg, tdee) {
-	const goal = p.goal ?? "maintain";
 	const floor = kcalFloor(p);
-	const base = tdee + paceKcal(p);
+	const base = tdee + paceKcal(p, weightKg, tdee);
 	const kcal = (p.kcal_source === "manual" && p.kcal_target ? p.kcal_target : null) ?? Math.round(Math.max(floor, base + (p.kcal_adjust ?? 0) + (p.kcal_manual ?? 0)) / 10) * 10;
-	const perKg = goal === "maintain" ? 1.4 : goal === "fat_loss" ? 1.8 : 1.6;
-	const gPerKg = ageFrom(p.birth_year) >= 60 ? Math.max(perKg, 1.4) : perKg;
+	const tune = tuningOf(p);
 	const refKg = proteinWeight(p, weightKg);
-	const protein = [Math.round(refKg * (gPerKg - PROTEIN_BAND)), Math.round(refKg * (gPerKg + PROTEIN_BAND))];
-	const fat = [Math.round(kcal * FAT_SHARE[0] / 9), Math.round(kcal * FAT_SHARE[1] / 9)];
+	const band = tune.kcalBand;
+	const protein = [Math.round(refKg * (tune.proteinPerKg - PROTEIN_BAND)), Math.round(refKg * (tune.proteinPerKg + PROTEIN_BAND))];
+	const fat = [Math.round(kcal * (tune.fatPct - FAT_PCT_BAND) / 100 / 9), Math.round(kcal * (tune.fatPct + FAT_PCT_BAND) / 100 / 9)];
 	const ranges = {
-		kcal: [kcal - KCAL_BAND, kcal + KCAL_BAND],
+		kcal: [kcal - band, kcal + band],
 		protein_g: protein,
 		fat_g: fat,
-		carbs_g: [Math.max(0, Math.round((kcal - KCAL_BAND - protein[1] * 4 - fat[1] * 9) / 4)), Math.max(0, Math.round((kcal + KCAL_BAND - protein[0] * 4 - fat[0] * 9) / 4))]
+		carbs_g: [Math.max(0, Math.round((kcal - band - protein[1] * 4 - fat[1] * 9) / 4)), Math.max(0, Math.round((kcal + band - protein[0] * 4 - fat[0] * 9) / 4))]
 	};
 	const fiber = Math.max(25, Math.round(kcal / 1e3 * 14));
 	return {
@@ -345,12 +411,14 @@ function computeEnergy(profile, weights, steps, sessions, food, notes = [], now 
 	const workoutsPerWeek = recent.length / 4;
 	const minutes = recent.map(sessionMinutes).filter((m) => m > 5 && m < 240);
 	const avgWorkoutMinutes = minutes.length ? avg(minutes) : 50;
+	const fatPct = recentFatPct(weights, now);
 	const reference = dailyTargets(profile, weightKg, estimateTdee({
 		profile,
 		weightKg,
 		avgSteps,
 		workoutsPerWeek,
-		avgWorkoutMinutes
+		avgWorkoutMinutes,
+		fatPct
 	}).tdee);
 	const skip = incompleteDays(food, (bwsTargets(profile, reference) ?? reference).kcal, notes, now);
 	const kcalByDay = /* @__PURE__ */ new Map();
@@ -382,7 +450,8 @@ function computeEnergy(profile, weights, steps, sessions, food, notes = [], now 
 		workoutsPerWeek,
 		avgWorkoutMinutes,
 		adaptive,
-		adaptiveWeight
+		adaptiveWeight,
+		fatPct
 	});
 	const own = dailyTargets(profile, weightKg, tdee.tdee);
 	return {
@@ -429,6 +498,86 @@ function targetSeries(kept, past) {
 	const first = kept[0]?.day;
 	return [...past.filter((p) => !first || p.day < first), ...kept].sort((a, b) => a.day.localeCompare(b.day));
 }
+// src/lib/targetsExplain.ts
+function explainTargets(profile, energy) {
+	const { tdee, targets: t } = energy;
+	const goal = profile.goal ?? "maintain";
+	const pace = profile.goal_pace ?? "normal";
+	const tune = tuningOf(profile);
+	const offset = paceKcal(profile, energy.weightKg, tdee.tdee);
+	const uncapped = goal === "fat_loss" ? -Math.round(LOSS_PCT_PER_WEEK[pace] / 100 * energy.weightKg * KCAL_PER_KG / 7 / 10) * 10 : offset;
+	const floor = kcalFloor(profile);
+	const source = profile.kcal_source === "manual" && profile.kcal_target ? "manual" : profile.kcal_source === "bws" && profile.bws_targets?.kcal ? "bws" : "forza";
+	const middle = (r) => Math.round((r[0] + r[1]) / 2);
+	return {
+		source,
+		rest: {
+			mifflin: tdee.bmrMifflin,
+			lean: tdee.bmrLean,
+			fatPct: tdee.fatPct,
+			used: tdee.bmr
+		},
+		moving: {
+			method: tdee.method === "blended" ? energy.avgSteps !== null ? "steps_and_workouts" : "activity_level" : tdee.method,
+			factor: energy.avgSteps === null ? ACTIVITY_FACTOR[profile.activity_level ?? "light"] : null,
+			avgSteps: energy.avgSteps,
+			stepsKcal: tdee.stepsKcal,
+			trainingKcal: tdee.trainingKcal,
+			daily: Math.round(tdee.bmr * .2),
+			formula: tdee.formula
+		},
+		measured: {
+			value: tdee.adaptive,
+			share: tdee.adaptiveWeight,
+			days: energy.loggedFoodDays,
+			weighIns: energy.weighIns
+		},
+		tdee: tdee.tdee,
+		goal: {
+			goal,
+			pace,
+			kcal: offset,
+			lossPctPerWeek: goal === "fat_loss" ? LOSS_PCT_PER_WEEK[pace] : null,
+			capped: goal === "fat_loss" && offset !== uncapped,
+			kgPerWeek: Math.round(offset * 7 / KCAL_PER_KG * 100) / 100
+		},
+		checkins: profile.kcal_adjust ?? 0,
+		adjustment: profile.kcal_manual ?? 0,
+		floor: {
+			kcal: floor,
+			applied: source === "forza" && tdee.tdee + offset + (profile.kcal_adjust ?? 0) + (profile.kcal_manual ?? 0) < floor
+		},
+		kcal: {
+			middle: t.kcal,
+			range: t.ranges.kcal,
+			band: Math.round((t.ranges.kcal[1] - t.ranges.kcal[0]) / 2)
+		},
+		protein: {
+			perKg: tune.proteinPerKg,
+			refKg: Math.round(proteinWeight(profile, energy.weightKg) * 10) / 10,
+			range: t.ranges.protein_g,
+			middle: middle(t.ranges.protein_g)
+		},
+		fat: {
+			pct: tune.fatPct,
+			range: t.ranges.fat_g,
+			middle: middle(t.ranges.fat_g)
+		},
+		carbs: {
+			range: t.ranges.carbs_g,
+			middle: middle(t.ranges.carbs_g)
+		},
+		fiber: t.fiber_g,
+		satfat: t.satfat_g,
+		tuned: tune.tuned
+	};
+}
+/** The defaults the coach's fine-tuning starts from, for the form's placeholders. */
+const TUNING_DEFAULTS = {
+	protein_band: PROTEIN_BAND,
+	fat_pct: 30,
+	kcal_band: 50
+};
 // src/data/foods.ts
 const ROWS = [
 	[
@@ -4910,4 +5059,4 @@ function alertHistory(profile, food, notes, targets, days = 56, now = /* @__PURE
 	}
 	return [...all, ...experiments(profile.experiment, now)].sort((a, b) => b.to.localeCompare(a.to) || b.from.localeCompare(a.from));
 }
-export { PACE_KCAL, RUN_FROM, SALT_LIMIT_G, alertHistory, computeEnergy, incompleteDays, kcalFloor, paceKcal, pastTargets, scorePlate, sodiumMg, sumItems, targetSeries };
+export { PACE_KCAL, PROTEIN_PER_KG, RUN_FROM, SALT_LIMIT_G, TUNING_DEFAULTS, alertHistory, computeEnergy, explainTargets, incompleteDays, kcalFloor, paceKcal, pastTargets, scorePlate, sodiumMg, sumItems, targetSeries, tuningOf };

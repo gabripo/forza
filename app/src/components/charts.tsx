@@ -322,22 +322,48 @@ export function Ring({ value, max, size = 132, children }: { value: number; max:
   )
 }
 
-export function MacroBar({ label, value, target, color, unit = 'g', digits = 0 }: { label: string; value: number; target: number; color: string; unit?: string; digits?: number }) {
-  const { num } = useI18n()
-  const pct = target > 0 ? Math.min(100, (value / target) * 100) : 0
+/**
+ * A bar towards a daily target. With a `range` (min–max), the bar shows the range as a lighter band with a mark at
+ * its middle, the amount to aim for; without one, it fills up to the target.
+ */
+export function MacroBar({
+  label,
+  value,
+  target,
+  color,
+  unit = 'g',
+  digits = 0,
+  range,
+}: {
+  label: string
+  value: number
+  target: number
+  color: string
+  unit?: string
+  digits?: number
+  range?: [number, number]
+}) {
+  const { num, t } = useI18n()
+  const max = range ? range[1] * 1.15 : target
+  const at = (n: number) => (max > 0 ? Math.min(100, (n / max) * 100) : 0)
+  const shown = digits ? num(value, digits) : num(Math.round(value))
+  const inside = range && value >= range[0] && value <= range[1]
   return (
     <div>
-      <div className="mb-1 flex items-baseline justify-between text-sm">
+      <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
         <span className="inline-flex items-center gap-1.5 font-semibold">
           <span className="inline-block size-2.5 rounded-full" style={{ background: color }} aria-hidden />
           {label}
         </span>
         <span className="tabular text-ink-2">
-          <b className="text-ink">{digits ? num(value, digits) : Math.round(value)}</b> / {Math.round(target)} {unit}
+          <b className="text-ink">{shown}</b> / {range ? `${num(range[0])}–${num(range[1])}` : num(Math.round(target))} {unit}
+          {inside ? <span className="ml-1 text-leaf" aria-label={t('target.inRange')}>✓</span> : null}
         </span>
       </div>
-      <div className="h-2.5 overflow-hidden rounded-full bg-card-2">
-        <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
+      <div className="relative h-2.5 overflow-hidden rounded-full bg-card-2" role="img" aria-label={range ? t('target.barLabel', { value: shown, min: num(range[0]), max: num(range[1]), mid: num(target), unit }) : undefined}>
+        {range ? <div className="absolute inset-y-0" style={{ left: `${at(range[0])}%`, width: `${at(range[1]) - at(range[0])}%`, background: color, opacity: 0.22 }} /> : null}
+        <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${at(value)}%`, background: color }} />
+        {range ? <div className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: `calc(${at(target)}% - 1px)` }} /> : null}
       </div>
     </div>
   )

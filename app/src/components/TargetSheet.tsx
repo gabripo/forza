@@ -1,6 +1,6 @@
 import { Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { kcalFloor, PACE_KCAL } from '../lib/calc'
+import { kcalFloor, KCAL_PER_KG, paceKcal } from '../lib/calc'
 import { useApp } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
 import type { Pace, Profile } from '../lib/types'
@@ -99,8 +99,8 @@ export function TargetSheet({ open, onClose, onChanged, current }: { open: boole
             />
             <p className="mt-1 text-sm text-ink-3">
               {t(`target.paceHint.${goal}`, {
-                kcal: num(Math.abs(PACE_KCAL[goal][profile.goal_pace ?? 'normal'])),
-                kg: num(Math.abs((PACE_KCAL[goal][profile.goal_pace ?? 'normal'] * 7) / 7700), 2),
+                kcal: num(Math.abs(paceKcal(profile, Number(profile.start_weight_kg ?? 70)))),
+                kg: num(Math.abs((paceKcal(profile, Number(profile.start_weight_kg ?? 70)) * 7) / KCAL_PER_KG), 2),
               })}
             </p>
           </section>

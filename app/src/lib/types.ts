@@ -1,3 +1,4 @@
+import type { TargetTuning } from './calc'
 import type { RecipeStep } from './recipeSteps'
 export type Locale = 'en' | 'it'
 export type Goal = 'fat_loss' | 'muscle_gain' | 'maintain'
@@ -35,6 +36,8 @@ export interface Profile {
   kcal_source: 'forza' | 'bws' | 'manual'
   /** The daily calories, with kcal_source 'manual'. */
   kcal_target?: number | null
+  /** The coach's fine-tuning of the macros and the calorie range (lib/calc.ts tuningOf); null = the defaults. */
+  target_tuning?: TargetTuning | null
   /** Salt and sodium shown in the food log. */
   track_salt?: boolean
   /** Build With Science's daily targets, as ranges: { kcal: [2350, 2450], protein: [109, 184], … } */
