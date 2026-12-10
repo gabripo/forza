@@ -522,7 +522,7 @@ test('adb: a screen that never goes still turns animations off, and the error sa
     const d = new Device('adb', 'razr')
     d.run = async (args) => {
       calls.push(args.join(' '))
-      if (args.includes('uiautomator')) return answers.shift() ?? 'ERROR: could not get idle state.'
+      if (args[1] === 'uiautomator') return answers.shift() ?? 'ERROR: could not get idle state.'
       if (args[0] === 'exec-out') return '<hierarchy><node text="Workouts" bounds="[0,0][100,100]" /></hierarchy>'
       if (args[1] === 'settings' && args[2] === 'get') return settings[args[4]]
       if (args[1] === 'settings' && args[2] === 'put') settings[args[4]] = args[5]
@@ -542,4 +542,36 @@ test('adb: a screen that never goes still turns animations off, and the error sa
   assert.equal('animator_duration_scale' in settings, false)
   // Never readable: the phone's own answer is in the message.
   await assert.rejects(fake([]).dump(), /could not get idle state/)
+})
+
+test('adb: when uiautomator never answers, the screen is read through the Forza! Health helper', async () => {
+  const { Device, helperLog } = await import('../lib/adb.mjs')
+  const node = { x: 50, y: 60, top: 40, bottom: 80, label: 'Workouts', click: true }
+  const log = (body, t = 1765400000) =>
+    [`${t}.100  4242  4242 I ForzaBwsDump: 0/${body.slice(0, 10)}`, `${t}.101  4242  4242 I ForzaBwsDump: 1/${body.slice(10)}`, `${t}.102  4242  4242 I ForzaBwsDump: end`].join('\n')
+  assert.deepEqual(helperLog(log(JSON.stringify([node])), 1765400000), [node])
+  assert.equal(helperLog(log(JSON.stringify([node])), 1765400001), null, 'an older dump is not taken')
+  assert.equal(helperLog(log('[] (the accessibility service is off)'), 0), 'off')
+  assert.equal(helperLog('', 0), null)
+
+  const calls = []
+  let helperOn = true
+  const d = new Device('adb', 'razr')
+  d.run = async (args) => {
+    calls.push(args.join(' '))
+    if (args.includes('uiautomator')) return '' // timed out
+    if (args[1] === 'date') return '1765400000\n'
+    if (args[0] === 'logcat') return log(helperOn ? JSON.stringify([node]) : '[] (the accessibility service is off)')
+    return ''
+  }
+  assert.deepEqual(await d.dump(), [node])
+  assert.equal(calls.filter((c) => c.includes('uiautomator dump')).length, 2)
+  assert.ok(calls.some((c) => c === 'shell pkill -f uiautomator'), 'a hanging reader is stopped')
+  // The rest of the run goes straight to the helper.
+  calls.length = 0
+  assert.deepEqual(await d.dump(), [node])
+  assert.equal(calls.some((c) => c.includes('uiautomator dump')), false)
+  // Another app in front (the service only sees Build With Science): an empty screen, not an error.
+  helperOn = false
+  assert.deepEqual(await d.dump(), [])
 })

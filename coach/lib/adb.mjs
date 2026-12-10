@@ -138,11 +138,17 @@ export class Device {
    * Visible texts with their position: [{ x, y, top, bottom, label, click }].
    *
    * uiautomator waits for the screen to be still before reading it. Some phones (or apps) never are: then it says
-   * "could not get idle state" or takes too long. After two such tries the phone's animations are turned off for
-   * the rest of the run (restoreAnimations puts them back). Some phones also refuse the shared storage, so the
-   * file is written in /data/local/tmp after a failure there. The last answer is in the error, to know why.
+   * "could not get idle state" or never answers, and a reader left hanging on the phone blocks the next one (so
+   * it is stopped before trying again). After two failures Coach reads through the Forza! Health helper's
+   * accessibility service instead, when it is installed and on (it has no such limit), for the rest of the run;
+   * otherwise it turns the phone's animations off (restoreAnimations puts them back) and tries again. Some phones
+   * also refuse the shared storage, so the file is written in /data/local/tmp after a failure there.
    */
   async dump() {
+    if (this.viaHelper) {
+      const nodes = await this.helperDump()
+      if (nodes) return nodes
+    }
     let last = ''
     for (let i = 0; i < 6; i++) {
       const file = i % 2 ? '/data/local/tmp/forza-ui.xml' : '/sdcard/forza-ui.xml'
@@ -159,12 +165,41 @@ export class Device {
         r = `empty file (${file})`
       }
       last = r.trim() || 'no answer within 20 seconds'
-      if (i === 1 && /idle|no answer/i.test(last)) await this.animationsOff()
+      await this.shell('pkill', '-f', 'uiautomator').catch(() => '')
+      if (i === 1) {
+        const nodes = await this.helperDump().catch(() => null)
+        if (nodes) {
+          this.viaHelper = true
+          return nodes
+        }
+        if (/idle|no answer/i.test(last)) await this.animationsOff()
+      }
       await sleep(1000)
     }
     const state = await this.readiness().catch(() => null)
-    const why = state?.locked ? 'the phone is locked: unlock it' : state && !state.awake ? 'the screen is off: open the phone and unlock it' : `the phone said: ${last.slice(0, 160)}`
+    const why = state?.locked
+      ? 'the phone is locked: unlock it'
+      : state && !state.awake
+        ? 'the screen is off: open the phone and unlock it'
+        : `the phone said: ${last.slice(0, 160)}. On this phone, turn on Forza! Health → Build With Science workouts → Turn on in Accessibility, and Coach reads the screen through it`
     throw new Error(`Cannot read the phone screen (${why})`)
+  }
+
+  /**
+   * The same list, read by the Forza! Health helper's accessibility service (BwsDumpReceiver prints it to the
+   * phone's log). null when the helper is missing or its service is off. The service only sees Build With
+   * Science: once it has worked, another app in front gives an empty list, like a screen without texts.
+   */
+  async helperDump() {
+    const since = Number((await this.shell('date', '+%s')).trim()) || 0
+    await this.shell('am', 'broadcast', '-a', 'app.forza.health.BWS_DUMP', '-n', 'app.forza.health/.BwsDumpReceiver')
+    for (let t = 0; t < 10; t++) {
+      const read = helperLog(await this.run(['logcat', '-d', '-v', 'epoch', '-s', 'ForzaBwsDump:I']), since)
+      if (read === 'off') return this.viaHelper ? [] : null
+      if (read) return read
+      await sleep(500)
+    }
+    return null
   }
 
   /** Turns the phone's animations off (Developer options' three scales), remembering them. */
@@ -255,6 +290,31 @@ export function parseNodes(xml) {
     nodes.push({ x: Math.round((x1 + x2) / 2), y: Math.round((y1 + y2) / 2), top: y1, bottom: y2, label, click: attr('clickable') === 'true' })
   }
   return nodes
+}
+
+/**
+ * The last complete dump in the helper's log lines ("<epoch> pid tid I ForzaBwsDump: <i>/<part>", then "end")
+ * written at or after `since` (seconds): the nodes, 'off' when its accessibility service is off, or null.
+ */
+export function helperLog(text, since = 0) {
+  const lines = []
+  for (const l of String(text ?? '').split('\n')) {
+    const m = l.match(/^\s*(\d+)(?:\.\d+)?\s+\d+\s+\d+\s+I\s+ForzaBwsDump\s*: ?(.*?)\r?$/)
+    if (m && Number(m[1]) >= since) lines.push(m[2])
+  }
+  const end = lines.lastIndexOf('end')
+  if (end < 0) return null
+  let first = end - 1
+  while (first >= 0 && !lines[first].startsWith('0/')) first--
+  if (first < 0) return null
+  const text2 = lines.slice(first, end).map((l) => l.replace(/^\d+\//, '')).join('')
+  if (!text2.trim().startsWith('[{') && !/^\[\]\s*$/.test(text2.trim())) return 'off'
+  try {
+    const nodes = JSON.parse(text2)
+    return nodes.map((n) => ({ x: n.x, y: n.y, top: n.top, bottom: n.bottom, label: String(n.label), click: !!n.click }))
+  } catch {
+    return null
+  }
 }
 
 /** Screen on? Milliseconds since the last touch? (from `dumpsys power`; times are in uptime ms) */
