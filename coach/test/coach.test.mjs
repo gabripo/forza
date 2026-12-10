@@ -539,7 +539,7 @@ test('adb: a screen that never goes still turns animations off, and the error sa
   assert.equal(settings.window_animation_scale, '0')
   await d.restoreAnimations()
   assert.equal(settings.window_animation_scale, '1.0')
-  assert.equal('animator_duration_scale' in settings, false)
+  assert.equal(settings.animator_duration_scale, '1', 'never set: back to 1×, not deleted (Android would keep 0)')
   // Never readable: the phone's own answer is in the message.
   await assert.rejects(fake([]).dump(), /could not get idle state/)
 })
