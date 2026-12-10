@@ -17,7 +17,7 @@ import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import QRCode from 'qrcode'
 import { cleanTemplate, importHistory } from '../shared/history-import.mjs'
-import { computeEnergy, incompleteDays, pastTargets, targetSeries } from '../shared/energy.mjs'
+import { alertHistory, computeEnergy, incompleteDays, pastTargets, targetSeries } from '../shared/energy.mjs'
 import { applyRecalibration, recalibration } from './lib/recalibrate.mjs'
 import { HOME_SECTIONS, homeOrder } from '../shared/home-sections.mjs'
 import { addCustom, deleteCustom, saveOverride, updateCustom, uploadMedia } from './lib/exercises.mjs'
@@ -226,6 +226,43 @@ function targetsOverTime(db, id, profile, energy, data) {
   } catch (e) {
     console.error('[targets]', e.message)
     return []
+  }
+}
+
+/** Days of alerts shown in the Alerts tab (8 weeks). */
+const ALERT_DAYS = 56
+
+/**
+ * The messages and alarms their app showed over the last 8 weeks, replayed from their logs with the app's own rules
+ * (shared/energy.mjs, from app/src/lib/alerts.ts). Reads only.
+ */
+async function alertsOf(id) {
+  const db = need()
+  // The checks look back a week (and the targets 4 weeks for the energy estimate).
+  const since = new Date(Date.now() - (ALERT_DAYS + 35) * 86_400_000)
+  const [profile, weights, steps, sessions, food, notes, kept] = await Promise.all([
+    db.from('profiles').select('*').eq('id', id).maybeSingle(),
+    fetchAll((a, b) => db.from('body_weights').select('measured_at, weight_kg').eq('user_id', id).gte('measured_at', since.toISOString()).order('measured_at').order('id').range(a, b)),
+    db.from('daily_steps').select('day, steps').eq('user_id', id).gte('day', localDayOf(since)),
+    db.from('workout_sessions').select('started_at, finished_at').eq('user_id', id).gte('started_at', since.toISOString()),
+    fetchAll((a, b) => db.from('food_logs').select('eaten_at, meal, title, items, kcal, protein_g, carbs_g, fat_g, source, origin').eq('user_id', id).gte('eaten_at', since.toISOString()).order('eaten_at').order('id').range(a, b)),
+    db.from('food_days').select('day, status').eq('user_id', id).gte('day', localDayOf(since)),
+    db.from('target_history').select('day, kcal, protein_g, carbs_g, fat_g').eq('user_id', id).gte('day', localDayOf(since)).order('day'),
+  ])
+  const p = check(profile)
+  if (!p) throw Object.assign(new Error('That person is gone'), { status: 404 })
+  // The targets of each day: kept by the app, and the weeks before worked out again (as the targets chart).
+  const past = pastTargets(p, check(weights), steps.data ?? [], sessions.data ?? [], check(food), notes.data ?? [], 13)
+  const targets = targetSeries(kept.data ?? [], past)
+  const today = computeEnergy(p, check(weights), steps.data ?? [], sessions.data ?? [], check(food), notes.data ?? [])
+  const d = new Date()
+  targets.push({ day: localDayOf(d), kcal: today.targets.kcal, protein_g: today.targets.protein_g, carbs_g: today.targets.carbs_g, fat_g: today.targets.fat_g })
+  const series = [...new Map(targets.map((t) => [t.day, t])).values()]
+  return {
+    days: ALERT_DAYS,
+    nudgesOff: Boolean(p.nudges_off),
+    driver: p.food_driver ?? null,
+    alerts: alertHistory(p, check(food), notes.data ?? [], series, ALERT_DAYS),
   }
 }
 
@@ -686,6 +723,7 @@ const routes = [
   ['GET', /^\/api\/users\/([\w-]+)$/, (m) => userData(m[1])],
   ['GET', /^\/api\/users\/([\w-]+)\/progress$/, (m, _body, query) => progressData(m[1], query)],
   ['GET', /^\/api\/users\/([\w-]+)\/food-day$/, (m, _body, query) => foodDay(m[1], query)],
+  ['GET', /^\/api\/users\/([\w-]+)\/alerts$/, (m) => alertsOf(m[1])],
   ['PUT', /^\/api\/users\/([\w-]+)\/profile$/, (m, body) => saveProfile(m[1], body)],
   ['POST', /^\/api\/users\/([\w-]+)\/signin-code$/, (m) => signInCode(m[1])],
   [

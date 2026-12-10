@@ -536,3 +536,38 @@ details summary {
 .scroll td {
   vertical-align: top;
 }
+
+/* Alerts: what each person's app told them, newest first. */
+.alerts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.alert {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border-left: 4px solid var(--line);
+  background: var(--card-2);
+}
+.alert-good {
+  border-left-color: var(--leaf);
+}
+.alert-warn {
+  border-left-color: var(--danger);
+}
+.alert-info {
+  border-left-color: #0369a1;
+}
+.alert-icon {
+  font-size: 22px;
+  line-height: 1.2;
+}
+ul.tight {
+  margin: 4px 0;
+  padding-left: 18px;
+}

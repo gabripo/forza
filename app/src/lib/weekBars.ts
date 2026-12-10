@@ -151,14 +151,14 @@ export function paybackPlan(meals: Pick<Eaten, 'eaten_at' | 'kcal'>[], targets: 
   // Days gone by: their own targets; today and the days to come: the target of now.
   const usual = (day: string) => (day >= today ? fallback : (targetOn(day, targets, fallback) ?? fallback)).kcal
   const over = (day: string) => day < today && (kcalOf.get(day) ?? 0) > usual(day) * OVER
-  // The last day of the run: yesterday, or a day before whose payback still covers today (the run ended then).
+  // The last day of the run: yesterday, or a day before whose payback still covers today (the run ended then). A
+  // lighter day eaten over is not a new run: the one before keeps its lighter days.
   for (let k = 1; k <= PAYBACK_DAYS; k++) {
     const end = addDay(today, -k)
     if (!over(end)) continue
-    if (k > 1 && over(addDay(end, 1))) continue
     const streak: string[] = []
     for (let d = end; over(d) && streak.length < 14; d = addDay(d, -1)) streak.unshift(d)
-    if (streak.length < STREAK_DAYS) return null
+    if (streak.length < STREAK_DAYS) continue
     const surplus = Math.round(streak.reduce((s, d) => s + (kcalOf.get(d) ?? 0) - usual(d), 0))
     let paidBack = 0
     const days: PaybackDay[] = Array.from({ length: PAYBACK_DAYS }, (_, i) => {

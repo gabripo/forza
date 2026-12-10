@@ -463,3 +463,23 @@ test('recalibration: maintenance from the food log, without goal, check-ins or a
   assert.equal(r.after.protein_g, 112) // 1.4 g/kg × 80
   assert.equal(proposal({ ...profile, kcal_source: 'bws', bws_targets: { kcal: [2350, 2450] } }, data).skip, 'bws')
 })
+
+test('alerts: days over and the lighter days are replayed, a missed lighter day keeps the plan', async () => {
+  const { alertHistory } = await import('../../shared/energy.mjs')
+  const iso = (n) => {
+    const d = new Date()
+    d.setDate(d.getDate() - n)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+  const meal = (n, kcal) => ({ eaten_at: new Date(`${iso(n)}T13:00:00`).toISOString(), meal: 'lunch', title: `Lunch ${n}`, items: [], kcal, protein_g: 150, carbs_g: 0, fat_g: 0, source: 'manual' })
+  // 3 days over (6, 5, 4 days ago), then lighter, over again, lighter.
+  const food = [10, 9, 8, 7].map((n) => meal(n, 2400)).concat([meal(6, 3400), meal(5, 3400), meal(4, 3400), meal(3, 2100), meal(2, 2900), meal(1, 2100)])
+  const targets = [{ day: iso(40), kcal: 2500, protein_g: 130, carbs_g: 300, fat_g: 80 }]
+  const alerts = alertHistory({ goal: 'maintain', sex: 'male' }, food, [], targets, 14)
+  const pb = alerts.filter((a) => a.kind === 'payback')
+  assert.equal(pb.length, 1)
+  assert.equal(pb[0].days, 3)
+  assert.deepEqual(pb[0].detail.streak, [iso(6), iso(5), iso(4)])
+  assert.deepEqual(pb[0].detail.plan.map((p) => p.state), ['done', 'missed', 'done'])
+  assert.ok(alerts.some((a) => a.kind === 'protein_run'))
+})

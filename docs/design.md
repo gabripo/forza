@@ -488,7 +488,15 @@ today not counted) starts three lighter days, the day after the last one over. T
 them, each day at most 20% under the usual target and never under the safe floor (`kcalFloor`); the rest is let
 go. Past days use their own targets (`target_history`), today and the days to come the target of now. The card
 (a cheeky opener, the facts, the plan and how each lighter day went) is on the person's own Home and Food page
-only, and hides the calorie catch-up card meanwhile, which would say the opposite.
+only, and hides the calorie catch-up card meanwhile, which would say the opposite. A lighter day eaten
+over is not a new run: the run before keeps its three lighter days.
+
+**Alerts in Forza! Coach** (`alerts.ts`, bundled into `shared/energy.mjs`). The cards are worked out on the phone and
+not saved, so Coach replays them: each morning of the last 8 weeks, the same checks as the app (`paybackPlan`,
+`catchUp` in `shortfall.ts`, `proteinStreak`, `repeatedMeals`, `processedHabits`) on the meals logged up to then
+and that day's target; consecutive days of the same alert make one episode. Experiments come from the profile,
+where they are saved. The checks that need the food database (`catchUp`'s picks, `isSynced`) live in their own
+files (`shortfall.ts`, `synced.ts`) so that the bundle stays plain JavaScript.
 
 **Protein as real food** (`protein.ts`, `experiment.ts`, `ProteinNudges.tsx`). Logging alone changes nothing; the
 aim is one small act in the real world. Every card is the person's own, can be turned off in Settings
