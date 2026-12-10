@@ -16,6 +16,7 @@ import type {
   DailySteps,
   Exercise,
   ExerciseKind,
+  Experiment,
   FoodDay,
   FoodItem,
   FoodLog,
@@ -537,6 +538,30 @@ export async function getFamilyRecent(): Promise<FamilyWeekMember[]> {
   const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6)
   const to = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   return check(await supabase.rpc('family_week', { p_from: from.toISOString(), p_to: to.toISOString() })) as FamilyWeekMember[]
+}
+
+/** What one person's alerts are worked out from (lib/alerts.ts), for the family coach: 8 weeks and the week before. */
+export interface FamilyAlertsData {
+  id: string
+  name: string
+  goal: Goal | null
+  sex: Profile['sex']
+  experiment: Experiment | null
+  nudges_off: boolean | null
+  targets: DayTarget[]
+  notes: FoodDay[]
+  meals: FoodLog[]
+}
+
+/** Days of alerts the family coach sees, as in Forza! Coach. */
+export const ALERT_DAYS = 56
+
+export async function getFamilyAlerts(id: string): Promise<FamilyAlertsData | null> {
+  const now = new Date()
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ALERT_DAYS - 7)
+  const data = check(await supabase.rpc('family_alerts', { p_user: id, p_from: from.toISOString() })) as (Omit<FamilyAlertsData, 'notes'> & { notes: Pick<FoodDay, 'day' | 'status'>[] }) | null
+  // The checks read only these fields of each meal and each day.
+  return data ? { ...data, notes: data.notes.map((n) => ({ ...n, skipped: [] })) } : null
 }
 
 /** This person's week starting on this Monday: their meals (light) and their targets of those days. */

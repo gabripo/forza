@@ -287,6 +287,7 @@ Apri Forza! Coach quando vuoi:
   giorni di fila con le proteine giuste, lo stesso pasto ripetuto, i cibi processati e gli esperimenti di 7 giorni.
   È ricostruito da quello che ha registrato, con le stesse regole dell'app, com'era ogni scheda al mattino: può
   aver chiuso una scheda senza leggerla.
+  Sul telefono, come coach di famiglia: **Famiglia → Avvisi** sotto il nome di ognuno mostra lo stesso.
 - **People → Daily targets → Recalibrate to maintenance**: calorie e macronutrienti di tutti ricalcolati per
   mantenere il peso, dal cibo che registrano rispetto al peso delle ultime 4 settimane (la formula da passi e
   allenamenti completa dove il diario è corto). Per ognuno vedi gli obiettivi di ora e quelli di mantenimento, e
