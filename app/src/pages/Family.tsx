@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, ClipboardPaste, Copy, Pencil, Plus, Undo2, X } from 'lucide-react'
+import { Bell, ChevronLeft, ChevronRight, ClipboardPaste, Copy, Pencil, Plus, Undo2, X } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { KcalBar, ProteinRunBadge } from '../components/FamilyCard'
@@ -198,6 +198,7 @@ export function Family() {
           me={p.id === me}
           day={day}
           run={runs.get(p.id) ?? 0}
+          onAlerts={coach ? () => navigate(`/family/alerts/${p.id}`) : undefined}
           onAdd={coach ? () => addFor(p) : undefined}
           onOpen={(meal) => setOpened({ person: p.id, meal })}
           copied={coach && clipboard.copied && pastable(clipboard.copied, p.id).length ? clipboard.copied : null}
@@ -252,6 +253,7 @@ function PersonCard({
   me,
   day,
   run,
+  onAlerts,
   onAdd,
   onOpen,
   copied,
@@ -261,6 +263,8 @@ function PersonCard({
   me: boolean
   day: string
   onAdd?: () => void
+  /** The family coach: this person's alerts of the last 8 weeks. */
+  onAlerts?: () => void
   run: number
   onOpen: (meal: Meal) => void
   copied: CopiedMeal | null
@@ -281,6 +285,11 @@ function PersonCard({
             <span className="mt-1 block">
               <ProteinRunBadge days={run} />
             </span>
+          ) : null}
+          {onAlerts ? (
+            <button onClick={onAlerts} className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-brand-ink" aria-label={t('alerts.openFor', { name: person.name })}>
+              <Bell className="size-4" aria-hidden /> {t('alerts.open')}
+            </button>
           ) : null}
         </span>
       }

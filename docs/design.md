@@ -497,6 +497,9 @@ not saved, so Coach replays them: each morning of the last 8 weeks, the same che
 and that day's target; consecutive days of the same alert make one episode. Experiments come from the profile,
 where they are saved. The checks that need the food database (`catchUp`'s picks, `isSynced`) live in their own
 files (`shortfall.ts`, `synced.ts`) so that the bundle stays plain JavaScript.
+The family coach sees the same on the phone (Family → Alerts, `FamilyAlerts.tsx`): `family_alerts()` hands the
+coach, and only the coach, one person's meals, day notes, targets and experiment of the last 9 weeks, and the phone
+replays them with the same `alertHistory`.
 
 **Protein as real food** (`protein.ts`, `experiment.ts`, `ProteinNudges.tsx`). Logging alone changes nothing; the
 aim is one small act in the real world. Every card is the person's own, can be turned off in Settings

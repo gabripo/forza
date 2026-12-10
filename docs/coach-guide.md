@@ -267,6 +267,7 @@ Open Forza! Coach whenever you like:
   and the three lighter days (and which of them they kept), days short of protein or calories, runs of days on
   protein, the same meal again and again, processed foods, and their 7-day experiments. It is replayed from what
   they logged, with the app's own rules, as each card was in the morning: they may have closed a card unread.
+  On your phone, as the family coach: **Family → Alerts** under each person's name shows the same.
 - **People → Daily targets → Recalibrate to maintenance**: everyone's calories and macros worked out again for
   keeping their weight, from the food they log against their weight over the last 4 weeks (the formula from steps
   and workouts fills in where the log is short). For each person you see the targets now and at maintenance, and
