@@ -1,4 +1,4 @@
-import { adaptiveTdee, bwsTargets, dailyTargets, dailyWeights, estimateTdee, localDay, weightTrend, type Targets, type TdeeEstimate } from './calc'
+import { adaptiveTdee, bwsTargets, dailyTargets, dailyWeights, estimateTdee, localDay, recentFatPct, weightTrend, type Targets, type TdeeEstimate } from './calc'
 import type { SessionWithSets } from './data'
 import type { BodyWeight, DailySteps, FoodDay, FoodLog, Profile } from './types'
 
@@ -91,8 +91,9 @@ export function computeEnergy(
   const minutes = recent.map(sessionMinutes).filter((m) => m > 5 && m < 240)
   const avgWorkoutMinutes = minutes.length ? avg(minutes) : 50
 
+  const fatPct = recentFatPct(weights, now)
   // The formula's target first: "under 70%" is measured against it.
-  const formulaOnly = estimateTdee({ profile, weightKg, avgSteps, workoutsPerWeek, avgWorkoutMinutes })
+  const formulaOnly = estimateTdee({ profile, weightKg, avgSteps, workoutsPerWeek, avgWorkoutMinutes, fatPct })
   const reference = dailyTargets(profile, weightKg, formulaOnly.tdee)
   const skip = incompleteDays(food, (bwsTargets(profile, reference) ?? reference).kcal, notes, now)
 
@@ -118,7 +119,7 @@ export function computeEnergy(
     adaptiveWeight = 0.8 * Math.min(1, goodDays.length / FULL_DAYS) * Math.min(1, window.length / 8)
   }
 
-  const tdee = estimateTdee({ profile, weightKg, avgSteps, workoutsPerWeek, avgWorkoutMinutes, adaptive, adaptiveWeight })
+  const tdee = estimateTdee({ profile, weightKg, avgSteps, workoutsPerWeek, avgWorkoutMinutes, adaptive, adaptiveWeight, fatPct })
   const own = dailyTargets(profile, weightKg, tdee.tdee)
   return {
     weightKg,

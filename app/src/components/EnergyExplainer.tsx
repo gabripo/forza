@@ -1,9 +1,10 @@
 import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ACTIVITY_FACTOR, ageFrom, kcalFloor, paceKcal } from '../lib/calc'
+import { ACTIVITY_FACTOR, ageFrom } from '../lib/calc'
 import { MIN_DAYS, type Energy } from '../lib/energy'
 import { useI18n } from '../lib/i18n'
+import { explainTargets } from '../lib/targetsExplain'
 import type { Profile } from '../lib/types'
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
@@ -54,9 +55,10 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
   const kcal = (n: number) => `${num(n)} kcal`
   const signed = (n: number) => `${n > 0 ? '+' : '−'}${num(Math.abs(n))} kcal`
   const pace = profile.goal_pace ?? 'normal'
-  const offset = paceKcal(profile)
-  const floor = kcalFloor(profile)
-  const floored = tdee.tdee + offset + (profile.kcal_adjust ?? 0) + (profile.kcal_manual ?? 0) < floor
+  const x = explainTargets(profile, energy)
+  const offset = x.goal.kcal
+  const floor = x.floor.kcal
+  const floored = x.floor.applied
   const bws = profile.kcal_source === 'bws' && profile.bws_targets?.kcal ? profile.bws_targets : null
   const range = (r?: [number, number]) => (r ? `${num(r[0])}–${num(r[1])}` : '')
 
@@ -68,8 +70,17 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
         <p className="text-ink-2">{t('food.explain.s1text')}</p>
         <p className="rounded-2xl bg-card-2 p-3 text-sm tabular">
           10 × {kg(energy.weightKg)} kg + {num(6.25, 2)} × {num(height)} cm − 5 × {age} {t('food.explain.years')} {female ? '− 161' : '+ 5'} ={' '}
-          <b>{kcal(tdee.bmr)}</b>
+          <b>{kcal(x.rest.mifflin)}</b>
         </p>
+        {x.rest.lean !== null && x.rest.fatPct !== null ? (
+          <>
+            <p className="text-ink-2">{t('food.explain.s1lean', { pct: num(x.rest.fatPct, 1) })}</p>
+            <ul className="grid gap-2 rounded-2xl bg-card-2 p-3 text-sm tabular">
+              <Row label={`370 + 21.6 × ${kg(energy.weightKg * (1 - x.rest.fatPct / 100))} kg`} value={kcal(x.rest.lean)} />
+              <Row label={t('food.explain.s1avg')} value={kcal(x.rest.used)} strong />
+            </ul>
+          </>
+        ) : null}
         <p className="text-sm text-ink-3">{t('food.explain.s1note')}</p>
       </Step>
 
@@ -153,6 +164,11 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
             <ul className="grid gap-2 rounded-2xl bg-card-2 p-3 text-sm">
               <Row label={t('food.explain.tdee')} value={kcal(tdee.tdee)} />
               {goal !== 'maintain' ? <Row label={t('food.explain.paceRow', { goal: t(`goal.${goal}`), pace: t(`pace.${pace}`) })} value={signed(offset)} /> : null}
+              {goal === 'fat_loss' ? (
+                <li className="text-xs text-ink-3">
+                  {t(x.goal.capped ? 'food.explain.lossCapped' : 'food.explain.lossCalc', { pct: num(x.goal.lossPctPerWeek ?? 0, 2), weight: kg(energy.weightKg), kg: num(Math.abs(x.goal.kgPerWeek), 2) })}
+                </li>
+              ) : null}
               {profile.kcal_adjust ? <Row label={t('food.explain.checkins')} value={signed(profile.kcal_adjust)} /> : null}
               {profile.kcal_manual ? <Row label={t('food.explain.manual')} value={signed(profile.kcal_manual)} /> : null}
               {floored ? <Row label={t('food.explain.floor', { kcal: num(floor) })} value={kcal(floor)} /> : null}
@@ -176,7 +192,18 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
           {profile.track_salt ? <Row label={t('food.explain.atMost', { what: t('macro.salt') })} value={`${num(targets.salt_g)} g`} /> : null}
         </ul>
         <p className="text-sm text-ink-3">{t('food.explain.rangesNote')}</p>
+        <p className="text-sm text-ink-3">
+          {t('food.explain.s5calc', {
+            perKg: num(x.protein.perKg, 1),
+            refKg: kg(x.protein.refKg),
+            fat: num(x.fat.pct),
+            fatLow: num(x.fat.pct - 5),
+            fatHigh: num(x.fat.pct + 5),
+            band: num(x.kcal.band),
+          })}
+        </p>
         <p className="text-sm text-ink-3">{t(`food.explain.s5note.${goal}`)}</p>
+        {x.tuned.length ? <p className="rounded-2xl bg-sky-soft p-3 text-sm">{t('food.explain.tuned')}</p> : null}
       </Step>
 
       <p className="text-sm text-ink-3">{t('onb.disclaimer')}</p>

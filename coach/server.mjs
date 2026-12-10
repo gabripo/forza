@@ -17,7 +17,7 @@ import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import QRCode from 'qrcode'
 import { cleanTemplate, importHistory } from '../shared/history-import.mjs'
-import { alertHistory, computeEnergy, incompleteDays, pastTargets, targetSeries } from '../shared/energy.mjs'
+import { alertHistory, computeEnergy, explainTargets, incompleteDays, pastTargets, targetSeries, TUNING_DEFAULTS } from '../shared/energy.mjs'
 import { applyRecalibration, recalibration } from './lib/recalibrate.mjs'
 import { HOME_SECTIONS, homeOrder } from '../shared/home-sections.mjs'
 import { addCustom, deleteCustom, saveOverride, updateCustom, uploadMedia } from './lib/exercises.mjs'
@@ -200,6 +200,15 @@ async function progressData(id, query) {
   return { weights: check(weights), sessions: check(sessions), sets: check(sets), steps: check(steps), foodDays: dailyFood(check(food)).filter((d) => !partial.has(d.day)) }
 }
 
+function breakdownOf(profile, energy) {
+  try {
+    return explainTargets(profile, energy)
+  } catch (e) {
+    console.error('[breakdown]', e.message)
+    return null
+  }
+}
+
 function energyOf(profile, weights, steps, sessions, food, notes) {
   try {
     return computeEnergy(profile, weights, steps, sessions, food, notes)
@@ -242,7 +251,7 @@ async function alertsOf(id) {
   const since = new Date(Date.now() - (ALERT_DAYS + 35) * 86_400_000)
   const [profile, weights, steps, sessions, food, notes, kept] = await Promise.all([
     db.from('profiles').select('*').eq('id', id).maybeSingle(),
-    fetchAll((a, b) => db.from('body_weights').select('measured_at, weight_kg').eq('user_id', id).gte('measured_at', since.toISOString()).order('measured_at').order('id').range(a, b)),
+    fetchAll((a, b) => db.from('body_weights').select('measured_at, weight_kg, body_fat_pct').eq('user_id', id).gte('measured_at', since.toISOString()).order('measured_at').order('id').range(a, b)),
     db.from('daily_steps').select('day, steps').eq('user_id', id).gte('day', localDayOf(since)),
     db.from('workout_sessions').select('started_at, finished_at').eq('user_id', id).gte('started_at', since.toISOString()),
     fetchAll((a, b) => db.from('food_logs').select('eaten_at, meal, title, items, kcal, protein_g, carbs_g, fat_g, source, origin').eq('user_id', id).gte('eaten_at', since.toISOString()).order('eaten_at').order('id').range(a, b)),
@@ -318,6 +327,9 @@ async function userData(id) {
     lessons: check(lessons),
     // The daily targets, worked out exactly as on their phone (the app's own code, shared/energy.mjs).
     energy,
+    // The same targets taken apart step by step, with the formula of each step (app/src/lib/targetsExplain.ts).
+    breakdown: energy ? breakdownOf(profile.data, energy) : null,
+    tuningDefaults: TUNING_DEFAULTS,
     // A server not updated yet has no daily quiz (or moves).
     quiz: quiz.data ?? [],
     moves: moves.data ?? [],
@@ -391,7 +403,23 @@ async function catalogue() {
   return { builtIn, custom: check(custom), overrides: check(overrides) }
 }
 
-const PROFILE_EDITABLE = ['display_name', 'locale', 'sex', 'birth_year', 'height_cm', 'goal', 'activity_level', 'experience', 'start_weight_kg', 'target_weight_kg', 'workouts_per_week', 'steps_goal', 'hide_training', 'home_order', 'goal_pace', 'kcal_manual', 'kcal_source', 'kcal_target', 'track_salt']
+const PROFILE_EDITABLE = ['display_name', 'locale', 'sex', 'birth_year', 'height_cm', 'goal', 'activity_level', 'experience', 'start_weight_kg', 'target_weight_kg', 'workouts_per_week', 'steps_goal', 'hide_training', 'home_order', 'goal_pace', 'kcal_manual', 'kcal_source', 'kcal_target', 'track_salt', 'target_tuning']
+
+/** Fine-tuning limits: protein g per kg, fat % of the calories (the middle), calories either side of the middle. */
+const TUNING_LIMITS = { protein_per_kg: [1, 2.6, 'Protein: between 1 and 2.6 g per kg'], fat_pct: [20, 40, 'Fat: between 20% and 40% of the calories'], kcal_band: [25, 250, 'Calorie range: between ±25 and ±250 kcal'] }
+
+/** The fine-tuning as stored: only the values set, each checked; empty means the defaults (null). */
+function targetTuning(raw) {
+  const out = {}
+  for (const [k, [lo, hi, message]] of Object.entries(TUNING_LIMITS)) {
+    const v = raw?.[k]
+    if (v == null || v === '') continue
+    const n = Number(String(v).replace(',', '.'))
+    if (!Number.isFinite(n) || n < lo || n > hi) throw badRequest(message)
+    out[k] = k === 'protein_per_kg' ? Math.round(n * 10) / 10 : Math.round(n)
+  }
+  return Object.keys(out).length ? out : null
+}
 
 /** A coach can fill in the profile, so the person skips the questions on their phone. */
 async function saveProfile(id, body) {
@@ -403,6 +431,7 @@ async function saveProfile(id, body) {
   if ('kcal_source' in patch) patch.kcal_source ??= 'forza'
   if ('kcal_target' in patch) patch.kcal_target = patch.kcal_target == null ? null : Math.max(800, Math.min(6000, Math.round(Number(patch.kcal_target) || 0)))
   if (patch.kcal_source === 'manual' && !(patch.kcal_target ?? body.kcal_target)) throw Object.assign(new Error('Write the daily calories to set them by hand'), { status: 400 })
+  if ('target_tuning' in patch) patch.target_tuning = targetTuning(patch.target_tuning)
   if ('track_salt' in patch) patch.track_salt = patch.track_salt === true || patch.track_salt === 'true'
   if ('hide_training' in patch) patch.hide_training = patch.hide_training === true || patch.hide_training === 'true'
   // The Home page order: complete and cleaned, or null for the default order.

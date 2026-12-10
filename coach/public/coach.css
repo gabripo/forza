@@ -571,3 +571,37 @@ ul.tight {
   margin: 4px 0;
   padding-left: 18px;
 }
+
+/* Fine-tuning of the targets, inside the profile form: a box spanning the two columns. */
+fieldset.tune {
+  grid-column: 1 / -1;
+  border: 1px solid var(--line, #e7e5e4);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 700px) {
+  .grid3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* How the targets are worked out: a list of steps under the targets table. */
+details.how {
+  margin-top: 10px;
+}
+details.how summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+details.how ol {
+  margin: 8px 0 0;
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}

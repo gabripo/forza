@@ -309,16 +309,21 @@ export function FoodHome() {
           </button>
         </div>
         <div className="flex flex-col items-center gap-4 sm:flex-row">
-          <Ring value={sum.kcal} max={tg.kcal}>
-            <div>
-              <div className="text-2xl font-extrabold tabular">{num(sum.kcal)}</div>
-              <div className="text-xs text-ink-2">/ {num(tg.kcal)} kcal</div>
-            </div>
-          </Ring>
+          <div className="grid justify-items-center gap-1">
+            <Ring value={sum.kcal} max={tg.kcal}>
+              <div>
+                <div className="text-2xl font-extrabold tabular">{num(sum.kcal)}</div>
+                <div className="text-xs text-ink-2 tabular">
+                  / {num(tg.ranges.kcal[0])}–{num(tg.ranges.kcal[1])} kcal
+                </div>
+              </div>
+            </Ring>
+            <p className="text-sm text-ink-2">{t('target.aim', { n: num(tg.kcal), unit: 'kcal' })}</p>
+          </div>
           <div className="grid w-full flex-1 gap-2">
-            <MacroBar label={t('macro.protein')} value={sum.protein} target={tg.protein_g} color="var(--macro-protein)" />
-            <MacroBar label={t('macro.carbs')} value={sum.carbs} target={tg.carbs_g} color="var(--macro-carbs)" />
-            <MacroBar label={t('macro.fat')} value={sum.fat} target={tg.fat_g} color="var(--macro-fat)" />
+            <MacroBar label={t('macro.protein')} value={sum.protein} target={tg.protein_g} range={tg.ranges.protein_g} color="var(--macro-protein)" />
+            <MacroBar label={t('macro.carbs')} value={sum.carbs} target={tg.carbs_g} range={tg.ranges.carbs_g} color="var(--macro-carbs)" />
+            <MacroBar label={t('macro.fat')} value={sum.fat} target={tg.fat_g} range={tg.ranges.fat_g} color="var(--macro-fat)" />
             {/* Saturated fat is a limit, not a goal: the bar turns red past it. */}
             <MacroBar label={t('macro.satfat')} digits={1} value={sum.satfat} target={tg.satfat_g} color={sum.satfat > tg.satfat_g ? 'var(--danger)' : 'var(--ink-3)'} />
             <MacroBar label={t('macro.fiber')} value={sum.fiber} target={tg.fiber_g} color="var(--macro-fiber)" />
@@ -332,8 +337,13 @@ export function FoodHome() {
           </div>
         </div>
         <p className="mt-3 text-sm text-ink-2">
-          {sum.kcal < tg.kcal ? t('food.left', { kcal: num(tg.kcal - sum.kcal) }) : t('food.over', { kcal: num(sum.kcal - tg.kcal) })}
+          {sum.kcal < tg.ranges.kcal[0]
+            ? t('food.left', { kcal: num(tg.kcal - sum.kcal) })
+            : sum.kcal <= tg.ranges.kcal[1]
+              ? t('food.inRange', { mid: num(tg.kcal) })
+              : t('food.over', { kcal: num(sum.kcal - tg.ranges.kcal[1]) })}
         </p>
+        <p className="mt-1 text-xs text-ink-3">{t('target.rangesHow')}</p>
         {/* A past day can be marked as not all logged (left out of every average), or as all logged, at any time. */}
         {offset > 0 && entries.length
           ? (() => {

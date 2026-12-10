@@ -18,7 +18,7 @@ const targetsOf = (t) => ({ kcal: t.kcal, protein_g: t.protein_g, carbs_g: t.car
 /** What the energy estimate reads, for one person (as on their phone: 120 days of weight, 28 of food). */
 async function inputs(db, id) {
   const [weights, steps, sessions, food, notes] = await Promise.all([
-    db.from('body_weights').select('measured_at, weight_kg').eq('user_id', id).gte('measured_at', iso(120)).order('measured_at').limit(5000),
+    db.from('body_weights').select('measured_at, weight_kg, body_fat_pct').eq('user_id', id).gte('measured_at', iso(120)).order('measured_at').limit(5000),
     db.from('daily_steps').select('day, steps').eq('user_id', id).gte('day', iso(30).slice(0, 10)),
     db.from('workout_sessions').select('started_at, finished_at').eq('user_id', id).gte('started_at', iso(60)),
     db.from('food_logs').select('eaten_at, kcal').eq('user_id', id).gte('eaten_at', iso(29)).limit(5000),
