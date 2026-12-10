@@ -219,6 +219,26 @@ Forza!: **Settings → Connect Health & scale → Import a history file**.
 *Not imported:* height and age (Build With Science does not show them) and progress photos. The food
 diary arrives through Health Connect (step 4), or is read on their phone (below).
 
+**On an iPhone.** An iPhone lets no app read another app's screens, so workouts with their sets, the plan and
+Build With Science's targets cannot be brought over. What Build With Science+ shares with Apple Health does
+come in, through the **Forza Sync** shortcut, to compare with the rest of the family:
+
+1. Add the person as usual (section 3) and sign in their iPhone with the QR code.
+2. On their iPhone, in **BWS+**: **Profile Settings → Integrations → Share Nutrition to Apple Health** on.
+3. Set up the **Forza Sync** shortcut with the optional **meals** part
+   ([guide](apple-shortcut.md#build-the-shortcut)), and the daily automation. Run it once and check the
+   notification: *Forza! ✓ … 5 meals*.
+4. In Coach → the person → **Profile → Calorie target from → A number set by hand**: write the daily calories
+   and protein shown in BWS+, so the alerts compare against their real target. Change it when BWS+ changes it
+   at a check-in.
+
+Their weigh-ins and steps come from Apple Health anyway (BWS+ reads them from there too); walks and runs
+recorded on an Apple Watch come with the shortcut's optional workouts. Meals show as *BWS+ · 08:30* with
+their calories and macros, without the foods' names (Apple Health does not pass them on).
+
+For their past workouts with every set, Build With Science's support sends a full export on request (in-app
+chat), or Coach can read them from an Android phone signed in to the same BWS+ account (steps above).
+
 ## 6. Coaching
 
 Open Forza! Coach whenever you like:

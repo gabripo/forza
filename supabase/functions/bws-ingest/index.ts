@@ -32,10 +32,10 @@ async function stableId(text: string): Promise<string> {
 /** The phone's local day ("2026-10-29") of a moment, given its minutes ahead of UTC. */
 const localDay = (iso: string, offset: number) => new Date(new Date(iso).getTime() + offset * 60_000).toISOString().slice(0, 10)
 
-/** Days (in the phone's time) whose Build With Science meals arrived through Health Connect. */
+/** Days (in the phone's time) whose Build With Science meals arrived through Health Connect or Apple Health. */
 async function healthConnectDays(db: Db, userId: string, offset: number, days = 60): Promise<Set<string>> {
   const since = new Date(Date.now() - days * 86_400_000).toISOString()
-  const { data } = await db.from('food_logs').select('eaten_at').eq('user_id', userId).eq('source', 'health_connect').eq('origin', BWS).gte('eaten_at', since)
+  const { data } = await db.from('food_logs').select('eaten_at').eq('user_id', userId).in('source', ['health_connect', 'apple_health']).eq('origin', BWS).gte('eaten_at', since)
   return new Set((data ?? []).map((r) => localDay(r.eaten_at, offset)))
 }
 

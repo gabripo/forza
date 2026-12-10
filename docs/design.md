@@ -748,6 +748,18 @@ counts), and only to callers who joined; nobody can read anyone else's weight, m
   server replaces the whole window it receives: an entry edited or deleted in the food app is edited or
   deleted in Forza! too. Synced meals show their source and are changed only in the app that logged them.
 - **iPhone**: an Apple Shortcut reads Apple Health and posts the same data; it can run daily as an automation.
+  **Meals** come too when a food app writes them to Apple Health (Build With Science+: *Share Nutrition to
+  Apple Health*). Shortcuts reads samples one type at a time and without the food's name, so the Shortcut
+  sends one text per nutrient (`kcal_text`, `protein_text`, `carbs_text`, `fat_text`, lines of
+  `yyyy-MM-dd'T'HH:mmZ value`); `health-ingest/nutrition.ts` joins samples of the same minute into one food and
+  a day's foods into breakfast / lunch / snack / dinner by hour (before 11, 15, 18). A time without its zone
+  is read as Europe/Rome. Rows are `source = 'apple_health'`, with stable ids per day and meal, and are
+  synced like Health Connect's: meals in the last 6.5 days that no longer arrive were deleted in the food app
+  (nothing is deleted when no meal arrives, so a lost Health permission does not empty the week), Build With
+  Science copies read from the screens are dropped on those days, and they can't be changed in Forza! or by the
+  family coach (`family_change_meal`). There is no way to read Build With Science's workouts, plan or targets on
+  an iPhone: iOS lets no app read another app's screens or data. Those come from a support export, or from an
+  Android phone signed in to the same account.
 - **Diagnosing from afar**: the helper reports, per kind of data, whether it may read it, how many records
   it found and which apps wrote them (`sync_tokens.last_report`); Coach and the app show it with what to do.
   Health Connect apps cannot see why data is missing on their own: "not allowed" and "nothing written by any

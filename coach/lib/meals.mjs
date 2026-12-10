@@ -17,8 +17,8 @@ function check({ data, error }) {
 const bad = (message, status = 400) => Object.assign(new Error(message), { status })
 const round1 = (n) => Math.round(n * 10) / 10
 
-/** Meals logged by another app (through Health Connect, or Build With Science read on the phone) come back from there at the next sync. */
-export const isSynced = (row) => row.source === 'health_connect' || (row.source === 'import' && Boolean(row.origin))
+/** Meals logged by another app (through Health Connect or Apple Health, or Build With Science read on the phone) come back from there at the next sync. */
+export const isSynced = (row) => row.source === 'health_connect' || row.source === 'apple_health' || (row.source === 'import' && Boolean(row.origin))
 
 /** The foods of a meal, cleaned, with the meal's totals worked out from them. */
 export function mealItems(items) {
