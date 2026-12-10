@@ -134,18 +134,58 @@ export class Device {
     await sleep(wait)
   }
 
-  /** Visible texts with their position: [{ x, y, top, bottom, label, click }]. */
+  /**
+   * Visible texts with their position: [{ x, y, top, bottom, label, click }].
+   *
+   * uiautomator waits for the screen to be still before reading it. Some phones (or apps) never are: then it says
+   * "could not get idle state" or takes too long. After two such tries the phone's animations are turned off for
+   * the rest of the run (restoreAnimations puts them back). Some phones also refuse the shared storage, so the
+   * file is written in /data/local/tmp after a failure there. The last answer is in the error, to know why.
+   */
   async dump() {
+    let last = ''
     for (let i = 0; i < 6; i++) {
-      await this.shell('rm', '-f', '/sdcard/forza-ui.xml')
-      const r = await this.run(['shell', 'uiautomator', 'dump', '/sdcard/forza-ui.xml'], { timeout: 20000 })
-      if (r.includes('dumped')) {
-        const xml = await this.run(['exec-out', 'cat', '/sdcard/forza-ui.xml'])
-        return parseNodes(xml)
+      const file = i % 2 ? '/data/local/tmp/forza-ui.xml' : '/sdcard/forza-ui.xml'
+      await this.shell('rm', '-f', file).catch(() => '')
+      let r = ''
+      try {
+        r = await this.run(['shell', 'uiautomator', 'dump', file], { timeout: 20000 })
+      } catch (e) {
+        r = String(e.stderr || e.stdout || e.message || '')
       }
+      if (r.includes('dumped')) {
+        const xml = await this.run(['exec-out', 'cat', file])
+        if (xml.includes('<hierarchy')) return parseNodes(xml)
+        r = `empty file (${file})`
+      }
+      last = r.trim() || 'no answer within 20 seconds'
+      if (i === 1 && /idle|no answer/i.test(last)) await this.animationsOff()
       await sleep(1000)
     }
-    throw new Error('Cannot read the phone screen (is it locked?)')
+    const state = await this.readiness().catch(() => null)
+    const why = state?.locked ? 'the phone is locked: unlock it' : state && !state.awake ? 'the screen is off: open the phone and unlock it' : `the phone said: ${last.slice(0, 160)}`
+    throw new Error(`Cannot read the phone screen (${why})`)
+  }
+
+  /** Turns the phone's animations off (Developer options' three scales), remembering them. */
+  async animationsOff() {
+    if (this.savedAnimations) return
+    const keys = ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']
+    this.savedAnimations = {}
+    for (const k of keys) {
+      this.savedAnimations[k] = String((await this.shell('settings', 'get', 'global', k).catch(() => '')) ?? '').trim()
+      await this.shell('settings', 'put', 'global', k, '0').catch(() => '')
+    }
+  }
+
+  /** Puts back the animations turned off by animationsOff. */
+  async restoreAnimations() {
+    if (!this.savedAnimations) return
+    for (const [k, v] of Object.entries(this.savedAnimations)) {
+      if (!v || v === 'null') await this.shell('settings', 'delete', 'global', k).catch(() => '')
+      else await this.shell('settings', 'put', 'global', k, v).catch(() => '')
+    }
+    this.savedAnimations = null
   }
 
   /** Screenshot as { width, height, rgb(x, y) } with a 9×9 average around the point. */

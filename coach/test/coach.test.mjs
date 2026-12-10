@@ -513,3 +513,33 @@ test('targets: changing the goal moves the calories, the deficit follows the wei
   assert.equal(b.rest.lean, Math.round(370 + 21.6 * 80 * 0.85))
   assert.equal(b.rest.used, Math.round((b.rest.mifflin + b.rest.lean) / 2))
 })
+
+test('adb: a screen that never goes still turns animations off, and the error says what the phone answered', async () => {
+  const { Device } = await import('../lib/adb.mjs')
+  const calls = []
+  const settings = { window_animation_scale: '1.0', transition_animation_scale: '1.0', animator_duration_scale: 'null' }
+  const fake = (answers) => {
+    const d = new Device('adb', 'razr')
+    d.run = async (args) => {
+      calls.push(args.join(' '))
+      if (args.includes('uiautomator')) return answers.shift() ?? 'ERROR: could not get idle state.'
+      if (args[0] === 'exec-out') return '<hierarchy><node text="Workouts" bounds="[0,0][100,100]" /></hierarchy>'
+      if (args[1] === 'settings' && args[2] === 'get') return settings[args[4]]
+      if (args[1] === 'settings' && args[2] === 'put') settings[args[4]] = args[5]
+      if (args[1] === 'settings' && args[2] === 'delete') delete settings[args[4]]
+      if (args[1] === 'dumpsys') return 'mWakefulness=Awake isKeyguardShowing=false'
+      return ''
+    }
+    return d
+  }
+  // Two "idle" failures, then it reads: animations were turned off in between, and come back after.
+  const d = fake(['ERROR: could not get idle state.', 'ERROR: could not get idle state.', 'UI hierchary dumped to: /sdcard/forza-ui.xml'])
+  const nodes = await d.dump()
+  assert.ok(nodes.length >= 0)
+  assert.equal(settings.window_animation_scale, '0')
+  await d.restoreAnimations()
+  assert.equal(settings.window_animation_scale, '1.0')
+  assert.equal('animator_duration_scale' in settings, false)
+  // Never readable: the phone's own answer is in the message.
+  await assert.rejects(fake([]).dump(), /could not get idle state/)
+})

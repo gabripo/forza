@@ -28,76 +28,81 @@ export async function runBwsImport({ db, userId, since = 'new', serial = null, p
   if (!adb) throw new Error('adb is not installed: use "Download Android tools" first.')
   const device = await new Device(adb, serial).init()
   log(`Phone screen ${device.width}×${device.height}, ${device.density} dpi`)
-  const x = new BwsExtractor(device, { onLog: log, signal })
-
-  // What was read before stays on this computer, so a stopped run continues where it was.
-  let raw = { sessions: [] }
   try {
-    raw = JSON.parse(await readFile(rawFile(userId), 'utf8'))
-  } catch {
-    // first run for this person
-  }
-  const saveRaw = async () => {
-    await mkdir(configDir(), { recursive: true })
-    await writeFile(rawFile(userId), JSON.stringify(raw), { mode: 0o600 })
-  }
+    const x = new BwsExtractor(device, { onLog: log, signal })
 
-  await x.launch()
-  if (profile) raw.profile = await x.profile()
-  if (plan) {
-    const previous = raw.plan
-    raw.plan = await x.plan()
-    // A day already done this week shows no preview: keep the one read on an earlier run, if any.
-    for (const w of raw.plan.workouts) w.exercises ??= previous?.workouts?.find((p) => p.name === w.name)?.exercises ?? null
-  }
-  await saveRaw()
-
-  const known = new Set(raw.sessions.map((s) => `${s.name.trim()}|${s.date}`))
-  let from = null
-  if (since === 'new') {
-    // Workouts already in Forza! (imported earlier, maybe from another computer) are skipped too.
-    const { data: rows, error } = await db.from('workout_sessions').select('name, started_at').eq('user_id', userId).eq('source', 'import')
-    if (error) throw new Error(error.message)
-    for (const r of rows) {
-      const d = new Date(r.started_at)
-      known.add(`${r.name.trim()}|${MON[d.getMonth()]} ${d.getDate()}`)
-      if (!from || d > from) from = d
+    // What was read before stays on this computer, so a stopped run continues where it was.
+    let raw = { sessions: [] }
+    try {
+      raw = JSON.parse(await readFile(rawFile(userId), 'utf8'))
+    } catch {
+      // first run for this person
     }
-  }
-  const fresh = []
-  await x.history({
-    months: monthsSince(from),
-    until: from ? new Date(from.getFullYear(), from.getMonth(), from.getDate()) : null,
-    known,
-    onSession: async (s) => {
-      raw.sessions.push(s)
-      fresh.push(s)
-      await saveRaw()
-    },
-  })
+    const saveRaw = async () => {
+      await mkdir(configDir(), { recursive: true })
+      await writeFile(rawFile(userId), JSON.stringify(raw), { mode: 0o600 })
+    }
 
-  const catalogue = JSON.parse(await readFile(CATALOGUE, 'utf8'))
-  // The plan needs recent history (set counts, workouts done this week): use what Forza! already has,
-  // since this computer may not have read the older workouts itself.
-  const knownSessions = await recentSessions(db, userId)
-  const file = convert(raw, catalogue, { knownSessions })
-  await writeFile(historyFile(userId), JSON.stringify(file, null, 1), { mode: 0o600 })
-  log(`Read ${file.sessions.length} workouts and ${file.templates.length} plan workouts`)
-  if (saveOnly) return { file: historyFile(userId), sessions: file.sessions.length }
-  // "New only" sends just the workouts read now; the plan only when it was read now.
-  const freshIds = new Set(convert({ sessions: fresh }, catalogue).sessions.map((s) => s.id))
-  const upload = since === 'new' ? { ...file, sessions: file.sessions.filter((s) => freshIds.has(s.id)), templates: plan ? file.templates : [] } : file
-  if (!profile) delete upload.profile
-  // A workout rebuilt from history never replaces one already in the plan (it would lose supersets).
-  if (upload.templates.some((t) => t.fromHistory)) {
-    const { data: existing } = await db.from('workout_templates').select('name').eq('user_id', userId).eq('archived', false)
-    const names = new Set((existing ?? []).map((t) => t.name))
-    upload.templates = upload.templates.filter((t) => !t.fromHistory || !names.has(t.name))
+    await x.launch()
+    if (profile) raw.profile = await x.profile()
+    if (plan) {
+      const previous = raw.plan
+      raw.plan = await x.plan()
+      // A day already done this week shows no preview: keep the one read on an earlier run, if any.
+      for (const w of raw.plan.workouts) w.exercises ??= previous?.workouts?.find((p) => p.name === w.name)?.exercises ?? null
+    }
+    await saveRaw()
+
+    const known = new Set(raw.sessions.map((s) => `${s.name.trim()}|${s.date}`))
+    let from = null
+    if (since === 'new') {
+      // Workouts already in Forza! (imported earlier, maybe from another computer) are skipped too.
+      const { data: rows, error } = await db.from('workout_sessions').select('name, started_at').eq('user_id', userId).eq('source', 'import')
+      if (error) throw new Error(error.message)
+      for (const r of rows) {
+        const d = new Date(r.started_at)
+        known.add(`${r.name.trim()}|${MON[d.getMonth()]} ${d.getDate()}`)
+        if (!from || d > from) from = d
+      }
+    }
+    const fresh = []
+    await x.history({
+      months: monthsSince(from),
+      until: from ? new Date(from.getFullYear(), from.getMonth(), from.getDate()) : null,
+      known,
+      onSession: async (s) => {
+        raw.sessions.push(s)
+        fresh.push(s)
+        await saveRaw()
+      },
+    })
+
+    const catalogue = JSON.parse(await readFile(CATALOGUE, 'utf8'))
+    // The plan needs recent history (set counts, workouts done this week): use what Forza! already has,
+    // since this computer may not have read the older workouts itself.
+    const knownSessions = await recentSessions(db, userId)
+    const file = convert(raw, catalogue, { knownSessions })
+    await writeFile(historyFile(userId), JSON.stringify(file, null, 1), { mode: 0o600 })
+    log(`Read ${file.sessions.length} workouts and ${file.templates.length} plan workouts`)
+    if (saveOnly) return { file: historyFile(userId), sessions: file.sessions.length }
+    // "New only" sends just the workouts read now; the plan only when it was read now.
+    const freshIds = new Set(convert({ sessions: fresh }, catalogue).sessions.map((s) => s.id))
+    const upload = since === 'new' ? { ...file, sessions: file.sessions.filter((s) => freshIds.has(s.id)), templates: plan ? file.templates : [] } : file
+    if (!profile) delete upload.profile
+    // A workout rebuilt from history never replaces one already in the plan (it would lose supersets).
+    if (upload.templates.some((t) => t.fromHistory)) {
+      const { data: existing } = await db.from('workout_templates').select('name').eq('user_id', userId).eq('archived', false)
+      const names = new Set((existing ?? []).map((t) => t.name))
+      upload.templates = upload.templates.filter((t) => !t.fromHistory || !names.has(t.name))
+    }
+    log(`Importing into Forza! (${upload.sessions.length} workouts${upload.templates.length ? ', the plan' : ''})`)
+    const result = await importHistory(db, userId, upload, { byCoach: true, onProgress: log })
+    log(`Done: ${result.sessions} workouts, ${result.sets} sets, ${result.templates} plan workouts`)
+    return result
+  } finally {
+    // Animations turned off to read a screen that never stays still come back on.
+    await device.restoreAnimations()
   }
-  log(`Importing into Forza! (${upload.sessions.length} workouts${upload.templates.length ? ', the plan' : ''})`)
-  const result = await importHistory(db, userId, upload, { byCoach: true, onProgress: log })
-  log(`Done: ${result.sessions} workouts, ${result.sets} sets, ${result.templates} plan workouts`)
-  return result
 }
 
 /** The person's last 90 days of workouts in Forza!, in forza-history format. */
