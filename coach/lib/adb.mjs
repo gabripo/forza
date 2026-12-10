@@ -217,8 +217,10 @@ export class Device {
   async restoreAnimations() {
     if (!this.savedAnimations) return
     for (const [k, v] of Object.entries(this.savedAnimations)) {
-      if (!v || v === 'null') await this.shell('settings', 'delete', 'global', k).catch(() => '')
-      else await this.shell('settings', 'put', 'global', k, v).catch(() => '')
+      // Never set (a new phone) means Android's default, 1×. Deleting the setting is not enough: Android keeps
+      // the value it has (0) until the phone restarts.
+      const value = !v || v === 'null' || !Number.isFinite(Number(v)) ? '1' : v
+      await this.shell('settings', 'put', 'global', k, value).catch(() => '')
     }
     this.savedAnimations = null
   }
