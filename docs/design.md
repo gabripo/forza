@@ -499,6 +499,16 @@ the phone makes the days in its own time zone. `family_meal()`, `family_change_m
 do not change: logging for someone, changing their meals and pasting stay with the coach. Nothing writes, so no
 sync is touched.
 
+**Others' foods in the reader's language** (`lib/foodNames.ts`, `20261212000001_food_name_translations.sql`). What
+someone else logged (often English or German, from Build With Science, Health Connect or a barcode) is shown on the
+family page (day cards, the opened meal with its foods, pasting) and in the coach's alerts in the language of the
+app reading it. Each name is translated once: `food_name_translations(source, lang)` keeps it for the whole family
+(readable when signed in, written only by the Edge Function), so the next time it is a plain read. Missing names go
+to `food-estimate` mode `translate` (up to 60 a call, with the same AI keys as the food photo AI, not counted in the
+daily AI limit); names already in that language, brands and codes come back as they are. Until a translation is
+there, or when the AI is not set up, the name shows as logged. Only the shown text changes: the log keeps its name,
+and the opened meal has **Show the names as logged**. Your own foods are never translated.
+
 **The week in bars** (`lib/weekBars.ts`, `components/WeekBars.tsx`): one bar a day, Monday to Sunday, green on
 target, red over it (more than 5%, as everywhere), blue today, a grey stub for a day not logged; the target of each
 day as a dashed line; the count of days on target and over, and protein, carbs and fat on average (days logged,

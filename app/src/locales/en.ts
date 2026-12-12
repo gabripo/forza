@@ -802,6 +802,8 @@ export const en = {
     failed: 'The family could not be loaded. Try again in a moment.',
     modeDay: 'Day',
     modeWeek: 'Week',
+    namesOriginal: 'Show the names as logged',
+    namesTranslated: 'Show the names translated',
     everyoneSees: 'Everyone in the family sees everyone’s calories and meals here.',
   },
   camera: {

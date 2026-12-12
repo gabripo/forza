@@ -804,6 +804,8 @@ export const it: Dict = {
     failed: 'Non è stato possibile caricare la famiglia. Riprova tra poco.',
     modeDay: 'Giorno',
     modeWeek: 'Settimana',
+    namesOriginal: 'Mostra i nomi originali',
+    namesTranslated: 'Mostra i nomi tradotti',
     everyoneSees: 'Qui tutti in famiglia vedono le calorie e i pasti di tutti.',
   },
   camera: {

@@ -13,6 +13,9 @@
 // FOOD_AI_PROVIDER=openai + FOOD_AI_MODEL set-up.
 //
 // Forza! Coach can call it with the project's secret key to test the set-up: no person, no limit.
+//
+// Mode "translate": food names (as logged, often in English or German) in the reader's language. Each name is
+// translated once and kept in food_name_translations for everyone, so it does not count towards the daily limit.
 import { adminClient, corsHeaders, isServiceKey, json, userIdFromRequest } from '../_shared/util.ts'
 
 const GEMINI_MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.6-flash'
@@ -743,6 +746,51 @@ async function exerciseAdd(b: { id?: string }, admin: ReturnType<typeof adminCli
   }
 }
 
+// ---------------------------------------------------------------------------
+// Food names in the reader's language, translated once and kept for everyone.
+// ---------------------------------------------------------------------------
+
+const MAX_NAMES = 60
+
+function translatePrompt(language: string, names: string[]): string {
+  return `Translate these food and meal names, as logged in a food diary, into ${language}: the way a person would write them in ${language} in their own food diary.
+Keep brand names, product names, numbers and units as they are; translate the rest (e.g. "Chicken breast" → "Petto di pollo", "Haferflocken" → "Fiocchi d'avena" in Italian).
+If a name is already in ${language}, give it back unchanged. Do not add explanations.
+Answer with "names": exactly ${names.length} strings, in the same order.
+${JSON.stringify(names)}`
+}
+
+const translateSchema: Schema = { type: 'OBJECT', properties: { names: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['names'] }
+
+/** { translations: { [name]: translated } } for the names asked: from the table, the missing ones from the AI. */
+async function translateNames(b: { texts?: unknown; locale?: string }, admin: ReturnType<typeof adminClient>, steps: Step[]) {
+  const lang = b.locale === 'it' ? 'it' : 'en'
+  const names = [...new Set((Array.isArray(b.texts) ? b.texts : []).map((t) => (typeof t === 'string' ? t.trim().slice(0, 160) : '')).filter(Boolean))].slice(0, MAX_NAMES)
+  if (!names.length) return json({ translations: {} })
+  const out: Record<string, string> = {}
+  const { data: known } = await admin.from('food_name_translations').select('source, translated').eq('lang', lang).in('source', names)
+  for (const r of known ?? []) out[r.source] = r.translated
+  const missing = names.filter((n) => !(n in out))
+  if (missing.length) {
+    try {
+      const { answer } = await ask({ prompt: translatePrompt(lang === 'it' ? 'Italian' : 'English', missing), schema: translateSchema, image: '', mime: '' }, steps)
+      const got = (answer as { names?: unknown }).names
+      // Only an answer of the same length can be matched name by name.
+      if (Array.isArray(got) && got.length === missing.length) {
+        const rows = missing
+          .map((source, i) => ({ source, lang, translated: str(got[i], 200) }))
+          .filter((r) => r.translated)
+        if (rows.length) await admin.from('food_name_translations').upsert(rows, { onConflict: 'source,lang', ignoreDuplicates: true })
+        for (const r of rows) out[r.source] = r.translated
+      }
+    } catch (e) {
+      // The names stay as logged: the app shows them unchanged.
+      console.error('translate failed', (e as Error).message)
+    }
+  }
+  return json({ translations: out })
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
@@ -754,12 +802,14 @@ Deno.serve(async (req) => {
   const userId = coachTest ? null : await userIdFromRequest(req, admin)
   if (!coachTest && !userId) return json({ error: 'unauthorized' }, 401)
 
-  let body: { image?: string; audio?: string; mime?: string; note?: string; text?: string; locale?: string; goal?: string; meal?: string; mode?: string; only?: number; topic?: string; sources?: { id: string; title: string }[] } & MenuBody & RecipeBody & { query?: string; id?: string }
+  let body: { image?: string; audio?: string; mime?: string; note?: string; text?: string; locale?: string; goal?: string; meal?: string; mode?: string; only?: number; topic?: string; sources?: { id: string; title: string }[] } & MenuBody & RecipeBody & { query?: string; id?: string; texts?: unknown }
   try {
     body = await req.json()
   } catch {
     return json({ error: 'bad_request' }, 400)
   }
+  // Food names in the reader's language: kept once translated, so not counted towards the daily limit.
+  if (body.mode === 'translate') return translateNames(body, admin, steps)
   // The menu, the recipe ideas, the exercise search and adding an exercise: each counts as one use of the day.
   if (body.mode === 'menu' || body.mode === 'recipe' || body.mode === 'exercise' || body.mode === 'exercise_add') {
     if (userId) {
