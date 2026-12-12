@@ -151,17 +151,18 @@ function recalWhy(r) {
   const w = r.why
   const lines = []
   if (w.measured) {
-    const ch = w.measured.weightChangeKg
-    lines.push(`Food log: ${fmtNum(w.measured.avgKcal)} kcal a day on ${w.loggedFoodDays} complete days; weight ${ch > 0 ? '+' : ''}${fmtKg(ch)} kg in ${w.measured.spanDays} days → the body uses about <b>${fmtNum(w.adaptive ?? 0)}</b> kcal${w.adaptive == null ? ' (not plausible, left out)' : ''}.`)
+    const m = w.measured
+    const ch = m.weightChangeKg
+    lines.push(`Food log: ${fmtNum(m.avgKcal)} kcal a day on ${w.loggedFoodDays} complete days; weight ${ch > 0 ? '+' : ''}${fmtKg(ch)} kg in ${m.spanDays} days (line through ${m.weighIns ?? w.weighIns} weigh-ins) → the body uses about <b>${fmtNum(w.adaptive ?? m.value ?? 0)}</b>${m.sd != null ? ` ± ${fmtNum(m.sd)}` : ''} kcal${m.reliability ? `, reliability ${m.reliability}` : ''}${w.adaptive == null ? ' (not plausible, left out)' : ''}.`)
   } else {
-    lines.push(`Food log: not enough yet (${w.loggedFoodDays} complete days of the 14 needed, ${w.weighIns} weigh-ins of the 4 needed), so the formula only.`)
+    lines.push(`Food log: not enough yet (${w.loggedFoodDays} complete days of the 14 needed, ${w.weighIns} weigh-ins of the 4 needed, over at least 10 days), so the formula only.`)
   }
   lines.push(
     w.avgSteps != null
       ? `Formula: resting ${fmtNum(w.bmr)} × 1.2 + ${fmtNum(w.avgSteps)} steps a day (${fmtNum(w.stepsKcal)}) + ${fmtNum(w.workoutsPerWeek, 1)} workouts a week of ${w.avgWorkoutMinutes} min (${fmtNum(w.trainingKcal)}) = <b>${fmtNum(w.formula)}</b> kcal.`
       : `Formula: resting ${fmtNum(w.bmr)} × activity "${esc(w.activity ?? 'light')}" = <b>${fmtNum(w.formula)}</b> kcal (no steps synced).`,
   )
-  if (w.adaptiveWeight > 0) lines.push(`Used: <b>${fmtNum(w.tdee)}</b> kcal, the food log counting ${Math.round(w.adaptiveWeight * 100)}% (at most 80%, with 4 weeks of complete days and 8 weigh-ins).`)
+  if (w.adaptiveWeight > 0) lines.push(`Used: <b>${fmtNum(w.tdee)}</b> kcal, the food log counting ${Math.round(w.adaptiveWeight * 100)}%: the more reliable the measurement against the formula's ± 15%, the more it counts (at most 95%).`)
   if (w.leftOutDays) lines.push(`${w.leftOutDays} day${w.leftOutDays === 1 ? '' : 's'} of the last 4 weeks left out: under 70% of the target and not marked "all logged".`)
   const b = r.before
   const gone = []
@@ -302,6 +303,48 @@ function targetsView(d) {
 }
 
 /** How the targets are worked out, step by step, with this person's numbers and each formula. */
+const signedNum = (n) => `${n >= 0 ? '+' : '−'}${fmtNum(Math.abs(n), 1)}`
+
+/** How the logged weigh-ins become the weight of every step, and what one kilogram changes. */
+function weightBody(b, w) {
+  const wt = b.weight
+  if (!wt) return `The trend of the logged weigh-ins (${fmtNum(w, 1)} kg).`
+  if (wt.source === 'start') return `No weigh-in logged yet: the start weight in the profile. Every weigh-in from now on moves it.`
+  const day = (d) => new Date(`${d}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const rows = wt.recent.map((r) => `${day(r.day)}: ${fmtNum(r.kg, 1)} kg → trend ${fmtNum(r.trend, 2)}`).join('; ')
+  const per = [
+    `energy used ${signedNum(wt.perKg.tdee)} kcal`,
+    wt.perKg.kcal !== null ? `calorie target ${signedNum(wt.perKg.kcal)} kcal` : 'calorie target: set by hand, it does not follow the weight',
+    wt.perKg.protein ? `protein ${signedNum(wt.perKg.protein)} g` : 'protein unchanged (above a BMI of 27 it uses the weight at BMI 27)',
+  ]
+  return (
+    `The trend of the logged weigh-ins, not the last one alone: water and food move a single reading by 1–2 kg. ` +
+    `The first weigh-in of each day counts, and each one moves the trend ${Math.round(wt.alpha * 100)}% of the way towards it ` +
+    `(trend = previous trend + ${wt.alpha} × (weigh-in − previous trend), more for days skipped: about a 10-day average). ` +
+    `Last weigh-ins: ${rows}. ` +
+    `Each kilogram of trend more (less) changes, a day: ${per.join(', ')}; fat follows the calories and carbohydrates take the rest.`
+  )
+}
+
+/** The energy measured from the food log and the scale, step by step, and how reliable it is. */
+function measuredBody(b, kcal) {
+  const m = b.measured.detail
+  const need = b.measured.need
+  if (!m) return `The formula alone: the food log counts from ${need.days} complete days and ${need.weighIns} weigh-ins over at least ${need.spanDays} days, in the last 4 weeks (now ${b.measured.days} days and ${b.measured.weighIns} weigh-ins).`
+  const sign = (n, d = 2) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtNum(Math.abs(n), d)}`
+  const measured =
+    `<b>Measured</b> from the last 4 weeks: eaten ${kcal(m.avgKcal)} a day on average over ${m.days} complete days (± ${fmtNum(m.sdKcal)} from day to day); ` +
+    `the least-squares line through ${m.weighIns} weigh-ins over ${m.spanDays} days gives ${sign(m.kgPerWeek)} kg a week; ` +
+    `${kcal(m.avgKcal)} ${m.value >= m.avgKcal ? '+' : '−'} ${fmtNum(Math.abs(m.value - m.avgKcal) / 7700, 3)} kg a day ${m.value >= m.avgKcal ? 'taken from the body' : 'stored in the body'} × 7,700 = <b>${kcal(m.value)} ± ${fmtNum(m.sd)}</b>.`
+  const rel =
+    ` <b>Reliability: ${m.reliability}</b> (± ${fmtNum(m.sd)} kcal, one standard deviation): food varying ± ${fmtNum(m.parts.intake)} (${fmtNum(m.sdKcal)} ÷ √${m.days} days), ` +
+    `weigh-ins scattering ± ${fmtNum(m.scatterKg, 2)} kg around the line ± ${fmtNum(m.parts.weight)}, what a food log misses or miscounts (5%) ± ${fmtNum(m.parts.logging)}; combined as √(a² + b² + c²).`
+  const blend = b.measured.value
+    ? ` <b>Blend</b>: the formula's ${kcal(b.moving.formula)} is uncertain by ± ${fmtNum(m.formulaSd)} (15%), so the measurement counts ${fmtNum(m.formulaSd)}² ÷ (${fmtNum(m.formulaSd)}² + ${fmtNum(m.sd)}²) = <b>${Math.round(b.measured.share * 100)}%</b> (at most 95%): ${kcal(b.moving.formula)} × ${fmtNum(1 - b.measured.share, 2)} + ${kcal(b.measured.value)} × ${fmtNum(b.measured.share, 2)}.`
+    : ` Not plausible (below the energy at rest or far above it, probably days not all logged): the formula alone is used.`
+  return measured + rel + blend
+}
+
 function howView(d) {
   const b = d.breakdown
   if (!b) return ''
@@ -315,6 +358,11 @@ function howView(d) {
   const steps = [
     step(
       1,
+      `Weight used: ${fmtNum(b.weight?.kg ?? w, 1)} kg`,
+      weightBody(b, w),
+    ),
+    step(
+      2,
       `At rest: ${kcal(b.rest.used)}`,
       `Mifflin-St Jeor: 10 × ${fmtNum(w, 1)} kg (trend weight) + 6.25 × ${fmtNum(pr.height_cm ?? 170)} cm − 5 × ${age} years ${pr.sex === 'female' ? '− 161' : '+ 5'} = ${kcal(b.rest.mifflin)}.` +
         (b.rest.lean !== null
@@ -322,21 +370,19 @@ function howView(d) {
           : ' With body fat from a smart scale (last 90 days), the Katch-McArdle formula from lean mass would be averaged in.'),
     ),
     step(
-      2,
+      3,
       `Moving: ${kcal(b.moving.formula)}`,
       b.moving.factor !== null
         ? `No steps from the phone yet: at rest × ${b.moving.factor} for the activity level they chose.`
         : `At rest × 1.2 (daily basics) ${signed(b.moving.daily)}; walking ${fmtNum(b.moving.avgSteps)} steps a day × 0.04 kcal × weight ÷ 70 ${signed(b.moving.stepsKcal)}; training (workouts a week × minutes, about 4 kcal per kg an hour above rest) ${signed(b.moving.trainingKcal)}.`,
     ),
     step(
-      3,
+      4,
       `Energy used a day: ${kcal(b.tdee)}`,
-      b.measured.value
-        ? `Measured from ${b.measured.days} complete days of food and ${b.measured.weighIns} weigh-ins (average eaten − trend change × 7,700 kcal ÷ days) = ${kcal(b.measured.value)}, counting ${Math.round(b.measured.share * 100)}%: formula × (1 − share) + measured × share. The share grows with the days logged, at most 80%.`
-        : `The formula alone: the food log counts from 14 complete days and 4 weigh-ins in 4 weeks (now ${b.measured.days} and ${b.measured.weighIns}).`,
+      measuredBody(b, kcal),
     ),
     step(
-      4,
+      5,
       `Calorie target: ${kcal(b.kcal.middle)}`,
       b.source === 'manual'
         ? 'Set by hand (Profile → Calorie target from).'
@@ -357,9 +403,9 @@ function howView(d) {
               .join('; ') + `, rounded to 10. Range: ± ${fmtNum(b.kcal.band)} kcal.`,
     ),
     step(
-      5,
+      6,
       'Macros',
-      `Protein ${fmtNum(b.protein.perKg, 1)} g (± 0.2) per kg of ${fmtNum(b.protein.refKg, 1)} kg${b.protein.refKg < w - 0.5 ? ' (the weight at a BMI of 27: protein does not grow with fat)' : ''} = ${fmtNum(b.protein.range[0])}–${fmtNum(b.protein.range[1])} g. ` +
+      `Protein ${fmtNum(b.protein.perKg, 1)} g (± 0.2) per kg of ${fmtNum(b.protein.refKg, 1)} kg${b.protein.refKg < w - 0.05 ? ' (the weight at a BMI of 27: protein does not grow with fat)' : ''} = ${fmtNum(b.protein.range[0])}–${fmtNum(b.protein.range[1])} g. ` +
         `Fat ${fmtNum(b.fat.pct - 5)}–${fmtNum(b.fat.pct + 5)}% of the calories ÷ 9 = ${fmtNum(b.fat.range[0])}–${fmtNum(b.fat.range[1])} g. ` +
         `Carbohydrates: the calories left ÷ 4 = ${fmtNum(b.carbs.range[0])}–${fmtNum(b.carbs.range[1])} g. Fibre: 14 g per 1,000 kcal, at least 25 g. Saturated fat: under 10% of the calories ÷ 9.`,
     ),

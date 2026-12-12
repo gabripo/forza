@@ -207,18 +207,28 @@ The calorie target is built in five explainable steps, shown in the app with the
 2. **Moving**: with steps from the phone, `BMR × 1.2` (daily basics) + walking (0.04 kcal per step for
    70 kg, scaled by weight) + training (≈ 4 kcal per kg of body weight per hour above rest, averaged over the
    week); without steps, `BMR ×` the activity factor the person chose (1.2–1.9).
-3. **Reality check, more and more**: from the last 4 weeks (never today, never a day not all logged), the
-   measured need is `average intake − change of the weight trend × 7,700 kcal / days`. It counts from 14
-   complete days (two weekends) and 4 weigh-ins, with a share that grows as data adds up, up to 4 weeks:
-   `share = 0.8 × min(1, complete days / 28) × min(1, weigh-ins / 8)`, and
-   `TDEE = formula × (1 − share) + measured × share` (only when the measurement is plausible; never more than
-   80%, so one odd month does not move the target too far). The explainer shows the formulas and the share.
+3. **Measured from the food log and the scale, as much as it is reliable**: from the last 4 weeks (never
+   today, never a day not all logged), `measured = average intake − slope × 7,700 kcal`, where the slope (kg a
+   day) is the least-squares line through the day's first weigh-ins (not the first and last trend values:
+   one salty dinner moves an end point, hardly a line). Its uncertainty (one SD) is
+   `√((SD of daily intake ÷ √days)² + (slope SE × 7,700)² + (5% of intake)²)`: food varying from day to day,
+   weigh-ins scattering around the line (at least 0.3 kg, so a perfect line claims no false certainty) and what
+   a food log usually misses or miscounts. The formula is taken as uncertain by 15% (people of the same size
+   differ about that much), and the two are combined by inverse-variance weighting:
+   `share = formula SD² ÷ (formula SD² + measured SD²)` (at most 95%, rounded to whole percent),
+   `TDEE = formula × (1 − share) + measured × share`. It counts from 14 complete days (two weekends) and
+   4 weigh-ins spanning at least 10 days, and only when plausible (between the resting energy and 2.6 times
+   it). Reliability: high up to ±200 kcal, medium up to ±350, low beyond. A month of complete days with
+   weigh-ins every 1–3 days measures within about ±130–150 kcal, so it counts 85–90%; weekly weigh-ins give
+   about ±190 (≈ 78%). The explainer (app and Coach) shows every number: average eaten and its spread, the
+   line in kg a week, the measured value ± uncertainty with its three parts, the share and the blend.
    **Why 4 weeks**: water, salt and digestion move the scale by about 0.5 kg from day to day, and weight
    follows a weekly rhythm (up at the weekend, down in the week); with daily weigh-ins, more than 28 days are
    needed to measure the energy balance within about ±300 kcal a day (Hall & Chow, *Am J Clin Nutr* 2011), and
    about a month of food records to know someone's usual intake within 10% (Basiotis et al., *J Nutr* 1987).
    A 0.5 kg water swing on the last weigh-in moves a 1-week measurement by 550 kcal a day, a 4-week one by
-   138. Before 2 weeks the measurement is too noisy to help, so the formula stands alone. The
+   138; a line through all the weigh-ins is steadier still. Before 2 weeks the measurement is too noisy to
+   help, so the formula stands alone. The
    explainer links to the two lessons that tell this with examples (below).
 4. **Goal and pace**: a daily difference from TDEE, chosen as a pace (*Food → Adjust*, Settings, or
    the coach). Fat loss is a share of the body weight a week: 0.25 / **0.5** / 0.75% (slow / **normal** / fast),
@@ -232,8 +242,8 @@ The calorie target is built in five explainable steps, shown in the app with the
    rest, and no check-in nudges it. Someone who uses Build With Science can **follow its target** instead:
    the phone reads its daily calorie and macro ranges with the food log, and the app uses their middle
    (no check-in then: Build With Science adjusts its own target).
-5. **Split**: protein 1.8 / 1.6 / 1.4 g per kg (at least 1.4 after 60; above BMI 30 the weight at a BMI of
-   27 is used), fat 30% of calories, carbohydrates the rest, fibre 14 g per 1,000 kcal; saturated fat at most
+5. **Split**: protein 1.8 / 1.6 / 1.4 g per kg (at least 1.4 after 60; above BMI 27 the weight at a BMI of
+   27 is used, so protein never drops as the weight rises), fat 30% of calories, carbohydrates the rest, fibre 14 g per 1,000 kcal; saturated fat at most
    10% of the calories (WHO).
 
 **Fine-tuning by the coach.** Forza! Coach → Profile → *Fine-tune the targets* sets, per person,

@@ -107,9 +107,10 @@ export function estimateTdee(args: {
   }
   const adaptive = args.adaptive ?? null
   const plausible = adaptive !== null && adaptive > base && adaptive < base * 2.6
-  // The more food and weight logged, the more the measured value counts: a formula knows people in general,
-  // the scale knows this person. Never all of it: one odd month should not move the target too far.
-  const w = plausible ? Math.min(0.8, Math.max(0, args.adaptiveWeight ?? 0.5)) : 0
+  // The more reliable the measurement (energy.ts: inverse-variance weighting), the more it counts: a formula knows
+  // people in general, the food log and the scale know this person. Never all of it.
+  // Rounded to whole percent first, so the explanation's arithmetic (formula × (1 − share) + measured × share) adds up.
+  const w = plausible ? Math.round(Math.min(MAX_MEASURED_SHARE, Math.max(0, args.adaptiveWeight ?? 0.5)) * 100) / 100 : 0
   return {
     bmr: base,
     bmrMifflin: mifflin,
@@ -118,7 +119,7 @@ export function estimateTdee(args: {
     formula,
     adaptive: plausible ? Math.round(adaptive) : null,
     tdee: w > 0 ? Math.round(formula * (1 - w) + adaptive! * w) : formula,
-    adaptiveWeight: Math.round(w * 100) / 100,
+    adaptiveWeight: w,
     method: w > 0 ? 'blended' : method,
     stepsKcal,
     trainingKcal,
@@ -129,6 +130,35 @@ export function estimateTdee(args: {
  * Energy balance: what you ate minus what your weight says you stored.
  * 1 kg of body weight change is about 7700 kcal.
  */
+/** The most the measured energy ever counts against the formula. */
+export const MAX_MEASURED_SHARE = 0.95
+
+/**
+ * Least-squares line through daily weights: slope in kg a day, its standard error, and the scatter of the weigh-ins
+ * around the line (kg). null with fewer than 3 days.
+ */
+export function weightLine(points: { day: string; kg: number }[]): { slopePerDay: number; se: number; scatter: number; spanDays: number } | null {
+  if (points.length < 3) return null
+  const t0 = new Date(points[0].day).getTime()
+  const xs = points.map((p) => (new Date(p.day).getTime() - t0) / DAY)
+  const ys = points.map((p) => p.kg)
+  const n = xs.length
+  const mx = xs.reduce((a, b) => a + b, 0) / n
+  const my = ys.reduce((a, b) => a + b, 0) / n
+  let sxy = 0
+  let sxx = 0
+  for (let i = 0; i < n; i++) {
+    sxy += (xs[i] - mx) * (ys[i] - my)
+    sxx += (xs[i] - mx) ** 2
+  }
+  if (sxx === 0) return null
+  const slope = sxy / sxx
+  const rss = xs.reduce((a, x, i) => a + (ys[i] - (my + slope * (x - mx))) ** 2, 0)
+  // Weigh-ins scatter at least 0.3 kg (water, food): a perfectly straight line would claim a certainty it does not have.
+  const scatter = Math.max(0.3, Math.sqrt(rss / Math.max(1, n - 2)))
+  return { slopePerDay: slope, se: scatter / Math.sqrt(sxx), scatter, spanDays: xs.at(-1)! }
+}
+
 export function adaptiveTdee(avgIntakeKcal: number, trendChangeKg: number, days: number): number {
   return avgIntakeKcal - (trendChangeKg * 7700) / days
 }
@@ -204,7 +234,8 @@ export const sodiumMg = (saltG: number) => Math.round(saltG * 400)
 export function proteinWeight(p: Pick<Profile, 'height_cm'>, weightKg: number): number {
   const h = (p.height_cm ?? 170) / 100
   const bmi = weightKg / (h * h)
-  return bmi > 30 ? 27 * h * h : weightKg
+  // Above a BMI of 27 the weight at a BMI of 27: protein follows muscle, not fat, and never jumps with the weight.
+  return bmi > 27 ? 27 * h * h : weightKg
 }
 
 /**
