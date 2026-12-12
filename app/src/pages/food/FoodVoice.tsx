@@ -16,7 +16,7 @@ import { addFood, estimateText, tidyText, transcribeAudio } from '../../lib/data
 import { plainItem, rememberItems, useFoodDb, withUsual, type LoggedItem } from '../../lib/foodDb'
 import { useI18n } from '../../lib/i18n'
 import { useEnergy } from '../../lib/useEnergy'
-import { mergeSpeech, parseMeal } from '../../lib/voice'
+import { countedName, countOf, mergeSpeech, parseMeal } from '../../lib/voice'
 
 type Item = LoggedItem & { usual?: boolean }
 
@@ -199,7 +199,8 @@ export function FoodVoice() {
     rec.current?.stop()
     const parsed = parseMeal(text, locale)
     // The person's own products stand for the foods they name: their mozzarella, their yogurt.
-    const local = { ...parsed, items: parsed.items.map((it) => withUsual(it, it.said, it.amountSaid)) }
+    // Several of the same food read "4x Uova".
+    const local = { ...parsed, items: parsed.items.map((it) => withUsual({ ...it, name: countedName(it.name, it.count) }, it.said, it.amountSaid)) }
     setError(null)
     if (!wholeByAi && !local.unknown.length) {
       setItems(local.items)
@@ -233,7 +234,9 @@ export function FoodVoice() {
       (xs ?? []).map((x, j) => {
         if (j !== i || !grams || x.grams <= 0) return x
         const k = grams / x.grams
-        return { ...x, grams, kcal: Math.round(x.kcal * k), protein_g: round1(x.protein_g * k), carbs_g: round1(x.carbs_g * k), fat_g: round1(x.fat_g * k), fiber_g: round1(x.fiber_g * k), sugar_g: round1(x.sugar_g * k), ...(x.salt_g != null ? { salt_g: Math.round(x.salt_g * k * 100) / 100 } : {}), ...(x.satfat_g != null ? { satfat_g: round1(x.satfat_g * k) } : {}) }
+        // "4x Frittelle" changed to half the grams: "2x Frittelle".
+        const n = countOf(x.name)
+        return { ...x, name: n ? countedName(x.name, Math.max(1, Math.round(n * k))) : x.name, grams, kcal: Math.round(x.kcal * k), protein_g: round1(x.protein_g * k), carbs_g: round1(x.carbs_g * k), fat_g: round1(x.fat_g * k), fiber_g: round1(x.fiber_g * k), sugar_g: round1(x.sugar_g * k), ...(x.salt_g != null ? { salt_g: Math.round(x.salt_g * k * 100) / 100 } : {}), ...(x.satfat_g != null ? { satfat_g: round1(x.satfat_g * k) } : {}) }
       }),
     )
   }

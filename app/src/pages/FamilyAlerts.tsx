@@ -4,6 +4,8 @@ import { Loading, PageHeader } from '../components/ui'
 import { alertHistory, type AlertEpisode } from '../lib/alerts'
 import { getFamilyAlerts, ALERT_DAYS, useAsync } from '../lib/data'
 import { useIsFamilyCoach } from '../lib/family'
+import { useApp } from '../lib/auth'
+import { useFoodNames } from '../lib/foodNames'
 import { useI18n } from '../lib/i18n'
 import { dayDate } from '../lib/logDay'
 
@@ -21,6 +23,10 @@ export function FamilyAlerts() {
   const q = useAsync(() => (coach ? getFamilyAlerts(id) : Promise.resolve(null)), [id, coach])
   const alerts = useMemo(() => (q.data ? alertHistory(q.data, q.data.meals, q.data.notes, q.data.targets, ALERT_DAYS) : null), [q.data])
   const name = q.data?.name ?? ''
+  // The foods named in the alerts, in the language of this app.
+  const me = useApp().session?.user.id
+  const named = useMemo(() => (alerts ?? []).flatMap((a) => (a.detail.kind === 'repeat_meal' ? [a.detail.title] : a.detail.kind === 'processed' ? a.detail.names : [])), [alerts])
+  const food = useFoodNames(named, Boolean(id) && id !== me).name
   return (
     <div className="grid gap-4">
       <PageHeader title={name ? t('alerts.title', { name }) : t('alerts.open')} subtitle={t('alerts.subtitle')} back="/family" />
@@ -40,7 +46,7 @@ export function FamilyAlerts() {
           {alerts.length ? (
             <ul className="grid gap-3">
               {alerts.map((a) => (
-                <AlertItem key={`${a.key}|${a.from}`} a={a} />
+                <AlertItem key={`${a.key}|${a.from}`} a={a} food={food} />
               ))}
             </ul>
           ) : (
@@ -79,7 +85,7 @@ function Summary({ alerts }: { alerts: AlertEpisode[] }) {
   )
 }
 
-function AlertItem({ a }: { a: AlertEpisode }) {
+function AlertItem({ a, food }: { a: AlertEpisode; food: (name: string) => string }) {
   const { t, num, date } = useI18n()
   const short = (day: string) => date(dayDate(day), { day: 'numeric', month: 'short' })
   const range = a.from === a.to ? short(a.from) : `${short(a.from)} – ${short(a.to)}`
@@ -116,11 +122,11 @@ function AlertItem({ a }: { a: AlertEpisode }) {
     title = t('alerts.run', { n: x.best })
     body = t('alerts.runText')
   } else if (x.kind === 'repeat_meal') {
-    title = t('alerts.repeat', { title: x.title, meal: t(`meal.${x.meal}`).toLowerCase(), n: x.times })
+    title = t('alerts.repeat', { title: food(x.title), meal: t(`meal.${x.meal}`).toLowerCase(), n: x.times })
     body = x.processed && x.protein >= x.aim * 0.8 ? t('alerts.repeatProcessed') : t('alerts.repeatProtein', { g: num(x.protein), aim: num(x.aim) })
   } else if (x.kind === 'processed') {
     title = t('alerts.processed', { meals: x.meals, days: x.days })
-    body = t('alerts.processedText', { names: x.names.join(', ') })
+    body = t('alerts.processedText', { names: x.names.map(food).join(', ') })
   } else if (x.kind === 'experiment') {
     const done = x.done ?? 0
     tone = a.ongoing ? 'info' : done >= 5 ? 'good' : 'warn'

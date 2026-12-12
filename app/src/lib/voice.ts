@@ -235,6 +235,7 @@ const DESCRIPTIONS = new Set(
     'fritto fritta misto mista normale buono buona buonissimo sale pepe aceto balsamico limone spezie erbe aglio prezzemolo ' +
     'basilico origano rosmarino peperoncino basmati venere thai jasmine fatto fatta casa casalingo casalinga solito solita ' +
     'cooked raw boiled grilled roasted baked steamed fresh cold hot warm wholegrain wholemeal lean white red green black ' +
+    'grosso grossa grossi grosse piccoli piccole grandi medi medie ' +
     'small big large medium homemade plain salt pepper vinegar lemon herbs garlic usual').split(' ').map((w) => stem(w)),
 )
 /** Words that link foods: each one starts a new food. */
@@ -263,7 +264,7 @@ const SERVINGS = new Set([
   'cup', 'glass', 'glasses', 'pot', 'can', 'bottle', 'handful', 'pack', 'packs', 'packet', 'packets', 'serving', 'servings',
 ])
 /** Units that count pieces; slices among them. */
-const PIECES = new Set(['fetta', 'fette', 'pezzo', 'pezzi', 'quadretto', 'quadretti', 'slice', 'slices', 'piece', 'pieces', 'square', 'squares'])
+const PIECES = new Set(['fetta', 'fette', 'pezzo', 'pezzi', 'chicco', 'chicchi', 'spicchio', 'spicchi', 'quadretto', 'quadretti', 'slice', 'slices', 'piece', 'pieces', 'square', 'squares'])
 const SLICES = new Set(['fetta', 'fette', 'slice', 'slices'])
 
 
@@ -295,11 +296,27 @@ const INDEX: Alias[] = (() => {
 export const nameKey = (name: string) => words(name).join(' ')
 
 /** The words that name a food, singular and plural alike: no filler, amounts or descriptions such as "cooked". */
-export const nameStems = (name: string) => words(name).filter((w) => !FILLER.has(w) && !DESCRIPTIONS.has(stem(w)) && Number.isNaN(Number(w)) && !isUnit(w)).map(stem)
+export const nameStems = (name: string) => words(name).filter((w) => !FILLER.has(w) && !DESCRIPTIONS.has(stem(w)) && Number.isNaN(Number(w)) && !TIMES.test(w) && !isUnit(w)).map(stem)
+
+/** "4x" in front of a name: how many of the same food. */
+const TIMES = /^\d+x$/
+
+/** A name with how many of it were had: "4x Frittelle" (from 2 on). */
+export function countedName(name: string, count?: number | null): string {
+  const bare = name.replace(/^\s*\d+\s*[x×]\s+/i, '')
+  return count && count >= 2 && Number.isInteger(count) ? `${count}x ${bare}` : bare
+}
+
+/** How many a name says it is ("4x Frittelle" → 4), or null. */
+export function countOf(name: string): number | null {
+  const m = /^\s*(\d+)\s*[x×]\s+/i.exec(name)
+  return m ? Number(m[1]) : null
+}
 
 export interface VoiceResult {
-  /** `said`: the words that named the food; `amountSaid`: whether an amount was said (else a typical portion). */
-  items: (FoodItem & { foodId: string; said: string; amountSaid: boolean })[]
+  /** `said`: the words that named the food; `amountSaid`: whether an amount was said (else a typical portion);
+   * `count`: how many of it, when said in pieces or servings ("quattro uova", "2 fette di pane"). */
+  items: (FoodItem & { foodId: string; said: string; amountSaid: boolean; count: number | null })[]
   /** Parts of the sentence that did not match a known food. */
   unknown: string[]
 }
@@ -308,7 +325,8 @@ export function parseMeal(text: string, locale: Locale): VoiceResult {
   const items: VoiceResult['items'] = []
   const unknown: string[] = []
   // Numbers stuck to units ("80g") become two words; decimal commas stay inside the number.
-  let prepared = plain(text).replace(/(\d)([a-z])/g, '$1 $2').replace(/(\d),(\d)/g, '$1.$2')
+  // "4x frittelle" (as logged) is "4 frittelle".
+  let prepared = plain(text).replace(/\b(\d+)\s*[x×]\s/g, '$1 ').replace(/(\d)([a-z])/g, '$1 $2').replace(/(\d),(\d)/g, '$1.$2')
   // Dishes such as "pasta e fagioli" stay whole: their linking word does not split the sentence.
   for (const dish of JOINED) prepared = prepared.replace(dish, (m) => m.replace(LINKS, 'ee'))
   for (const part of prepared.split(SPLIT)) {
@@ -346,15 +364,32 @@ export function parseMeal(text: string, locale: Locale): VoiceResult {
       if (leftover.length) unknown.push(part.trim())
       continue
     }
-    if (leftover.length) unknown.push(leftover.join(' '))
+    // A word not known before a known food is what the food is in ("quattro frittelle di mele", "torta di mele"): the
+    // whole part goes to the AI, with its amount, instead of four apples and a "frittelle" of no amount.
+    const inside = (i: number) => hits.some((h) => i >= h.start && i < h.end)
+    const first = ws.findIndex((w, i) => !inside(i) && meaningful(w) && !DESCRIPTIONS.has(stem(w)))
+    if (first >= 0 && first < hits.at(-1)!.start) {
+      unknown.push(part.trim())
+      continue
+    }
+    // Unknown words after the foods keep the amount said with them ("pollo 3 frittelle" → "3 frittelle"), and that
+    // amount is not the last food's.
+    let cut = ws.length
+    if (leftover.length) {
+      let from = first
+      while (from > hits.at(-1)!.end && !meaningful(ws[from - 1]) && !inside(from - 1)) from--
+      cut = from
+      unknown.push(ws.slice(from).filter((_, j) => !inside(from + j)).join(' '))
+    }
     hits.forEach((h, k) => {
       // The amount is usually said before the food ("200 g di pollo"), sometimes after ("pollo, 200 grammi").
       const before = ws.slice(k ? hits[k - 1].end : 0, h.start)
-      const after = ws.slice(h.end, hits[k + 1]?.start ?? ws.length)
+      const after = ws.slice(h.end, hits[k + 1]?.start ?? cut)
       const portion = h.portion ?? h.food.portion
       const given = amount(before, h.food, portion) ?? amount(after, h.food, portion)
-      const grams = Math.round(given ?? portion)
-      items.push({ foodId: h.food.id, said: ws.slice(h.start, h.end).join(' '), amountSaid: given !== null, name: h.food.name[locale], grams, ...foodAt(h.food, grams) })
+      const grams = Math.round(given?.grams ?? portion)
+      const count = given?.count && given.count >= 2 && Number.isInteger(given.count) ? given.count : null
+      items.push({ foodId: h.food.id, said: ws.slice(h.start, h.end).join(' '), amountSaid: given !== null, count, name: h.food.name[locale], grams, ...foodAt(h.food, grams) })
     })
   }
   // "Albumi a frittata", "frittata con 2 uova": the eggs are counted already.
@@ -365,8 +400,9 @@ const meaningful = (w: string) => !FILLER.has(w) && !Object.hasOwn(NUMBERS, w) &
 
 const isUnit = (w: string) => GRAMS.has(w) || KILOS.has(w) || SPOONS.has(w) || TEASPOONS.has(w) || SERVINGS.has(w) || PIECES.has(w)
 
-/** Grams for the amount said in a few words, or null when they say no amount. */
-function amount(ws: string[], food: Food, portion = food.portion): number | null {
+/** Grams for the amount said in a few words, and how many pieces or servings that is; null when they say no amount. */
+function amount(ws: string[], food: Food, portion = food.portion): { grams: number; count: number | null } | null {
+  const g = (grams: number, count: number | null = null) => ({ grams, count })
   let n: number | null = null
   // Grams said for a plate of pasta are the dry pasta in it: "80 grammi di pasta al pomodoro" is a full plate.
   const asGrams = (g: number) => (DRY_REF[food.id] && g <= 150 ? (g * food.portion) / DRY_REF[food.id] : g)
@@ -375,18 +411,18 @@ function amount(ws: string[], food: Food, portion = food.portion): number | null
     if (!Number.isNaN(value) && value > 0) n = value
     // "un chilo e mezzo", "due e mezzo": a half adds to the number before it.
     else if (Object.hasOwn(NUMBERS, w)) n = n !== null && NUMBERS[w] === 0.5 ? n + 0.5 : NUMBERS[w]
-    else if (GRAMS.has(w)) return n === null ? portion : asGrams(n)
-    else if (KILOS.has(w)) return (n ?? 1) * 1000
-    else if (SPOONS.has(w)) return (n ?? 1) * (/tbsp|tablespoon/.test(food.unit?.en ?? '') ? food.portion : 15)
-    else if (TEASPOONS.has(w)) return (n ?? 1) * (/teaspoon/.test(food.unit?.en ?? '') ? food.portion : 5)
-    else if (SERVINGS.has(w)) return (n ?? 1) * portion
-    else if (PIECES.has(w)) return (n ?? 1) * pieceGrams(food, portion, SLICES.has(w))
+    else if (GRAMS.has(w)) return g(n === null ? portion : asGrams(n))
+    else if (KILOS.has(w)) return g((n ?? 1) * 1000)
+    else if (SPOONS.has(w)) return g((n ?? 1) * (/tbsp|tablespoon/.test(food.unit?.en ?? '') ? food.portion : 15))
+    else if (TEASPOONS.has(w)) return g((n ?? 1) * (/teaspoon/.test(food.unit?.en ?? '') ? food.portion : 5))
+    else if (SERVINGS.has(w)) return g((n ?? 1) * portion, n)
+    else if (PIECES.has(w)) return g((n ?? 1) * pieceGrams(food, portion, SLICES.has(w)), n)
   }
   if (n === null) return null
   // A bare number: grams when large ("200 pollo"), pieces or portions when small ("2 uova", "una pizza"). Small
   // pieces stay pieces while that is a believable amount ("30 pistacchi"; "100 mandorle" is grams).
   const pieces = n * pieceGrams(food, portion)
-  return n < 20 || (food.piece && portion === food.portion && pieces <= 3 * portion) ? pieces : asGrams(n)
+  return n < 20 || (food.piece && portion === food.portion && pieces <= 3 * portion) ? g(pieces, n) : g(asGrams(n))
 }
 
 /**

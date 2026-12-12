@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ACTIVITY_FACTOR, ageFrom } from '../lib/calc'
-import type { Energy } from '../lib/energy'
+import { CHECKIN_DAYS, type Energy } from '../lib/energy'
 import { useI18n } from '../lib/i18n'
 import { explainTargets } from '../lib/targetsExplain'
 import type { Profile } from '../lib/types'
@@ -46,7 +46,11 @@ function LessonLink({ to, emoji, label }: { to: string; emoji: string; label: st
  */
 export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: Profile }) {
   const { t, num, kg, date } = useI18n()
-  const { tdee, targets } = energy
+  // The steps work out today's numbers; the targets in use are the last weekly check-in's (said at the top).
+  const { tdee } = energy
+  const targets = energy.live ?? energy.targets
+  const inUse = energy.targets
+  const next = energy.basis ? new Date(new Date(energy.basis.at).getTime() + CHECKIN_DAYS * 86_400_000) : null
   const goal = profile.goal ?? 'maintain'
   const age = ageFrom(profile.birth_year)
   const height = profile.height_cm ?? 170
@@ -67,6 +71,24 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
   return (
     <div className="grid gap-5">
       <p>{t('food.explain.intro')}</p>
+      {energy.basis && next ? (
+        <p className="rounded-2xl bg-sky-soft p-3 text-sm">
+          {t('food.explain.inUse', {
+            date: date(energy.basis.at, { day: 'numeric', month: 'long' }),
+            kcal: num(inUse.kcal),
+            protein: num(inUse.protein_g),
+            carbs: num(inUse.carbs_g),
+            fat: num(inUse.fat_g),
+            tdee: num(energy.basis.tdee),
+            kg: kg(energy.basis.weightKg),
+          })}{' '}
+          {energy.checkinDue
+            ? t('food.explain.inUseDue', { live: num(targets.kcal) })
+            : targets.kcal !== inUse.kcal || targets.protein_g !== inUse.protein_g
+            ? t('food.explain.inUseNext', { live: num(targets.kcal), next: date(next, { weekday: 'long', day: 'numeric', month: 'long' }) })
+            : t('food.explain.inUseSame', { next: date(next, { weekday: 'long', day: 'numeric', month: 'long' }) })}
+        </p>
+      ) : null}
 
       <Step n={1} title={t('food.explain.s0')}>
         {x.weight.source === 'start' ? (

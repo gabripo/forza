@@ -249,6 +249,9 @@ Open Forza! Coach whenever you like:
   another day with the date, **Day before** and **Day after**, or go back with **Today**. Under it, **Meal by meal**:
   the same ring as on their phone (the whole ring is the day's target, each colour a meal, grey the rest) for
   calories, protein, carbs or fat, and a table with every meal's values and their share of the target.
+  The energy their body uses is worked out every day; the targets move once a week, at the **weekly check-in** on
+  their phone (Home and Food), and stay still until the next one. The targets card says which check-in they come
+  from and what today's numbers would give.
 - **Workout plan**: change exercises, sets, repetitions, rest, days of the week, supersets. Their phone gets
   the new plan the next time they open the app. Every save keeps the previous version (**Versions** → **Restore**).
   To give someone a workout that works for another person, pick the person next to the workout and click

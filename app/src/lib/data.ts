@@ -696,7 +696,7 @@ export interface AiPlate {
   tip: string
 }
 
-async function invokeFoodAi<T>(body: Record<string, unknown>): Promise<T> {
+export async function invokeFoodAi<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke('food-estimate', { body: { mime: 'image/jpeg', ...body } })
   if (error) {
     let code = 'ai_failed'

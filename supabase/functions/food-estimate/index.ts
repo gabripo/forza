@@ -13,6 +13,9 @@
 // FOOD_AI_PROVIDER=openai + FOOD_AI_MODEL set-up.
 //
 // Forza! Coach can call it with the project's secret key to test the set-up: no person, no limit.
+//
+// Mode "translate": food names (as logged, often in English or German) in the reader's language. Each name is
+// translated once and kept in food_name_translations for everyone, so it does not count towards the daily limit.
 import { adminClient, corsHeaders, isServiceKey, json, userIdFromRequest } from '../_shared/util.ts'
 
 const GEMINI_MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.6-flash'
@@ -76,6 +79,8 @@ const itemSchema: Schema = {
   type: 'OBJECT',
   properties: {
     name: { type: 'STRING' },
+    // How many of the same food (4 pancakes: one item, count 4); 1 when it is not counted in pieces.
+    count: { type: 'INTEGER' },
     grams: { type: 'NUMBER' },
     ...Object.fromEntries(NUTRIENTS.map((k) => [k, { type: 'NUMBER' }])),
     salt_g: { type: 'NUMBER' },
@@ -159,6 +164,8 @@ function platePrompt(language: string, goal: string, meal: string, note: string)
     `The meal is: ${meal}.`,
     note ? `The person adds this description (trust it over the photo when they conflict): "${note}".` : '',
     'List every visible food item with a realistic portion in grams and its nutrients for that portion.',
+    'Several pieces of the same food (4 pancakes, 2 eggs) are ONE item: its name without the number, "count" how many,',
+    'and grams and nutrients for all of them together. "count" is 1 for anything not counted in pieces.',
     'Include cooking oil, sauces and dressings you can reasonably infer. Use standard nutrition tables.',
     'salt_g is the salt in grams in that portion (sodium × 2.5), including the salt usually added when cooking it at home.',
     'satfat_g is the saturated fat in grams in that portion (part of fat_g).',
@@ -178,6 +185,9 @@ function textPrompt(language: string, goal: string, meal: string, text: string):
     `Their words: "${text}".`,
     'List every food they mention with its nutrients. Use the quantity they say (grams, pieces, spoons, plates);',
     'when they give none, use a typical Italian home portion. Use standard nutrition tables.',
+    'Numbers may be words in any language ("quattro" = 4, "zwei" = 2, "a couple" = 2).',
+    'Several of the same food ("quattro frittelle", "4 frittelle", "two eggs", "2 fette di pane") is ONE item: its name without the number,',
+    '"count" how many (4), and grams and nutrients for all of them together. "count" is 1 for anything not counted in pieces.',
     'salt_g is the salt in grams in that portion (sodium × 2.5), including the salt usually added when cooking it at home.',
     'satfat_g is the saturated fat in grams in that portion (part of fat_g).',
     'Mark ultra_processed true if most of the calories come from ultra-processed products.',
@@ -346,13 +356,20 @@ const num = (v: unknown, max: number) => {
 }
 const str = (v: unknown, max = 120) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
+/** "4x Frittelle" for 4 of the same food (from 2 on); a number the model left in the name is not doubled. */
+function counted(name: string, count: unknown): string {
+  const n = Math.round(Number(count))
+  const bare = name.replace(/^\s*\d+\s*[x×]?\s+/i, '')
+  return Number.isFinite(n) && n >= 2 && n <= 50 ? `${n}x ${bare}`.slice(0, 120) : name
+}
+
 function cleanPlate(a: Record<string, unknown>) {
   const items = Array.isArray(a.items) ? a.items : []
   return {
     is_food: a.is_food !== false && items.length > 0,
     title: str(a.title),
     items: items.slice(0, 20).map((i: Record<string, unknown>) => ({
-      name: str(i.name),
+      name: counted(str(i.name), i.count),
       grams: num(i.grams, 3000),
       ...Object.fromEntries(NUTRIENTS.map((k) => [k, num(i[k], k === 'kcal' ? 5000 : 500)])),
       salt_g: num(i.salt_g, 50),
@@ -743,6 +760,51 @@ async function exerciseAdd(b: { id?: string }, admin: ReturnType<typeof adminCli
   }
 }
 
+// ---------------------------------------------------------------------------
+// Food names in the reader's language, translated once and kept for everyone.
+// ---------------------------------------------------------------------------
+
+const MAX_NAMES = 60
+
+function translatePrompt(language: string, names: string[]): string {
+  return `Translate these food and meal names, as logged in a food diary, into ${language}: the way a person would write them in ${language} in their own food diary.
+Keep brand names, product names, numbers and units as they are; translate the rest (e.g. "Chicken breast" → "Petto di pollo", "Haferflocken" → "Fiocchi d'avena" in Italian).
+If a name is already in ${language}, give it back unchanged. Do not add explanations.
+Answer with "names": exactly ${names.length} strings, in the same order.
+${JSON.stringify(names)}`
+}
+
+const translateSchema: Schema = { type: 'OBJECT', properties: { names: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['names'] }
+
+/** { translations: { [name]: translated } } for the names asked: from the table, the missing ones from the AI. */
+async function translateNames(b: { texts?: unknown; locale?: string }, admin: ReturnType<typeof adminClient>, steps: Step[]) {
+  const lang = b.locale === 'it' ? 'it' : 'en'
+  const names = [...new Set((Array.isArray(b.texts) ? b.texts : []).map((t) => (typeof t === 'string' ? t.trim().slice(0, 160) : '')).filter(Boolean))].slice(0, MAX_NAMES)
+  if (!names.length) return json({ translations: {} })
+  const out: Record<string, string> = {}
+  const { data: known } = await admin.from('food_name_translations').select('source, translated').eq('lang', lang).in('source', names)
+  for (const r of known ?? []) out[r.source] = r.translated
+  const missing = names.filter((n) => !(n in out))
+  if (missing.length) {
+    try {
+      const { answer } = await ask({ prompt: translatePrompt(lang === 'it' ? 'Italian' : 'English', missing), schema: translateSchema, image: '', mime: '' }, steps)
+      const got = (answer as { names?: unknown }).names
+      // Only an answer of the same length can be matched name by name.
+      if (Array.isArray(got) && got.length === missing.length) {
+        const rows = missing
+          .map((source, i) => ({ source, lang, translated: str(got[i], 200) }))
+          .filter((r) => r.translated)
+        if (rows.length) await admin.from('food_name_translations').upsert(rows, { onConflict: 'source,lang', ignoreDuplicates: true })
+        for (const r of rows) out[r.source] = r.translated
+      }
+    } catch (e) {
+      // The names stay as logged: the app shows them unchanged.
+      console.error('translate failed', (e as Error).message)
+    }
+  }
+  return json({ translations: out })
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
@@ -754,12 +816,14 @@ Deno.serve(async (req) => {
   const userId = coachTest ? null : await userIdFromRequest(req, admin)
   if (!coachTest && !userId) return json({ error: 'unauthorized' }, 401)
 
-  let body: { image?: string; audio?: string; mime?: string; note?: string; text?: string; locale?: string; goal?: string; meal?: string; mode?: string; only?: number; topic?: string; sources?: { id: string; title: string }[] } & MenuBody & RecipeBody & { query?: string; id?: string }
+  let body: { image?: string; audio?: string; mime?: string; note?: string; text?: string; locale?: string; goal?: string; meal?: string; mode?: string; only?: number; topic?: string; sources?: { id: string; title: string }[] } & MenuBody & RecipeBody & { query?: string; id?: string; texts?: unknown }
   try {
     body = await req.json()
   } catch {
     return json({ error: 'bad_request' }, 400)
   }
+  // Food names in the reader's language: kept once translated, so not counted towards the daily limit.
+  if (body.mode === 'translate') return translateNames(body, admin, steps)
   // The menu, the recipe ideas, the exercise search and adding an exercise: each counts as one use of the day.
   if (body.mode === 'menu' || body.mode === 'recipe' || body.mode === 'exercise' || body.mode === 'exercise_add') {
     if (userId) {

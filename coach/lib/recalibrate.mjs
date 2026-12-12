@@ -11,7 +11,8 @@ const check = ({ data, error }) => {
 const iso = (days) => new Date(Date.now() - days * 86_400_000).toISOString()
 
 /** The profile as it will be: maintenance, worked out by Forza!, nothing added or set by hand. */
-export const MAINTENANCE = { goal: 'maintain', goal_pace: 'normal', kcal_source: 'forza', kcal_target: null, kcal_adjust: 0, kcal_manual: 0 }
+// target_basis: null: the targets start again from today's energy and weight (the phone keeps them for a week).
+export const MAINTENANCE = { goal: 'maintain', goal_pace: 'normal', kcal_source: 'forza', kcal_target: null, kcal_adjust: 0, kcal_manual: 0, target_basis: null }
 
 const targetsOf = (t) => ({ kcal: t.kcal, protein_g: t.protein_g, carbs_g: t.carbs_g, fat_g: t.fat_g })
 

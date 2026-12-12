@@ -1,4 +1,4 @@
-import { Bell, ChevronLeft, ChevronRight, ClipboardPaste, Copy, Pencil, Plus, Undo2, X } from 'lucide-react'
+import { Bell, ChevronLeft, ChevronRight, ClipboardPaste, Copy, Languages, Pencil, Plus, Undo2, X } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { KcalBar, ProteinRunBadge } from '../components/FamilyCard'
@@ -11,6 +11,7 @@ import { WEEKS_BACK } from '../components/WeekFood'
 import { weekView } from '../lib/weekBars'
 import { deleteFoods, getFamilyMeal, getFamilyOverview, getFamilyRecent, getFamilyWeek, pasteMeals, useAsync, type FamilyMember } from '../lib/data'
 import { eatenOf, proteinRuns, useIsFamilyCoach } from '../lib/family'
+import { useFoodNames } from '../lib/foodNames'
 import { useI18n } from '../lib/i18n'
 import { dayDate, LOG_DAYS_BACK, startMeal, type LogStart } from '../lib/logDay'
 import { isSynced } from '../lib/mealAnomaly'
@@ -215,7 +216,7 @@ export function Family() {
         {opened && openedPerson ? (
           <div className="grid gap-3">
             {/* Changing and copying are the family coach's: everyone else only looks. */}
-            <MealFoods logs={openedLogs} onChange={coach ? (id) => navigate(`/food/edit/${id}`, { state: { back: '/family' } }) : undefined} />
+            <MealFoods logs={openedLogs} translate={openedPerson.id !== me} onChange={coach ? (id) => navigate(`/food/edit/${id}`, { state: { back: '/family' } }) : undefined} />
             {coach && openedLogs.length ? (
               <Button variant="secondary" onClick={() => void copyOpened()} loading={copying}>
                 <Copy className="size-5" aria-hidden /> {t('mealPaste.copy')}
@@ -274,6 +275,8 @@ function PersonCard({
   const eaten = eatenOf(person.meals)
   const tg = person.target
   const meals = MEALS.map((m) => ({ meal: m, logs: person.meals.filter((x) => x.meal === m) })).filter((g) => g.logs.length)
+  // What others logged, in the language of this app.
+  const food = useFoodNames(person.meals.map((l) => l.title), !me)
   return (
     <Card
       title={
@@ -343,7 +346,7 @@ function PersonCard({
                       <span className="text-sm text-ink-2 tabular">{num(m.kcal)} kcal</span>
                     </span>
                     <MacroLine values={m} />
-                    <span className="block text-sm text-ink-2">{g.logs.map((l) => l.title).join(', ')}</span>
+                    <span className="block text-sm text-ink-2">{g.logs.map((l) => food.name(l.title)).join(', ')}</span>
                   </span>
                   <ChevronRight className="size-5 shrink-0 text-ink-3" aria-hidden />
                 </button>
@@ -378,14 +381,28 @@ function MacroLine({ values }: { values: { protein_g: number; carbs_g: number; f
  * One meal of someone, opened: each part logged (a plate, a recipe portion…) with its foods, calories and macros, and
  * the way to change its foods and amounts. Meals from another app are changed there.
  */
-function MealFoods({ logs, onChange }: { logs: FamilyMeal[]; onChange?: (id: string) => void }) {
+function MealFoods({ logs, translate, onChange }: { logs: FamilyMeal[]; translate: boolean; onChange?: (id: string) => void }) {
   const { t, num } = useI18n()
+  const [original, setOriginal] = useState(false)
+  const food = useFoodNames(
+    logs.flatMap((l) => [l.title, ...(l.items ?? []).map((it) => it.name)]),
+    translate && !original,
+  )
+  const offer = translate && (original || food.translated)
   return (
+    <div className="grid gap-2">
+    {/* Names translated into this app's language: the ones logged are one tap away. */}
+    {offer ? (
+      <button onClick={() => setOriginal(!original)} className="justify-self-start text-sm font-semibold text-brand-ink">
+        <Languages className="mr-1 inline size-4" aria-hidden />
+        {t(original ? 'family.namesTranslated' : 'family.namesOriginal')}
+      </button>
+    ) : null}
     <ul className="grid gap-3">
       {logs.map((log) => (
         <li key={log.id} className="rounded-2xl bg-card-2 p-3">
           <p className="flex items-baseline justify-between gap-2">
-            <b className="min-w-0">{log.title}</b>
+            <b className="min-w-0">{food.name(log.title)}</b>
             <span className="shrink-0 text-sm text-ink-2 tabular">{num(Number(log.kcal))} kcal</span>
           </p>
           <MacroLine values={log} />
@@ -394,7 +411,7 @@ function MealFoods({ logs, onChange }: { logs: FamilyMeal[]; onChange?: (id: str
               {log.items.map((it, i) => (
                 <li key={i} className="flex items-baseline justify-between gap-2">
                   <span className="min-w-0">
-                    {it.name}
+                    {food.name(it.name)}
                     {it.grams > 0 ? <span className="text-ink-3"> · {num(it.grams)} g</span> : null}
                   </span>
                   <span className="shrink-0 text-ink-2 tabular">{num(Number(it.kcal))} kcal</span>
@@ -412,6 +429,7 @@ function MealFoods({ logs, onChange }: { logs: FamilyMeal[]; onChange?: (id: str
         </li>
       ))}
     </ul>
+    </div>
   )
 }
 
@@ -428,6 +446,8 @@ function PasteMeal({ copied, to, day, onPaste }: { copied: CopiedMeal; to: Famil
   const logs = pastable(copied, to.id)
   // Parts synced from another app stay out of their own person's log: that app brings them back already.
   const left = copied.logs.length - logs.length
+  const myId = useApp().session?.user.id
+  const food = useFoodNames(logs.map((l) => l.title), copied.from !== myId)
   const already = to.meals.filter((m) => m.meal === meal)
   async function paste() {
     setBusy(true)
@@ -444,7 +464,7 @@ function PasteMeal({ copied, to, day, onPaste }: { copied: CopiedMeal; to: Famil
     <div className="grid gap-4">
       <div className="rounded-2xl bg-card-2 p-3">
         <p className="font-semibold">{t('family.mealOf', { meal: t(`meal.${copied.meal}`), name: copied.fromName })}</p>
-        <p className="text-sm text-ink-2">{logs.map((l) => l.title).join(', ')}</p>
+        <p className="text-sm text-ink-2">{logs.map((l) => food.name(l.title)).join(', ')}</p>
       </div>
       <div>
         <p className="mb-1 font-semibold">{t('when.meal')}</p>

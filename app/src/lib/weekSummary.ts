@@ -1,7 +1,7 @@
 // "What happened last week": once a week, for people who logged it well enough (at least 4 days with a weigh-in
 // and 4 complete days of food), the week told in a few lines: food against the targets, the weight trend against
 // the chosen pace, workouts and steps, and how the energy estimate and the target moved with it. The weekly
-// calorie check-in rides along, when one is due.
+// pace and the weight trend come from the calorie check-in's reading of the scale.
 import { calorieCheckin, dailyWeights, localDay, weekStart, weightTrend, type CalorieCheckin } from './calc'
 import type { SessionWithSets } from './data'
 import { computeEnergy, incompleteDays, type Energy } from './energy'

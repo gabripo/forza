@@ -51,6 +51,21 @@ const MEALS = [
   ['frittata di 3 uova', 'it', [['egg', 160, 170]]],
 ]
 
+// How many of the same food, and what goes to the food AI whole, with its amount: [what is said, locale, the count
+// of each food read on the phone (in order), the words the AI gets]. "Quattro frittelle di mele" is four fritters,
+// not four apples; the AI then answers one item "4x Frittelle di mele".
+const COUNTS = [
+  ['quattro frittelle', 'it', [], ['quattro frittelle']],
+  ['quattro frittelle di mele', 'it', [], ['quattro frittelle di mele']],
+  ['caffè e quattro frittelle', 'it', [null], ['quattro frittelle']],
+  ['pollo e 3 frittelle', 'it', [null], ['3 frittelle']],
+  ['4x frittelle', 'it', [], ['4 frittelle']],
+  ['due hamburger di tacchino', 'it', [2], []],
+  ['tre fette di pane e 4 biscotti', 'it', [3, 4], []],
+  ['200 g di pollo', 'it', [null], []],
+  ['two eggs', 'en', [2], []],
+]
+
 // Two people's four weeks of meals, for the grocery list: [name, kcal and protein a day, a day's meals by day number,
 // whether they eat meat and fish]. Foods are [id, grams] of the app's table.
 const PEOPLE = [
@@ -106,6 +121,12 @@ try {
     const right = items.length === want.length && want.every(([id, min, max]) => items.some((i) => i.foodId === id && i.grams >= min && i.grams <= max))
     if (!right) wrong.push(`"${said}": ${got}, expected ${want.map(([id, min, max]) => `${id} ${min}–${max} g`).join(', ')}`)
   }
+  for (const [said, locale, counts, unknown] of COUNTS) {
+    const r = parseMeal(said, locale)
+    const got = r.items.map((i) => i.count)
+    if (got.length !== counts.length || got.some((c, k) => c !== counts[k]) || r.unknown.join('|') !== unknown.join('|'))
+      wrong.push(`"${said}": counts ${JSON.stringify(got)}, to the AI ${JSON.stringify(r.unknown)}; expected ${JSON.stringify(counts)}, ${JSON.stringify(unknown)}`)
+  }
   // A portion that is a handful, a bunch or a pack is not one piece: such a food needs the weight of one.
   for (const f of FOODS) if (/handful|bunch|pack/.test(f.unit?.en ?? '') && !f.piece) wrong.push(`${f.id}: its portion is ${f.unit.en}, so it needs a piece weight (PIECE in foods.ts)`)
   // The grocery list: foods of the app's table, the targets met, fruit and vegetables every day, nothing processed.
@@ -137,7 +158,7 @@ try {
     console.error(`Amounts that come out wrong:\n- ${wrong.join('\n- ')}`)
     process.exit(1)
   }
-  console.log(`Amounts: ${CASES.length} phrases and ${MEALS.length} sentences read right; grocery lists for ${PEOPLE.length} people on target`)
+  console.log(`Amounts: ${CASES.length} phrases, ${MEALS.length} sentences and ${COUNTS.length} counts read right; grocery lists for ${PEOPLE.length} people on target`)
 } finally {
   await rm(dir, { recursive: true, force: true })
 }
