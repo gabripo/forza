@@ -18,6 +18,7 @@ import { plainItem, rememberItems, useFoodDb, withUsual, type LoggedItem } from 
 import { useI18n } from '../../lib/i18n'
 import { compressPhoto as compress, photoErrorKey } from '../../lib/image'
 import { useEnergy } from '../../lib/useEnergy'
+import { countedName, countOf } from '../../lib/voice'
 
 export function FoodSnap() {
   const { t, locale, num } = useI18n()
@@ -86,8 +87,11 @@ export function FoodSnap() {
       xs.map((x, j) => {
         if (j !== i || !grams || x.grams <= 0) return x
         const k = grams / x.grams
+        const n = countOf(x.name)
         return {
           ...x,
+          // "4x Frittelle" changed to half the grams: "2x Frittelle".
+          name: n ? countedName(x.name, Math.max(1, Math.round(n * k))) : x.name,
           grams,
           kcal: Math.round(x.kcal * k),
           protein_g: round1(x.protein_g * k),

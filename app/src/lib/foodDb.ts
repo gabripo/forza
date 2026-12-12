@@ -7,7 +7,7 @@ import { FOODS, type Food } from '../data/foods'
 import type { Product } from './products'
 import { supabase } from './supabase'
 import type { FoodItem, Locale } from './types'
-import { nameKey, nameStems, searchFoods } from './voice'
+import { countedName, countOf, nameKey, nameStems, searchFoods } from './voice'
 
 export interface DbFood {
   id: string
@@ -192,7 +192,9 @@ export function withUsual<T extends LoggedItem>(item: T, text: string, amountSai
   const u = usualFor(text, item)
   if (!u) return item
   const grams = amountSaid || !u.lastGrams ? item.grams || u.food.portion_g || 100 : u.lastGrams
-  return { ...item, ...dbFoodAt(u.food, grams), foodId: undefined, dbId: u.food.id, barcode: u.food.barcode ?? undefined, brand: u.food.brand, origin: u.food.source, usual: true }
+  const own = dbFoodAt(u.food, grams)
+  // "4x" stays in front of their product's name: four of it.
+  return { ...item, ...own, name: countedName(own.name, countOf(item.name)), foodId: undefined, dbId: u.food.id, barcode: u.food.barcode ?? undefined, brand: u.food.brand, origin: u.food.source, usual: true }
 }
 
 /**
@@ -308,8 +310,11 @@ export function rememberItems(items: LoggedItem[], fallback: DbFood['source'], f
       const values = per100(it)
       if (!values || !it.name.trim()) return null
       const brand = it.brand ?? null
-      const name = brand ? it.name.replace(` (${brand})`, '') : it.name
-      return { name, name_key: nameKey(name), brand, barcode: it.barcode, ...values, portion_g: Math.round(it.grams), source: it.origin ?? fallback, grams: it.grams }
+      // "4x Frittelle" is kept as the food "Frittelle", one of them as its portion.
+      const n = countOf(it.name) ?? 1
+      const bare = countedName(it.name, null)
+      const name = brand ? bare.replace(` (${brand})`, '') : bare
+      return { name, name_key: nameKey(name), brand, barcode: it.barcode, ...values, portion_g: Math.round(it.grams / n), source: it.origin ?? fallback, grams: it.grams }
     })
     .filter(Boolean)
   if (!entries.length) return

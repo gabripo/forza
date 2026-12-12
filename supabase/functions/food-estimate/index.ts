@@ -79,6 +79,8 @@ const itemSchema: Schema = {
   type: 'OBJECT',
   properties: {
     name: { type: 'STRING' },
+    // How many of the same food (4 pancakes: one item, count 4); 1 when it is not counted in pieces.
+    count: { type: 'INTEGER' },
     grams: { type: 'NUMBER' },
     ...Object.fromEntries(NUTRIENTS.map((k) => [k, { type: 'NUMBER' }])),
     salt_g: { type: 'NUMBER' },
@@ -162,6 +164,8 @@ function platePrompt(language: string, goal: string, meal: string, note: string)
     `The meal is: ${meal}.`,
     note ? `The person adds this description (trust it over the photo when they conflict): "${note}".` : '',
     'List every visible food item with a realistic portion in grams and its nutrients for that portion.',
+    'Several pieces of the same food (4 pancakes, 2 eggs) are ONE item: its name without the number, "count" how many,',
+    'and grams and nutrients for all of them together. "count" is 1 for anything not counted in pieces.',
     'Include cooking oil, sauces and dressings you can reasonably infer. Use standard nutrition tables.',
     'salt_g is the salt in grams in that portion (sodium × 2.5), including the salt usually added when cooking it at home.',
     'satfat_g is the saturated fat in grams in that portion (part of fat_g).',
@@ -181,6 +185,9 @@ function textPrompt(language: string, goal: string, meal: string, text: string):
     `Their words: "${text}".`,
     'List every food they mention with its nutrients. Use the quantity they say (grams, pieces, spoons, plates);',
     'when they give none, use a typical Italian home portion. Use standard nutrition tables.',
+    'Numbers may be words in any language ("quattro" = 4, "zwei" = 2, "a couple" = 2).',
+    'Several of the same food ("quattro frittelle", "4 frittelle", "two eggs", "2 fette di pane") is ONE item: its name without the number,',
+    '"count" how many (4), and grams and nutrients for all of them together. "count" is 1 for anything not counted in pieces.',
     'salt_g is the salt in grams in that portion (sodium × 2.5), including the salt usually added when cooking it at home.',
     'satfat_g is the saturated fat in grams in that portion (part of fat_g).',
     'Mark ultra_processed true if most of the calories come from ultra-processed products.',
@@ -349,13 +356,20 @@ const num = (v: unknown, max: number) => {
 }
 const str = (v: unknown, max = 120) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
+/** "4x Frittelle" for 4 of the same food (from 2 on); a number the model left in the name is not doubled. */
+function counted(name: string, count: unknown): string {
+  const n = Math.round(Number(count))
+  const bare = name.replace(/^\s*\d+\s*[x×]?\s+/i, '')
+  return Number.isFinite(n) && n >= 2 && n <= 50 ? `${n}x ${bare}`.slice(0, 120) : name
+}
+
 function cleanPlate(a: Record<string, unknown>) {
   const items = Array.isArray(a.items) ? a.items : []
   return {
     is_food: a.is_food !== false && items.length > 0,
     title: str(a.title),
     items: items.slice(0, 20).map((i: Record<string, unknown>) => ({
-      name: str(i.name),
+      name: counted(str(i.name), i.count),
       grams: num(i.grams, 3000),
       ...Object.fromEntries(NUTRIENTS.map((k) => [k, num(i[k], k === 'kcal' ? 5000 : 500)])),
       salt_g: num(i.salt_g, 50),
