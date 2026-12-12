@@ -46,6 +46,17 @@ export function foodTargets(nodes) {
 }
 const FULL_DAY = { SUN: 'Sunday', MON: 'Monday', TUE: 'Tuesday', WED: 'Wednesday', THU: 'Thursday', FRI: 'Friday', SAT: 'Saturday' }
 
+// Bottom tabs and the names Build With Science has given them (the October 2026 update speaks of a "Workouts" tab).
+const TABS = {
+  Progress: ['Progress', 'Stats', 'Insights'],
+  Workout: ['Workout', 'Workouts', 'Training', 'Train'],
+  Nutrition: ['Nutrition', 'Food', 'Meals'],
+}
+/** A tab's name from its label: "Progress, tab, 4 of 5" → "Progress" (icon glyphs dropped). */
+export const tabName = (label) => cleanName(label).split(',')[0].trim()
+/** Labels in the tab bar: the bottom of the screen, short words (cards' titles are in capitals). */
+const tabBar = (nodes, d) => nodes.filter((n) => n.y > d.bottom(2000) && /^[A-Z][a-z]/.test(tabName(n.label)) && tabName(n.label).length <= 20)
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 export const cleanName = (name) => name.replace(ICONS, '').replace(/, ,/g, ',').replace(/^[\s,]+|[\s,]+$/g, '')
 
@@ -102,13 +113,42 @@ export class BwsExtractor {
     await this.guard()
   }
 
+  /**
+   * The bottom tab with this name (or one of the names newer versions give it), null if not on screen.
+   * Its label can be the bare name or "Progress, tab, 4 of 5"; the button can be the label itself or the
+   * unlabelled box around it (a tap on the label reaches it either way).
+   */
+  findTab(nodes, name) {
+    const bar = tabBar(nodes, this.d)
+    for (const alias of TABS[name] ?? [name]) {
+      const hits = bar.filter((n) => tabName(n.label) === alias)
+      const hit = hits.find((n) => n.click) ?? hits[0]
+      if (hit) return hit
+    }
+    return null
+  }
+
   async tab(name) {
+    let bar = []
     for (let i = 0; i < 4; i++) {
-      const tabNode = (await this.nodes()).find((n) => n.label === name && n.click && n.y > this.d.bottom(2150))
-      if (tabNode) return this.tapNode(tabNode, 2500)
+      const nodes = await this.nodes()
+      const tabNode = this.findTab(nodes, name)
+      if (tabNode) return this.d.tap(tabNode.x, tabNode.y, 2500)
+      bar = tabBar(nodes, this.d)
       await this.d.back()
     }
-    throw new Stop(`Cannot find the "${name}" tab. Is Build With Science open on its main screen?`)
+    const seen = [...new Set(bar.map((n) => tabName(n.label)).filter(Boolean))]
+    throw new Stop(
+      `Cannot find the "${name}" tab. Is Build With Science open on its main screen?` +
+        (seen.length ? ` At the bottom of the screen: ${seen.map((s) => `"${s}"`).join(', ')}.` : ' Nothing readable at the bottom of the screen.'),
+    )
+  }
+
+  /** What can be tapped on screen, for an error message: when Build With Science changes, it says what is there now. */
+  async onScreen() {
+    const labels = (await this.nodes().catch(() => [])).filter((n) => n.click).map((n) => cleanName(n.label).slice(0, 40)).filter(Boolean)
+    const list = [...new Set(labels)].slice(0, 15)
+    return list.length ? ` On screen: ${list.map((s) => `"${s}"`).join(', ')}.` : ''
   }
 
   /** Scrolls down until a node with this label shows up (null if it never does). */
@@ -123,7 +163,7 @@ export class BwsExtractor {
 
   async scrollTo(label, tries = 6) {
     const n = await this.seek(label, tries)
-    if (!n) throw new Stop(`Cannot find "${label}" in Build With Science.`)
+    if (!n) throw new Stop(`Cannot find "${label}" in Build With Science.${await this.onScreen()}`)
     return n
   }
 
@@ -298,10 +338,10 @@ export class BwsExtractor {
       }
       link = await this.seek('See Full Workout Analysis', 5)
     }
-    if (!link) throw new Stop('Cannot find "See Full Workout Analysis" in Build With Science.')
+    if (!link) throw new Stop(`Cannot find "See Full Workout Analysis" in Build With Science.${await this.onScreen()}`)
     await this.tapNode(link, 3000)
     const all = this.find(await this.nodes(), 'See all')
-    if (!all) throw new Stop('Cannot find "See all" under Recent Workouts.')
+    if (!all) throw new Stop(`Cannot find "See all" under Recent Workouts.${await this.onScreen()}`)
     await this.tapNode(all, 3000)
   }
 
