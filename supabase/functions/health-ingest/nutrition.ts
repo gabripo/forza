@@ -55,6 +55,17 @@ function zoneOffset(zone: string, utcMs: number): number {
   return Math.round((Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute')) - utcMs) / 60_000)
 }
 
+/** A wall-clock time in a time zone ("2026-12-12", "07:30" in Rome) as the moment it is (06:30 UTC). */
+export function zonedTime(date: string, time: string, zone = DEFAULT_ZONE): Date {
+  const [y, mo, d] = date.split('-').map(Number)
+  const [h, mi] = time.split(':').map(Number)
+  const wall = Date.UTC(y, mo - 1, d, h, mi)
+  // Twice: the offset at the guess can differ from the one at the answer on the night the clocks change.
+  let at = wall - zoneOffset(zone, wall) * 60_000
+  at = wall - zoneOffset(zone, at) * 60_000
+  return new Date(at)
+}
+
 function offsetMinutes(zone: string): number {
   if (zone === 'Z') return 0
   const m = /([+-])(\d{2}):?(\d{2})/.exec(zone)!

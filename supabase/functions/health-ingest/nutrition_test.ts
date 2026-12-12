@@ -1,4 +1,4 @@
-import { appleMeals, localDayOf, mealOfHour, readable } from './nutrition.ts'
+import { appleMeals, localDayOf, mealOfHour, readable, zonedTime } from './nutrition.ts'
 
 function eq(a: unknown, b: unknown) {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`)
@@ -39,4 +39,11 @@ Deno.test('hours and unreadable lines', () => {
   eq(readable('09/12/2026 300'), false)
   eq(readable('2026-12-09T08:30+0100 300'), true)
   eq(appleMeals({ kcal: 'nonsense' }, 'BWS+'), [])
+})
+
+Deno.test('a time without its zone is Italian time, summer and winter', () => {
+  eq(zonedTime('2026-12-12', '07:30').toISOString(), '2026-12-12T06:30:00.000Z')
+  eq(zonedTime('2026-07-12', '07:30').toISOString(), '2026-07-12T05:30:00.000Z')
+  eq(zonedTime('2026-12-12', '23:30').toISOString(), '2026-12-12T22:30:00.000Z')
+  eq(localDayOf(zonedTime('2026-12-12', '23:30').toISOString()), '2026-12-12')
 })

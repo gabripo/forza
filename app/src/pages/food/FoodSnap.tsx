@@ -12,13 +12,12 @@ import { MealCheckWarning, SaveMealButton } from '../../components/SaveMeal'
 import { useMealCheck } from '../../lib/mealCheck'
 import { Button, Card, Field, Input, Loading, NumberInput, PageHeader } from '../../components/ui'
 import { useApp } from '../../lib/auth'
-import { round1, scorePlate, sumItems } from '../../lib/calc'
+import { scorePlate, sumItems } from '../../lib/calc'
 import { addFood, estimatePlate, uploadFoodPhoto, type AiPlate } from '../../lib/data'
-import { plainItem, rememberItems, useFoodDb, withUsual, type LoggedItem } from '../../lib/foodDb'
+import { plainItem, rememberItems, useFoodDb, withGrams, withUsual, type LoggedItem } from '../../lib/foodDb'
 import { useI18n } from '../../lib/i18n'
 import { compressPhoto as compress, photoErrorKey } from '../../lib/image'
 import { useEnergy } from '../../lib/useEnergy'
-import { countedName, countOf } from '../../lib/voice'
 
 export function FoodSnap() {
   const { t, locale, num } = useI18n()
@@ -37,7 +36,7 @@ export function FoodSnap() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<AiPlate | null>(null)
-  const [items, setItems] = useState<(LoggedItem & { usual?: boolean })[]>([])
+  const [items, setItems] = useState<(LoggedItem & { usual?: boolean; base?: LoggedItem })[]>([])
   useFoodDb()
   const [title, setTitle] = useState('')
   const [saving, setSaving] = useState(false)
@@ -81,28 +80,9 @@ export function FoodSnap() {
     }
   }
 
-  /** Changing grams scales that item's nutrients proportionally. */
+  /** Changing grams scales that item's nutrients proportionally, from the amount first shown. */
   function setGrams(i: number, grams: number | null) {
-    setItems((xs) =>
-      xs.map((x, j) => {
-        if (j !== i || !grams || x.grams <= 0) return x
-        const k = grams / x.grams
-        const n = countOf(x.name)
-        return {
-          ...x,
-          // "4x Frittelle" changed to half the grams: "2x Frittelle".
-          name: n ? countedName(x.name, Math.max(1, Math.round(n * k))) : x.name,
-          grams,
-          kcal: Math.round(x.kcal * k),
-          protein_g: round1(x.protein_g * k),
-          carbs_g: round1(x.carbs_g * k),
-          fat_g: round1(x.fat_g * k),
-          fiber_g: round1(x.fiber_g * k),
-          sugar_g: round1(x.sugar_g * k),
-          ...(x.salt_g != null ? { salt_g: Math.round(x.salt_g * k * 100) / 100 } : {}), ...(x.satfat_g != null ? { satfat_g: round1(x.satfat_g * k) } : {}),
-        }
-      }),
-    )
+    setItems((xs) => xs.map((x, j) => (j === i ? withGrams(x, grams) : x)))
   }
 
   async function save() {

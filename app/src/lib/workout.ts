@@ -256,7 +256,9 @@ export function pendingCount(): number {
 /** Queues a finished workout and tries to upload it. Returns true if it reached the server. */
 export async function submitWorkout(p: Payload): Promise<boolean> {
   writeOutbox([...readOutbox().filter((x) => x.p_session.id !== p.p_session.id), p])
-  const left = await flushOutbox()
+  let left = await flushOutbox()
+  // An upload already under way when this workout was queued did not have it: once more, now that it is there.
+  if (readOutbox().some((x) => x.p_session.id === p.p_session.id) && !left.some((x) => x.p_session.id === p.p_session.id)) left = await flushOutbox()
   return !left.some((x) => x.p_session.id === p.p_session.id)
 }
 
@@ -265,11 +267,15 @@ let flushing: Promise<Payload[]> | null = null
 export function flushOutbox(): Promise<Payload[]> {
   if (flushing) return flushing
   flushing = (async () => {
-    const remaining: Payload[] = []
-    for (const p of readOutbox()) {
+    const sent = new Set<Payload>()
+    const outbox = readOutbox()
+    for (const p of outbox) {
       const { error } = await supabase.rpc('save_workout', p as unknown as Record<string, unknown>)
-      if (error) remaining.push(p)
+      if (!error) sent.add(p)
     }
+    // Only what was sent goes: a workout queued meanwhile (or queued again with changes) stays for the next upload.
+    const gone = new Set(outbox.filter((p) => sent.has(p)).map((p) => JSON.stringify(p)))
+    const remaining = readOutbox().filter((p) => !gone.has(JSON.stringify(p)))
     writeOutbox(remaining)
     return remaining
   })().finally(() => {

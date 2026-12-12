@@ -6,6 +6,7 @@ import { useEffect, useReducer } from 'react'
 import { FOODS, type Food } from '../data/foods'
 import type { Product } from './products'
 import { supabase } from './supabase'
+import { scaleItem } from './calc'
 import type { FoodItem, Locale } from './types'
 import { countedName, countOf, nameKey, nameStems, searchFoods } from './voice'
 
@@ -44,6 +45,19 @@ export interface ItemOrigin {
 }
 
 export type LoggedItem = FoodItem & ItemOrigin
+
+/**
+ * A new amount for a food being logged: scaled from the amount first shown (kept in `base`), never from the last
+ * keystroke, so typing 1, 15, 150 ends where typing 150 would (rounding each step made 150 g of a 200 g, 330 kcal
+ * food 300 kcal instead of 248). "4x" follows the grams.
+ */
+export function withGrams<T extends FoodItem & { base?: FoodItem }>(x: T, grams: number | null): T {
+  const base = x.base ?? x
+  if (!grams || !(grams > 0) || !(base.grams > 0)) return x
+  const k = grams / base.grams
+  const n = countOf(base.name)
+  return { ...x, ...scaleItem(base, k), grams, name: n ? countedName(base.name, Math.max(1, Math.round(n * k))) : x.name, base }
+}
 
 /** A food to pick: one of the app's, or from the family database, with how often this person had it. */
 export type Pick = { kind: 'builtin'; food: Food; uses: number } | { kind: 'db'; food: DbFood; uses: number }
