@@ -379,6 +379,31 @@ test('targets in Coach: the app\'s own calculation, with a calorie target set by
   assert.ok(scorePlate({ kcal: 500, protein_g: 35, carbs_g: 50, fat_g: 15, fiber_g: 10, sugar_g: 5 }, 'lunch', 1650, false, new Date(2026, 9, 30, 13)).fatLoss > 50)
 })
 
+test('weekly targets: worked out from the last check-in, the energy every day; a new goal counts at once', () => {
+  const profile = { sex: 'male', birth_year: 1970, height_cm: 178, start_weight_kg: 85, goal: 'fat_loss', goal_pace: 'normal', activity_level: 'light', steps_goal: 7000, kcal_adjust: 0, kcal_manual: 0, kcal_source: 'forza' }
+  const now = new Date(2026, 11, 12, 12)
+  const ago = (d) => new Date(now.getTime() - d * 86400000).toISOString()
+  const live = computeEnergy(profile, [], [], [], [], [], now)
+  assert.equal(live.basis, null)
+  assert.equal(live.checkinDue, true)
+  // Three days after a check-in at 2,600 kcal and 90 kg: those numbers, not today's.
+  const basis = { at: ago(3), tdee: 2600, weight_kg: 90 }
+  const week = computeEnergy({ ...profile, target_basis: basis }, [], [], [], [], [], now)
+  assert.equal(week.tdee.tdee, live.tdee.tdee)
+  assert.equal(week.live.kcal, live.targets.kcal)
+  assert.equal(week.targets.kcal, 2100) // 0.5% of 90 kg a week × 7,700 ÷ 7 = 500 kcal a day less
+  assert.notEqual(week.targets.protein_g, live.targets.protein_g)
+  assert.equal(week.checkinDue, false)
+  // A new goal counts at once, on the same check-in.
+  const kept = computeEnergy({ ...profile, goal: 'maintain', target_basis: basis }, [], [], [], [], [], now)
+  assert.equal(kept.targets.kcal, 2600)
+  // A week on: due. Two weeks on: no longer used. Before it (rebuilding past weeks): not used.
+  assert.equal(computeEnergy({ ...profile, target_basis: { ...basis, at: ago(8) } }, [], [], [], [], [], now).checkinDue, true)
+  assert.equal(computeEnergy({ ...profile, target_basis: { ...basis, at: ago(8) } }, [], [], [], [], [], now).targets.kcal, week.targets.kcal)
+  assert.equal(computeEnergy({ ...profile, target_basis: { ...basis, at: ago(15) } }, [], [], [], [], [], now).targets.kcal, live.targets.kcal)
+  assert.equal(computeEnergy({ ...profile, target_basis: { ...basis, at: ago(-1) } }, [], [], [], [], [], now).targets.kcal, live.targets.kcal)
+})
+
 test("weigh-ins from a CSV: EufyLife's export, with the whole family", () => {
   const csv = [
     'Quando,Membri della famiglia,PESO (kg),IMC,% GRASSO CORPOREO,MASSA GRASSA (kg),GRASSO VISCERALE,CORPORATURA',

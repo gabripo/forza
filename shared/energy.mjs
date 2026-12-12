@@ -391,6 +391,15 @@ function round1(n) {
 function localDay(d) {
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+const DAY_MS = 864e5;
+/** Days since a check-in, at `now` (negative: the check-in is later, as when rebuilding past weeks). */
+const basisAge = (b, now = /* @__PURE__ */ new Date()) => (now.getTime() - new Date(b.at).getTime()) / DAY_MS;
+/** A check-in that can stand for the targets at `now`: set before it, not older than two weeks, with real numbers. */
+function usableBasis(b, now = /* @__PURE__ */ new Date()) {
+	if (!b || !(Number(b.tdee) > 0) || !(Number(b.weight_kg) > 0)) return null;
+	const age = basisAge(b, now);
+	return age >= 0 && age < 14 ? b : null;
+}
 /** Formula error, as a share of its value, and what a food log misses or miscounts. */
 const FORMULA_SD = .15;
 const LOGGING_SD = .05;
@@ -515,10 +524,19 @@ function computeEnergy(profile, weights, steps, sessions, food, notes = [], now 
 		fatPct
 	});
 	const own = dailyTargets(profile, weightKg, tdee.tdee);
+	const basis = usableBasis(profile.target_basis, now);
+	const set = basis ? dailyTargets(profile, Number(basis.weight_kg), Number(basis.tdee)) : own;
 	return {
 		weightKg,
 		tdee,
-		targets: bwsTargets(profile, own) ?? own,
+		targets: bwsTargets(profile, set) ?? set,
+		live: bwsTargets(profile, own) ?? own,
+		basis: basis ? {
+			at: basis.at,
+			tdee: Number(basis.tdee),
+			weightKg: Number(basis.weight_kg)
+		} : null,
+		checkinDue: !basis || basisAge(basis, now) >= 7,
 		avgSteps,
 		workoutsPerWeek,
 		avgWorkoutMinutes,
@@ -565,7 +583,8 @@ function targetSeries(kept, past) {
 }
 // src/lib/targetsExplain.ts
 function explainTargets(profile, energy) {
-	const { tdee, targets: t } = energy;
+	const { tdee } = energy;
+	const t = energy.live ?? energy.targets;
 	const goal = profile.goal ?? "maintain";
 	const pace = profile.goal_pace ?? "normal";
 	const tune = tuningOf(profile);

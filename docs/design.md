@@ -235,13 +235,27 @@ The calorie target is built in five explainable steps, shown in the app with the
    `deficit = share × trend weight × 7,700 kcal ÷ 7` (normal at 80 kg: 0.4 kg a week, 440 kcal a day), at most
    25% of TDEE; 0.5–1% a week keeps lean mass best (Helms et al. 2014), and a fixed 500 kcal was too much for a
    light person and too little for a heavy one. Muscle gain +150 / **+250** / +400 kcal, maintain = TDEE.
-   A **weekly check-in** compares the trend with that pace and suggests ±100–150 kcal, never more than
-   ±600 in total; on top, a **manual adjustment** (±1,500 kcal, in 50 kcal steps in the app); never below
+   Without a measured energy (step 3), the weekly check-in (below) also compares the trend with that pace
+   and nudges the target by ±100–150 kcal, never more than ±600 in total; once the energy is measured, what
+   the scale does is in it already, so the check-in sets that correction back to 0. On top, a **manual adjustment** (±1,500 kcal, in 50 kcal steps in the app); never below
    1,200 (women) / 1,500 (men) kcal. The target can also be **set by hand** (800–6,000 kcal, by the person
    in Food → Adjust or by the coach): protein stays on body weight, fat is 30% of it and carbohydrates the
    rest, and no check-in nudges it. Someone who uses Build With Science can **follow its target** instead:
    the phone reads its daily calorie and macro ranges with the food log, and the app uses their middle
    (no check-in then: Build With Science adjusts its own target).
+   **The weekly check-in** (`energy.ts` `weeklyCheckin`, `components/WeeklyCheckin.tsx`, migration
+   `20261212000002_weekly_target_checkin.sql`). The energy used (steps 1–3) is worked out again every day, and
+   shown as such; the **targets move once a week**. `profiles.target_basis` keeps the energy and the weight trend
+   of the last check-in (`{at, tdee, weight_kg}`), and the targets are worked out from them with today's settings,
+   so a new goal, pace, fine-tuning or adjustment counts at once. Seven days on, a card on Home and on Food shows
+   what moved (energy and weight trend, then the calories and macros now and new) and asks: **Use the new
+   targets** (today's energy and weight become the basis) or **Keep these another week** (the same basis, dated
+   today). A basis older than 14 days is no longer used: today's numbers count and are kept as the new basis
+   without asking; the same when there is none yet (the targets stay what they were that day), and every week for
+   Build With Science's targets, which are its own. The explanation works out today's numbers step by step and
+   says at the top which targets are in use and when the next check-in comes. The targets kept day by day (target
+   history, the family page) are the ones in use; their `tdee` is the day's. Forza! Coach shows the check-in the
+   targets come from; its maintenance recalibration clears the basis, so the targets start again from that day.
 5. **Split**: protein 1.8 / 1.6 / 1.4 g per kg (at least 1.4 after 60; above BMI 27 the weight at a BMI of
    27 is used, so protein never drops as the weight rises), fat 30% of calories, carbohydrates the rest, fibre 14 g per 1,000 kcal; saturated fat at most
    10% of the calories (WHO).
@@ -392,8 +406,8 @@ leave it out", or "It was all I ate" (also for a day under 70% that really was a
 **What happened last week.** On Home, from Monday until "Got it", for a week with at least 4 days with a
 weigh-in and 4 complete days of food: days logged and the average calories and protein against the target,
 the weight trend against the chosen pace, workouts and steps, and how the energy estimate and the target moved
-since the start of the week (worked out again as of that Monday). When the weekly calorie check-in is due, its
-proposal is answered right there (apply or keep), so the Food page does not ask again.
+since the start of the week (worked out again as of that Monday). The targets themselves change in the weekly
+check-in, its own card.
 
 **Recipes.** Food → Recipes: a dish written once (name, portions, ingredients one per line, weight when ready),
 then anyone in the family logs a portion in one tap. Ingredients are read like a dictated meal (built-in foods,
@@ -643,7 +657,13 @@ amount understood (grams, kilos, spoons, slices, glasses, pots, packs, "two", "h
 pieces, a large one grams). A piece is one piece: foods whose portion is a handful, a pack or a weight carry the
 weight of one piece or slice in the food table ("2 mandorle" is 2.4 g, not two handfuls; "3 fette di prosciutto"
 36 g), and small pieces stay pieces while that is a believable amount ("30 pistacchi"). "Pane ai 5 cereali" is a
-bread, not five bowls of corn flakes; eggs listed "a frittata" are not one more dish. `npm run check-amounts`
+bread, not five bowls of corn flakes; eggs listed "a frittata" are not one more dish. Several of the same food
+show as one item with how many: "due hamburger di tacchino" is **2x Hamburger di tacchino**; changing its grams
+changes the count with them. A word not in the table before a food in it is what the food is in ("quattro
+frittelle di mele", "torta di mele"): that part goes to the AI whole, with its amount, never as four apples; and an
+amount said with an unknown food ("pollo e 3 frittelle") goes with it. The AI answers several of the same food as
+one item with a `count` ("quattro frittelle" → **4x Frittelle**, grams for all four; number words in any
+language); "4x" is kept off the family's food database, which keeps the food and one piece as its portion. `npm run check-amounts`
 (run by CI) reads a list of such phrases and fails when one comes out wrong. Only the words it does not recognise ("lasagne") go to the food AI, as text; if
 the AI is not set up, the rest still counts and the person is told what was left out. The words can be
 corrected before going on; grams appear as inputs only after **Adjust quantities**, to keep the screen

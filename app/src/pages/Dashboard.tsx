@@ -12,6 +12,7 @@ import { ExperimentCard, ProteinTodayCard, UpgradeCard } from '../components/Pro
 import type { FoodLog } from '../lib/types'
 import { MealAnomalyCards } from '../components/MealAnomalies'
 import { WeekSummaryCard } from '../components/WeekSummary'
+import { WeeklyCheckinCard } from '../components/WeeklyCheckin'
 import { CatchUpCard } from '../components/CatchUp'
 import { ProcessedCard } from '../components/Processed'
 import { WeighInCard } from '../components/WeighInCard'
@@ -477,6 +478,9 @@ export function Dashboard() {
 
       {/* A meal that looks logged by mistake: asked until it is corrected or said to be right. */}
       <MealAnomalyCards food={view.food} onChanged={() => void reload()} limit={1} moreTo="/food" />
+
+      {/* Once a week: the targets follow the energy, worked out every day, and stay still until the next one. */}
+      <WeeklyCheckinCard energy={view.energy} weights={view.weights} />
 
       {/* Once a week, for a week logged well enough: what happened, and how the target moved. */}
       {view.week ? <WeekSummaryCard summary={view.week} onChanged={() => void reload()} /> : null}

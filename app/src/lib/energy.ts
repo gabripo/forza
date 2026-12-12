@@ -1,11 +1,21 @@
 import { adaptiveTdee, bwsTargets, dailyTargets, dailyWeights, estimateTdee, KCAL_PER_KG, localDay, MAX_MEASURED_SHARE, recentFatPct, weightLine, weightTrend, type Targets, type TdeeEstimate } from './calc'
 import type { SessionWithSets } from './data'
-import type { BodyWeight, DailySteps, FoodDay, FoodLog, Profile } from './types'
+import { calorieCheckin, type CalorieCheckin } from './calc'
+import type { BodyWeight, DailySteps, FoodDay, FoodLog, Profile, TargetBasis } from './types'
 
 export interface Energy {
   weightKg: number
+  /** The energy the body uses, worked out again every day. */
   tdee: TdeeEstimate
+  /** The targets in use: from the energy and weight of the last weekly check-in (`basis`), the settings of today
+   * (goal, pace, fine-tuning…). Without a check-in yet, today's. */
   targets: Targets
+  /** The targets today's energy and weight would give: what the next check-in proposes. */
+  live: Targets
+  /** The check-in the targets come from (null: none yet, or too old: today's numbers are used). */
+  basis: { at: string; tdee: number; weightKg: number } | null
+  /** A week since the last check-in (or none yet): time to look at the targets again. */
+  checkinDue: boolean
   avgSteps: number | null
   workoutsPerWeek: number
   avgWorkoutMinutes: number
@@ -50,6 +60,21 @@ export interface Measured {
 /** Weigh-ins (days) and their span before the measurement counts. */
 export const MIN_WEIGH_INS = 4
 export const MIN_SPAN = 10
+/** Days between weekly check-ins; past twice that, targets from an old check-in are no longer used. */
+export const CHECKIN_DAYS = 7
+export const BASIS_MAX_DAYS = 14
+const DAY_MS = 86_400_000
+
+/** Days since a check-in, at `now` (negative: the check-in is later, as when rebuilding past weeks). */
+export const basisAge = (b: Pick<TargetBasis, 'at'>, now = new Date()) => (now.getTime() - new Date(b.at).getTime()) / DAY_MS
+
+/** A check-in that can stand for the targets at `now`: set before it, not older than two weeks, with real numbers. */
+export function usableBasis(b: TargetBasis | null | undefined, now = new Date()): TargetBasis | null {
+  if (!b || !(Number(b.tdee) > 0) || !(Number(b.weight_kg) > 0)) return null
+  const age = basisAge(b, now)
+  return age >= 0 && age < BASIS_MAX_DAYS ? b : null
+}
+
 /** Formula error, as a share of its value, and what a food log misses or miscounts. */
 export const FORMULA_SD = 0.15
 export const LOGGING_SD = 0.05
@@ -183,10 +208,17 @@ export function computeEnergy(
 
   const tdee = estimateTdee({ profile, weightKg, avgSteps, workoutsPerWeek, avgWorkoutMinutes, adaptive, adaptiveWeight, fatPct })
   const own = dailyTargets(profile, weightKg, tdee.tdee)
+  // The targets move once a week: worked out from the energy and weight of the last check-in, with today's settings
+  // (a new goal or pace counts at once). The energy itself is worked out every day.
+  const basis = usableBasis(profile.target_basis, now)
+  const set = basis ? dailyTargets(profile, Number(basis.weight_kg), Number(basis.tdee)) : own
   return {
     weightKg,
     tdee,
-    targets: bwsTargets(profile, own) ?? own,
+    targets: bwsTargets(profile, set) ?? set,
+    live: bwsTargets(profile, own) ?? own,
+    basis: basis ? { at: basis.at, tdee: Number(basis.tdee), weightKg: Number(basis.weight_kg) } : null,
+    checkinDue: !basis || basisAge(basis, now) >= CHECKIN_DAYS,
     avgSteps,
     workoutsPerWeek,
     avgWorkoutMinutes,
@@ -244,3 +276,44 @@ export function targetSeries(kept: TargetPoint[], past: TargetPoint[]): TargetPo
   const first = kept[0]?.day
   return [...past.filter((p) => !first || p.day < first), ...kept].sort((a, b) => a.day.localeCompare(b.day))
 }
+
+/** The weekly check-in: the targets in use, the ones today's energy and weight give, and what changes. */
+export interface WeeklyCheckin {
+  /** A week since the last one (or none yet). */
+  due: boolean
+  /** The last check-in, or null. */
+  since: Energy['basis']
+  tdee: number
+  weightKg: number
+  method: TdeeEstimate['method']
+  current: Targets
+  proposed: Targets
+  /** The weekly correction (kcal_adjust) after this check-in. With the energy measured from the food log and the
+   * scale, what the scale did is in it already: the correction goes back to 0. Without it, the target is nudged by
+   * the weight trend against the pace (100–150 kcal; at most ±600 in all). */
+  adjust: number
+  measured: boolean
+  nudge: CalorieCheckin
+  /** Nothing to change: the same targets within a few kcal and grams. */
+  same: boolean
+}
+
+/** Who answers a check-in: the targets worked out by Forza!, or set by hand (the macros still follow the weight).
+ * Build With Science's targets are its own: their basis is renewed without asking. */
+export const asksCheckin = (p: Profile) => (p.kcal_source ?? 'forza') !== 'bws' || !p.bws_targets?.kcal
+
+export function weeklyCheckin(profile: Profile, energy: Energy, weights: BodyWeight[], now = new Date()): WeeklyCheckin {
+  const nudge = calorieCheckin(profile, weights, now)
+  const measured = energy.measured !== null && energy.tdee.adaptiveWeight > 0
+  const current = profile.kcal_adjust ?? 0
+  const forza = (profile.kcal_source ?? 'forza') === 'forza'
+  const adjust = !forza ? current : measured ? 0 : nudge.verdict === 'not_enough_data' ? current : current + nudge.change
+  const own = dailyTargets({ ...profile, kcal_adjust: adjust }, energy.weightKg, energy.tdee.tdee)
+  const proposed = bwsTargets(profile, own) ?? own
+  const t = energy.targets
+  const same = Math.abs(proposed.kcal - t.kcal) < 20 && (['protein_g', 'carbs_g', 'fat_g'] as const).every((k) => Math.abs(proposed[k] - t[k]) < 5)
+  return { due: energy.checkinDue, since: energy.basis, tdee: energy.tdee.tdee, weightKg: energy.weightKg, method: energy.tdee.method, current: t, proposed, adjust, measured, nudge, same }
+}
+
+/** The basis a check-in saves: today's energy and weight trend. */
+export const basisNow = (energy: Energy, now = new Date()): TargetBasis => ({ at: now.toISOString(), tdee: energy.tdee.tdee, weight_kg: Math.round(energy.weightKg * 100) / 100 })

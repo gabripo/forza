@@ -44,6 +44,9 @@ export interface Profile {
   bws_targets: { kcal: [number, number]; protein?: [number, number]; carbs?: [number, number]; fat?: [number, number] } | null
   bws_targets_at: string | null
   kcal_checkin_at: string | null
+  /** What the daily targets are worked out from until the next weekly check-in: the energy the body used and the
+   * weight trend on the day of the check-in. The energy is still worked out every day; the targets move once a week. */
+  target_basis?: TargetBasis | null
   /** The Train tab and training cards are hidden (people who never log training in the app). */
   hide_training: boolean
   /** Order of the Home page sections (ids in shared/home-sections.mjs); null = the default order. */
@@ -62,6 +65,13 @@ export interface Profile {
   experiment?: Experiment | null
   /** The protein and whole-food nudges are turned off (Settings). */
   nudges_off?: boolean
+}
+
+export interface TargetBasis {
+  /** When the check-in set it (ISO time). */
+  at: string
+  tdee: number
+  weight_kg: number
 }
 
 export type FoodDriver = 'weight' | 'energy' | 'health' | 'strength'

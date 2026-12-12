@@ -1,4 +1,4 @@
-import { Barcode, BookOpen, BookPlus, CalendarCheck, CalendarDays, Camera, ChefHat, ChevronLeft, ChevronRight, Copy, History, Info, ListTree, Mic, Pencil, PenLine, Plus, ScrollText, Share2, ShoppingBasket, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { Barcode, BookOpen, BookPlus, CalendarDays, Camera, ChefHat, ChevronLeft, ChevronRight, Copy, History, Info, ListTree, Mic, Pencil, PenLine, Plus, ScrollText, Share2, ShoppingBasket, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { MacroBar, Ring } from '../../components/charts'
@@ -20,7 +20,7 @@ import { TargetHistory } from '../../components/TargetHistory'
 import { TargetSheet } from '../../components/TargetSheet'
 import { Button, Card, Empty, Loading, PageHeader, Segmented, Sheet } from '../../components/ui'
 import { useApp } from '../../lib/auth'
-import { calorieCheckin, daysAgo, localDay, scoreBand, scorePlate, sodiumMg } from '../../lib/calc'
+import { daysAgo, localDay, scoreBand, scorePlate, sodiumMg } from '../../lib/calc'
 import { copySuggestion, useMealCopy } from '../../lib/copyMeal'
 import { deleteFood, deleteSharedCopies, getSharedCopies, setFoodDay, updateFood } from '../../lib/data'
 import { INCOMPLETE_SHARE } from '../../lib/energy'
@@ -35,6 +35,7 @@ import { balancedDays } from '../../lib/rewards'
 import { MyWeekCard, PaybackCard, usePayback } from '../../components/WeekFood'
 import { ExperimentCard, ProteinTodayCard, UpgradeCard } from '../../components/ProteinNudges'
 import { useEnergy } from '../../lib/useEnergy'
+import { WeeklyCheckinCard } from '../../components/WeeklyCheckin'
 
 const MEALS: Meal[] = ['breakfast', 'lunch', 'snack', 'dinner']
 
@@ -47,7 +48,6 @@ export function FoodHome() {
   const { energy, food, weights, notes, loading, reload } = useEnergy()
   // More than two days over the target: the lighter days that pay it back.
   const payback = usePayback(profile, food, energy?.targets ?? null)
-  const [savingCheckin, setSavingCheckin] = useState(false)
   // Home's "Copy a meal" opens yesterday, where every meal can be copied to today.
   const [offset, setOffset] = useState(navState?.offset ?? 0)
   const copying = useMealCopy(() => void reload())
@@ -105,7 +105,6 @@ export function FoodHome() {
   )
   const tg = energy.targets
   const goal = profile.goal ?? 'maintain'
-  const checkin = calorieCheckin(profile, weights)
   const balanced = balancedDays(food, tg)
   const last7 = Array.from({ length: 7 }, (_, i) => localDay(daysAgo(6 - i)))
   const suggestion = offset === 0 ? copySuggestion(food) : null
@@ -116,20 +115,6 @@ export function FoodHome() {
   async function copyToToday(entries: typeof food) {
     await copying.copy(entries)
     setOffset(0)
-  }
-
-  async function closeCheckin(apply: boolean) {
-    if (!profile) return
-    setSavingCheckin(true)
-    try {
-      await saveProfile({
-        kcal_adjust: (profile.kcal_adjust ?? 0) + (apply ? checkin.change : 0),
-        kcal_checkin_at: new Date().toISOString(),
-      })
-      void reload()
-    } finally {
-      setSavingCheckin(false)
-    }
   }
 
   async function remove(log: FoodLog) {
@@ -250,48 +235,8 @@ export function FoodHome() {
         </div>
       ) : null}
 
-      {checkin.due ? (
-        <Card tone="sky">
-          <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-sky">
-            <CalendarCheck className="size-5" aria-hidden /> {t('kcalCheckin.title')}
-          </p>
-          {checkin.verdict === 'not_enough_data' ? (
-            <p className="mt-1">{t('kcalCheckin.notEnough')}</p>
-          ) : (
-            <>
-              <p className="mt-1 text-lg">
-                {t('kcalCheckin.pace', {
-                  actual: `${(checkin.actualKgPerWeek ?? 0) > 0 ? '+' : '−'}${num(Math.abs(checkin.actualKgPerWeek ?? 0), 2)}`,
-                  goal: `${checkin.goalKgPerWeek > 0 ? '+' : checkin.goalKgPerWeek < 0 ? '−' : ''}${num(Math.abs(checkin.goalKgPerWeek), 2)}`,
-                })}
-              </p>
-              <p className="mt-1 text-ink-2">{t(`kcalCheckin.${checkin.verdict}`)}</p>
-              {checkin.change ? (
-                <p className="mt-2 font-bold">
-                  {t('kcalCheckin.proposal', { change: `${checkin.change > 0 ? '+' : '−'}${Math.abs(checkin.change)}`, target: num(tg.kcal + checkin.change) })}
-                </p>
-              ) : null}
-            </>
-          )}
-          <p className="mt-1 text-sm text-ink-3">{t('kcalCheckin.confidence', { level: t(`kcalCheckin.conf_${checkin.confidence}`) })}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {checkin.change ? (
-              <>
-                <Button onClick={() => closeCheckin(true)} loading={savingCheckin}>
-                  {t('kcalCheckin.apply')}
-                </Button>
-                <Button variant="secondary" onClick={() => closeCheckin(false)} disabled={savingCheckin}>
-                  {t('kcalCheckin.keep')}
-                </Button>
-              </>
-            ) : (
-              <Button onClick={() => closeCheckin(false)} loading={savingCheckin}>
-                {t('kcalCheckin.ok')}
-              </Button>
-            )}
-          </div>
-        </Card>
-      ) : null}
+      {/* Once a week: the targets follow the energy worked out every day. */}
+      <WeeklyCheckinCard energy={energy} weights={weights} onDone={() => void reload()} />
 
       <Card>
         <div className="mb-3 flex items-center justify-between">

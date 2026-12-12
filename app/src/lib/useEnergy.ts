@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useApp } from './auth'
 import { localDay } from './calc'
 import { getFood, getFoodDays, getSessions, getSteps, getWeights, saveTargetDay, useAsync } from './data'
-import { computeEnergy, type Energy } from './energy'
+import { asksCheckin, basisNow, computeEnergy, type Energy } from './energy'
 
 /**
  * Loads what's needed for the daily energy estimate (plus 28 days of food, and what the person said about past
@@ -22,8 +22,26 @@ export function useEnergy() {
 
 const KEPT = 'forza.targetsKept'
 
-/** Keeps today's targets for their history (once a day, or again when they change during the day). */
+/** A check-in basis being saved: once, whichever page asks first. */
+let renewing = false
+
+/**
+ * Keeps today's targets for their history (once a day, or again when they change during the day), and the basis of
+ * the weekly targets: set without asking when there is none yet (the targets stay as they are today) or the last
+ * check-in is two weeks old, and every week for Build With Science's targets. Otherwise the weekly check-in asks.
+ */
 export function useKeepTargets(energy: Energy | null) {
+  const { profile, saveProfile } = useApp()
+  useEffect(() => {
+    if (!energy || !profile || renewing) return
+    if (energy.basis && !(energy.checkinDue && !asksCheckin(profile))) return
+    renewing = true
+    void saveProfile({ target_basis: basisNow(energy) })
+      .catch(() => {})
+      .finally(() => {
+        renewing = false
+      })
+  }, [energy, profile, saveProfile])
   useEffect(() => {
     if (!energy) return
     const tg = energy.targets

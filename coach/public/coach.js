@@ -280,8 +280,12 @@ function targetsView(d) {
       : pr.kcal_source === 'bws' && pr.bws_targets?.kcal
         ? `Build With Science's ranges`
         : `Forza!: ${fmtNum(e.tdee.tdee)} kcal used a day (${e.tdee.method === 'blended' ? 'formula and food log' : e.tdee.method === 'steps_and_workouts' ? 'from steps and workouts' : 'from the activity level'}), ${pr.goal === 'maintain' ? 'kept' : `${pr.goal_pace ?? 'normal'} pace`}${pr.kcal_adjust ? `, check-ins ${pr.kcal_adjust > 0 ? '+' : ''}${pr.kcal_adjust}` : ''}${pr.kcal_manual ? `, adjustment ${pr.kcal_manual > 0 ? '+' : ''}${pr.kcal_manual}` : ''}`
+  // The targets move once a week (the check-in on their phone); the energy used is worked out every day.
+  const weekly = e.basis
+    ? ` Targets from the weekly check-in of ${fmtDate(e.basis.at)} (${fmtNum(e.basis.tdee)} kcal used a day at ${fmtNum(e.basis.weightKg, 1)} kg); with today's numbers they would be ${fmtNum(e.live?.kcal ?? t.kcal)} kcal${e.checkinDue ? ': the check-in is due on their phone' : ', at the next check-in'}.`
+    : ''
   return `<div class="card"><h2>Daily targets</h2>
-    <p class="muted small">${esc(source)}. Each target is a range: any day inside it is fine, and the middle is where to aim. Their phone shows the same ranges with the middle marked. Fine-tune them in Profile; they can change the calories too in Food → Adjust.</p>
+    <p class="muted small">${esc(source)}.${esc(weekly)} Each target is a range: any day inside it is fine, and the middle is where to aim. Their phone shows the same ranges with the middle marked. Fine-tune them in Profile; they can change the calories too in Food → Adjust.</p>
     <div class="row no-print" style="margin-bottom:8px">
       <button class="btn small secondary" data-action="food-day" data-step="-1">‹ Day before</button>
       <input type="date" id="food-day" value="${day}" max="${today}" aria-label="Day">

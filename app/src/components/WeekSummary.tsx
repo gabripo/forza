@@ -19,25 +19,21 @@ const signed = (n: number, fmt: (v: number) => string) => `${n > 0 ? '+' : n < 0
 
 /**
  * "What happened last week", once a week (until "Got it"): food, weight, workouts and steps against the plan,
- * then how the energy estimate and the target moved, with the weekly calorie proposal when one is due. Kind
+ * then how the energy estimate and the target moved (the weekly check-in, its own card, changes the targets). Kind
  * words only: a week is a step, not an exam.
  */
 export function WeekSummaryCard({ summary, onChanged }: { summary: WeekSummary; onChanged: () => void }) {
   const { t, num, kg, date } = useI18n()
-  const { profile, saveProfile } = useApp()
+  const { profile } = useApp()
   const [hidden, setHidden] = useState(() => seen() === summary.from)
   const [busy, setBusy] = useState(false)
   if (hidden || !profile) return null
   const s = summary
-  const c = s.checkin
-  const proposal = c.due && c.change !== 0 && c.verdict !== 'not_enough_data'
 
-  async function close(apply: boolean) {
-    if (!profile) return
+  async function close() {
     setBusy(true)
     try {
-      // The weekly check-in is answered here too: no second question on the Food page.
-      if (c.due) await saveProfile({ kcal_adjust: (profile.kcal_adjust ?? 0) + (apply ? c.change : 0), kcal_checkin_at: new Date().toISOString() })
+      // The targets themselves are looked at in the weekly check-in, its own card.
       try {
         localStorage.setItem(SEEN, s.from)
       } catch {
@@ -79,27 +75,11 @@ export function WeekSummaryCard({ summary, onChanged }: { summary: WeekSummary; 
       </ul>
       {s.method === 'blended' ? <p className="mt-2 text-sm text-ink-3">{t('week.measured')}</p> : null}
 
-      {proposal ? (
-        <div className="mt-3 rounded-2xl bg-sky-soft p-3">
-          <p className="font-bold">{t('week.proposal', { change: signed(c.change, (v) => num(v)), target: num(s.targetNow + c.change) })}</p>
-          <p className="mt-1 text-sm text-ink-2">{t(`kcalCheckin.${c.verdict}`)}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button onClick={() => void close(true)} loading={busy}>
-              {t('kcalCheckin.apply')}
-            </Button>
-            <Button variant="secondary" onClick={() => void close(false)} disabled={busy}>
-              {t('kcalCheckin.keep')}
-            </Button>
-          </div>
-        </div>
-      ) : null}
 
       <p className="mt-3 rounded-2xl bg-leaf-soft p-3 text-center font-bold">{t('week.cheer')}</p>
-      {!proposal ? (
-        <Button className="mt-3" variant="secondary" onClick={() => void close(false)} loading={busy}>
-          {t('week.done')}
-        </Button>
-      ) : null}
+      <Button className="mt-3" variant="secondary" onClick={() => void close()} loading={busy}>
+        {t('week.done')}
+      </Button>
     </section>
   )
 }

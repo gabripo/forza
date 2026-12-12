@@ -37,7 +37,10 @@ export interface TargetsBreakdown {
 }
 
 export function explainTargets(profile: Profile, energy: Energy): TargetsBreakdown {
-  const { tdee, targets: t } = energy
+  // Today's numbers, worked out step by step: what the next weekly check-in brings in (the targets in use stay the
+  // last check-in's until then).
+  const { tdee } = energy
+  const t = energy.live ?? energy.targets
   const goal: Goal = profile.goal ?? 'maintain'
   const pace: Pace = profile.goal_pace ?? 'normal'
   const tune = tuningOf(profile)
