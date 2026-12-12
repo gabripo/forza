@@ -636,3 +636,18 @@ test('measured energy: least-squares line through the weigh-ins, an uncertainty,
   // Protein never drops as the weight rises (above a BMI of 27 it stays at the weight of BMI 27).
   assert.ok(b.weight.perKg.protein >= 0)
 })
+
+test('bottom tabs: found under the names and labels newer Build With Science versions use, or named in the error', async () => {
+  const node = (label, y, click = true) => ({ x: 500, y, top: y - 30, bottom: y + 30, label, click })
+  const taps = []
+  const phone = (nodes) => ({ ...fakePhone([nodes]), tap: async (x, y) => taps.push(y), back: async () => {} })
+  // react-navigation's label, with the button the box around it
+  await new BwsExtractor(phone([node('Progress, tab, 4 of 5', 2300, false), node('', 2300)])).tab('Progress')
+  // "Workouts" for "Workout"; a card title in capitals near the bottom is not a tab
+  await new BwsExtractor(phone([node('WORKOUTS, \u{f0143}', 2100), node('Workouts', 2310)])).tab('Workout')
+  assert.deepEqual(taps, [2300, 2310])
+  await assert.rejects(
+    new BwsExtractor(phone([node('Home', 2300), node('Train', 2300), node('Me', 2300)])).tab('Progress'),
+    /At the bottom of the screen: "Home", "Train", "Me"\./,
+  )
+})

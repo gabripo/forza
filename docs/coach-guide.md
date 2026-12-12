@@ -346,6 +346,7 @@ Coach and click **Setup → Update the server**. Nothing is lost: the data lives
 | Build With Science import stops | Keep the phone unlocked and Build With Science in front, then start again: it continues where it stopped. |
 | "Cannot read the phone screen (the phone said: no answer…)" | Some phones (a Motorola Razr, for one) never let Android's screen reader finish. Install the *Forza! Health* helper on that phone and turn on its **Build With Science workouts** in Accessibility (see *Without a computer* above): Coach then reads the screen through it. |
 | Steps or weight don't arrive from their phone | Open the person in Coach → **Overview → Last health sync**: it shows, for steps, weight and meals, whether the helper may read them, how many it found and which app wrote them, with what to do (for an Eufy scale: EufyLife → Me → Health Connect → Weight, on their own EufyLife account, then a new weigh-in). On iPhone, run the *Forza Sync* shortcut: its notification says what arrived or what to fix ([guide](apple-shortcut.md#if-nothing-arrives)). |
+| "Cannot find the "Progress" tab" or another *Cannot find…* | Build With Science changed its screens. Open it on its main screen and try again; if it stops again, send the message as it is: it lists what is on screen now (the tab names, the buttons), which is what the reader needs to be adjusted. |
 | "No phone found" | Check the cable (some only charge), USB debugging, and tap **Allow** on the phone. |
 
 ## Privacy and safety
