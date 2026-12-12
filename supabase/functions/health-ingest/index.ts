@@ -24,7 +24,7 @@
 // The answer has a `message` in the person's language ("Forza! ✓ 7 giorni di passi, 2 pesate"), which
 // the iPhone Shortcut shows as its notification; errors explain what to fix.
 import { adminClient, corsHeaders, json, sha256Hex } from '../_shared/util.ts'
-import { appleMeals, localDayOf, readable } from './nutrition.ts'
+import { appleMeals, localDayOf, readable, zonedTime } from './nutrition.ts'
 
 const MEALS = ['breakfast', 'lunch', 'dinner', 'snack']
 const NUTRIENTS = ['kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'sugar_g'] as const
@@ -208,10 +208,15 @@ Deno.serve(async (req) => {
     }
   }
   const weightsText = textOf(body.weights_text)
+  // Weigh-ins stored before their time was read as Italian time (it was read as UTC: an hour or two late, after
+  // 23:00 on the next day): the same weigh-ins sent again replace them.
+  const misread: string[] = []
   if (weightsText !== null) {
     for (const l of parseLines(weightsText)) {
-      // Without a time, store the weight at local noon so it lands on the right day in any time zone.
-      const at = new Date(`${l.date}T${l.time ?? '12:00'}:00`)
+      // The Shortcut sends the phone's own clock time, without its zone: Italian time. Without a time, noon.
+      const at = zonedTime(l.date, l.time ?? '12:00')
+      const old = new Date(`${l.date}T${l.time ?? '12:00'}:00Z`)
+      if (!Number.isNaN(old.getTime()) && old.getTime() !== at.getTime()) misread.push(old.toISOString())
       weights.push({ measured_at: at.toISOString(), weight_kg: parseDecimal(l.value) * toKg, body_fat_pct: null })
     }
   }
@@ -235,6 +240,7 @@ Deno.serve(async (req) => {
     const rows = validWeights.map((w) => ({ ...w, user_id: userId, source }))
     const { error } = await admin.from('body_weights').upsert(rows, { onConflict: 'user_id,measured_at,source', ignoreDuplicates: true })
     if (error) return json({ error: 'weights_failed', detail: error.message }, 500)
+    if (misread.length) await admin.from('body_weights').delete().eq('user_id', userId).eq('source', source).in('measured_at', misread.slice(-MAX_ROWS))
   }
 
   const activities: { started_at: string; ended_at: string; kind: string; title: string | null }[] = []

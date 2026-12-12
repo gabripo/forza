@@ -44,16 +44,22 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [loading, setLoading] = useState(true)
   const fnRef = useRef(fn)
   fnRef.current = fn
+  // Only the latest call counts: an earlier one answering late (the day before, tapped twice) never shows its data
+  // under the day now on screen.
+  const latest = useRef(0)
 
   const reload = useCallback(async () => {
+    const call = ++latest.current
     setLoading(true)
     try {
-      setData(await fnRef.current())
+      const value = await fnRef.current()
+      if (call !== latest.current) return
+      setData(value)
       setError(null)
     } catch (e) {
-      setError(e as Error)
+      if (call === latest.current) setError(e as Error)
     } finally {
-      setLoading(false)
+      if (call === latest.current) setLoading(false)
     }
   }, [])
 
