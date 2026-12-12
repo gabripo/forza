@@ -10,7 +10,9 @@
 //   steps_text   one "yyyy-MM-dd<sep>value" per line (easy to build in Shortcuts)
 //   weights_text one "yyyy-MM-dd[THH:mm]<sep>value" per line
 //   activities   [{ start: ISO, end: ISO, kind: "walking", title?: "Morning walk" }]
-//   activities_text one "start ISO<sep>end ISO<sep>kind" per line (from the Shortcut)
+//   activities_text one "start ISO<sep>end ISO<sep>type[<sep>source]" per line (from the Shortcut): strength training
+//                becomes a workout (workouts.ts), the rest activities. Workouts of the last 7 days synced before
+//                and no longer sent were deleted in Health, and are deleted here too
 //   meals        [{ day, meal, origin, at, items: [{ name, kcal, protein_g, carbs_g, fat_g, fiber_g, sugar_g }] }]
 //   meals_since  ISO start of the window the meals cover: synced meals in it that are no longer sent
 //                were deleted in the food app, and are deleted here too
@@ -25,6 +27,7 @@
 // the iPhone Shortcut shows as its notification; errors explain what to fix.
 import { adminClient, corsHeaders, json, sha256Hex } from '../_shared/util.ts'
 import { appleMeals, localDayOf, readable, zonedTime } from './nutrition.ts'
+import { appleWorkouts, newWorkouts } from './workouts.ts'
 
 const MEALS = ['breakfast', 'lunch', 'dinner', 'snack']
 const NUTRIENTS = ['kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'sugar_g'] as const
@@ -139,11 +142,12 @@ function syncKey(req: Request, body: Record<string, unknown>): { key: string } |
 }
 
 /** "Forza! ✓ 7 giorni di passi, 2 pesate", with a hint when nothing arrived. */
-function summary(locale: string, source: string, n: { steps: number; weights: number; activities: number; meals: number }, garbled = false, noFood = false): string {
+function summary(locale: string, source: string, n: { steps: number; weights: number; activities: number; workouts: number; meals: number }, garbled = false, noFood = false): string {
   const it = locale === 'it'
   const parts = [
     it ? `${n.steps} giorni di passi` : `${n.steps} days of steps`,
     it ? `${n.weights} pesate` : `${n.weights} weigh-ins`,
+    ...(n.workouts ? [it ? `${n.workouts} allenamenti` : `${n.workouts} workouts`] : []),
     ...(n.activities ? [it ? `${n.activities} attività` : `${n.activities} activities`] : []),
     ...(n.meals ? [it ? `${n.meals} pasti` : `${n.meals} meals`] : []),
   ]
@@ -254,12 +258,11 @@ Deno.serve(async (req) => {
   if (Array.isArray(body.activities)) {
     for (const a of body.activities as Record<string, unknown>[]) pushActivity(a?.start, a?.end, a?.kind, a?.title)
   }
-  if (typeof body.activities_text === 'string') {
-    for (const line of body.activities_text.split(/\n+/)) {
-      const [start, end, kind] = line.split(/[,;|\t]/).map((x) => x.trim())
-      if (start && end) pushActivity(start, end, kind, null)
-    }
-  }
+  const { data: person } = await admin.from('profiles').select('locale').eq('id', userId).maybeSingle()
+  const locale = person?.locale ?? 'it'
+  const activitiesText = textOf(body.activities_text)
+  const fromHealth = activitiesText !== null ? appleWorkouts(activitiesText, activityKind, locale) : null
+  for (const a of fromHealth?.activities ?? []) pushActivity(a.started_at, a.ended_at, a.kind, null)
   // The same walk can arrive twice (the phone's own tracking and Google Fit, a watch…): keep one per
   // start time, the longest. Duplicates in one upsert would make the whole sync fail.
   const byStart = new Map<string, (typeof activities)[number]>()
@@ -271,6 +274,31 @@ Deno.serve(async (req) => {
     const rows = [...byStart.values()].slice(-MAX_ROWS).map((a) => ({ ...a, user_id: userId, source }))
     const { error } = await admin.from('activities').upsert(rows, { onConflict: 'user_id,started_at,source' })
     if (error) return json({ error: 'activities_failed', detail: error.message }, 500)
+  }
+
+  // Strength workouts from Apple Health (Build With Science+ and others): Forza! workouts without sets.
+  let workouts = 0
+  if (fromHealth) {
+    const since = new Date(Date.now() - 7 * 86_400_000).toISOString()
+    const { data: stored } = await admin.from('workout_sessions').select('id, started_at, source').eq('user_id', userId).gte('started_at', since)
+    const others = (stored ?? []).filter((s) => s.source !== 'apple_health')
+    const fresh = newWorkouts(fromHealth.workouts, others)
+    const rows = await Promise.all(
+      fresh.map(async (w) => ({ id: await stableId(`ah-workout:${userId}:${w.started_at}`), user_id: userId, name: w.name, started_at: w.started_at, finished_at: w.finished_at, source: 'apple_health' })),
+    )
+    if (rows.length) {
+      const { error } = await admin.from('workout_sessions').upsert(rows, { onConflict: 'id' })
+      if (error) return json({ error: 'workouts_failed', detail: error.message }, 500)
+      // Earlier syncs kept them as activities: not twice.
+      await admin.from('activities').delete().eq('user_id', userId).eq('source', 'apple_health').in('started_at', rows.map((r) => r.started_at))
+    }
+    // Deleted in Health (or now also logged another way): gone here too, inside the week the phone just read.
+    // Nothing goes when no workout arrived at all, so a lost Health permission does not empty the week.
+    const keep = new Set(rows.map((r) => r.id))
+    const anything = fromHealth.workouts.length + fromHealth.activities.length > 0
+    const gone = anything ? (stored ?? []).filter((s) => s.source === 'apple_health' && !keep.has(s.id)).map((s) => s.id) : []
+    if (gone.length) await admin.from('workout_sessions').delete().in('id', gone)
+    workouts = rows.length
   }
 
   // Food from the iPhone: one text per nutrient, grouped into meals here (see nutrition.ts).
@@ -352,7 +380,7 @@ Deno.serve(async (req) => {
     meals = rows.length
   }
 
-  const received = { steps: perDay.size, weights: validWeights.length, activities: byStart.size, meals }
+  const received = { steps: perDay.size, weights: validWeights.length, activities: byStart.size, workouts, meals }
   // What the phone found (Android helper) or at least what arrived (iPhone Shortcut), for the coach.
   const sent = JSON.stringify(body.report ?? {})
   // When text arrived but nothing could be read from it, keep its start: the coach can see what to fix.
@@ -371,9 +399,8 @@ Deno.serve(async (req) => {
   }
   const now = new Date().toISOString()
   await admin.from('sync_tokens').update({ last_used_at: now, last_report: report }).eq('user_id', userId)
-  const { data: person } = await admin.from('profiles').select('locale').eq('id', userId).maybeSingle()
   const garbled =
     [stepsText, weightsText].some((t) => t !== null && t.trim() && parseLines(t).length === 0) ||
     Object.values(nutritionTexts).some((t) => t !== null && t.trim() && !readable(t))
-  return json({ ok: true, ...received, message: summary(person?.locale ?? 'it', source, received, garbled, fromIphone && !received.meals) })
+  return json({ ok: true, ...received, message: summary(locale, source, received, garbled, fromIphone && !received.meals) })
 })

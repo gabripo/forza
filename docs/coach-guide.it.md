@@ -230,23 +230,29 @@ sola in Forza!: **Impostazioni → Collega Salute e bilancia → Importa un file
 *Non viene importato:* altezza ed età (Build With Science non le mostra) e le foto dei progressi. Il diario
 alimentare arriva tramite Connessione Salute (punto 4), oppure viene letto dal suo telefono (sotto).
 
-**Su iPhone.** Su iPhone nessuna app può leggere le schermate di un'altra, quindi gli allenamenti con le serie,
-la scheda e gli obiettivi di Build With Science non si possono portare. Arriva invece quello che Build With
-Science+ condivide con Apple Salute, tramite il comando rapido **Forza Sync**, per il confronto con il resto della
-famiglia:
+**Su iPhone.** Su iPhone nessuna app può leggere le schermate di un'altra, quindi le serie di ogni allenamento,
+la scheda e gli obiettivi di Build With Science non si possono portare. Tutto quello che Build With Science+
+condivide con Apple Salute arriva invece da solo, tramite il comando rapido **Forza Sync**. Si prepara una volta,
+poi la persona usa soltanto BWS+:
 
 1. Aggiungi la persona come al solito (sezione 3) e collega il suo iPhone con il codice QR.
-2. Sul suo iPhone, in **BWS+**: attiva **Profile Settings → Integrations → Share Nutrition to Apple Health**.
-3. Prepara il comando rapido **Forza Sync** con la parte facoltativa dei **pasti**
-   ([guida](apple-shortcut.md#build-the-shortcut)) e l'automazione giornaliera. Eseguilo una volta e controlla
-   la notifica: *Forza! ✓ … 5 pasti*.
-4. In Coach → la persona → **Profile → Calorie target from → A number set by hand**: scrivi le calorie e le
+2. Sul suo iPhone, in **BWS+**: attiva **Profile Settings → Integrations → Share Nutrition to Apple Health**. Perché
+   gli allenamenti arrivino ad Apple Salute, vanno registrati con BWS+ sull'**Apple Watch** (controlla una volta in
+   **Salute → Sfoglia → Attività → Allenamenti** che compaiano lì).
+3. Prepara il comando rapido **Forza Sync** con le parti facoltative degli **allenamenti** e dei **pasti**
+   ([guida](apple-shortcut.md#build-the-shortcut)). Eseguilo una volta e controlla la notifica:
+   *Forza! ✓ … 2 allenamenti, 5 pasti*.
+4. Aggiungi le sue due automazioni ([guida](apple-shortcut.md#make-it-automatic)): **quando BWS+ viene chiusa** e
+   **ogni giorno**, entrambe con *Esegui immediatamente*. Da quel momento ogni allenamento e pasto arriva poco dopo
+   essere usciti da BWS+.
+5. In Coach → la persona → **Profile → Calorie target from → A number set by hand**: scrivi le calorie e le
    proteine giornaliere che mostra BWS+, così gli avvisi confrontano con il suo vero obiettivo. Cambiale quando
    BWS+ le cambia a un check-in.
 
-Pesate e passi arrivano comunque da Apple Salute (anche BWS+ li legge da lì); camminate e corse registrate con
-un Apple Watch arrivano con gli allenamenti facoltativi del comando rapido. I pasti compaiono come *BWS+ · 08:30*
-con calorie e macro, senza i nomi dei cibi (Apple Salute non li passa).
+Cosa arriva: pesate e passi (anche BWS+ li legge da Apple Salute); ogni allenamento di forza come allenamento di
+Forza! con data e durata, chiamato *Build With Science*, contato nella settimana e nell'energia che il corpo usa
+(senza esercizi e serie); camminate e corse come attività; i pasti come *BWS+ · 08:30* con calorie e macro, senza
+i nomi dei cibi (Apple Salute non li passa).
 
 Per gli allenamenti passati con tutte le serie, l'assistenza di Build With Science invia un'esportazione completa
 su richiesta (chat nell'app), oppure Coach li legge da un telefono Android collegato allo stesso account BWS+

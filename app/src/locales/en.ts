@@ -387,12 +387,14 @@ export const en = {
     confirmDelete: 'Delete this workout from your history?',
     notFound: 'Workout not found.',
     offline: 'Saved on this phone. It will upload automatically when you are back online.',
+    fromHealth: 'From Apple Health: it tells when and for how long, not the exercises and sets. It counts in your week and in the energy your body uses. Change or delete it in the app you logged it with.',
   },
   history: {
     log: 'Log one',
     total: '{n} workouts',
     empty: 'Your finished workouts will appear here.',
     sets: '{n} sets',
+    fromHealth: 'Apple Health',
   },
   dashboard: {
     title: 'Progress dashboard',

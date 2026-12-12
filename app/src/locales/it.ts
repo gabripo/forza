@@ -389,12 +389,14 @@ export const it: Dict = {
     confirmDelete: 'Eliminare questo allenamento dallo storico?',
     notFound: 'Allenamento non trovato.',
     offline: 'Salvato su questo telefono. Verrà caricato in automatico appena torni online.',
+    fromHealth: 'Da Salute di Apple: dice quando e per quanto tempo, non gli esercizi e le serie. Conta nella settimana e nell\'energia che il corpo usa. Si cambia o si elimina nell\'app in cui è stato registrato.',
   },
   history: {
     log: 'Registra',
     total: '{n} allenamenti',
     empty: 'Qui compariranno gli allenamenti completati.',
     sets: '{n} serie',
+    fromHealth: 'Salute di Apple',
   },
   dashboard: {
     title: 'Cruscotto dei progressi',

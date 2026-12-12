@@ -48,7 +48,7 @@ export function History() {
                       <p className="truncate font-bold">{s.name}</p>
                       <p className="text-sm text-ink-2">
                         {minutes ? `${minutes} min · ` : ''}
-                        {t('history.sets', { n: s.sets.length })}
+                        {!s.sets.length && s.source === 'apple_health' ? t('history.fromHealth') : t('history.sets', { n: s.sets.length })}
                         {volume ? ` · ${num(volume)} kg` : ''}
                       </p>
                     </div>

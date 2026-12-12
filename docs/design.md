@@ -809,9 +809,15 @@ counts), and only to callers who joined; nobody can read anyone else's weight, m
   synced like Health Connect's: meals in the last 6.5 days that no longer arrive were deleted in the food app
   (nothing is deleted when no meal arrives, so a lost Health permission does not empty the week), Build With
   Science copies read from the screens are dropped on those days, and they can't be changed in Forza! or by the
-  family coach (`family_change_meal`). There is no way to read Build With Science's workouts, plan or targets on
-  an iPhone: iOS lets no app read another app's screens or data. Those come from a support export, or from an
-  Android phone signed in to the same account.
+  family coach (`family_change_meal`). **Workouts** in Health come as `activities_text` lines (`start, end, type,
+  source`): `health-ingest/workouts.ts` turns strength training (Build With Science+ writes it when logged on the
+  Apple Watch) into `workout_sessions` rows without sets (`source = 'apple_health'`, stable id per start, named
+  *Build With Science* when that app wrote it), so they count in the week and in the energy estimate; other
+  types stay `activities`. A workout already in Forza! from another source within 3 h is skipped, and Apple
+  Health ones of the last week that no longer arrive are deleted (not when no workout line arrives at all).
+  An automation *when BWS+ is closed* runs the Shortcut right after each workout or meal. The sets, the plan and
+  the targets cannot be read on an iPhone: iOS lets no app read another app's screens or data. Those come from a
+  support export, or from an Android phone signed in to the same account.
 - **Diagnosing from afar**: the helper reports, per kind of data, whether it may read it, how many records
   it found and which apps wrote them (`sync_tokens.last_report`); Coach and the app show it with what to do.
   Health Connect apps cannot see why data is missing on their own: "not allowed" and "nothing written by any
