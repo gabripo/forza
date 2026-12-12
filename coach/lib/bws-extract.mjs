@@ -16,7 +16,8 @@ import { sessionDate } from './bws-dates.mjs'
 const PACKAGE = 'com.bws.appv2'
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const HEADER_RE = /^(?<name>.+?), (?<date>[A-Z][a-z]{2} \d{1,2})(?:, (?<prs>\d+))?, .$/u
-const EXERCISE_RE = /^(?<name>.+?), (?<sets>\d+) sets?(?:, .)?$/u
+// "Bench Press, 3 sets" (", ." an icon); newer versions may add words: "3 working sets", ", 1 PR".
+const EXERCISE_RE = /^(?<name>.+?), (?<sets>\d+) (?:[A-Za-z]+ )?sets?\b(?:,.*)?$/u
 const ICONS = /[\ue000-\uf8ff\u{f0000}-\u{fffff}\ufffc]/gu
 const IS_ICON = /^[\ue000-\uf8ff\u{f0000}-\u{fffff}]+$/u
 const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
@@ -403,6 +404,9 @@ export class BwsExtractor {
       await this.scroll(-d.top(500))
     }
     const info = { name: h.name, date: h.date, prs: h.prs }
+    // What the opened session shows, for the error if no exercise is recognised in it.
+    const shown = nodes.filter((n) => n.y > hdr.y && n.y < hdr.y + d.top(1200)).sort((a, b) => a.y - b.y)
+    info.shown = [...new Set(shown.map((n) => cleanName(n.label).slice(0, 50)).filter(Boolean))].slice(0, 20)
     for (const n of nodes) {
       if (n.y <= hdr.y || n.y >= hdr.y + d.top(260)) continue
       if (/^\d+$/.test(n.label) && Math.abs(n.x - d.left(138)) < 60) info.duration_min = Number(n.label)
@@ -415,6 +419,8 @@ export class BwsExtractor {
     let lastTop = hdr.y
     let cached = nodes
     const exName = (n) => cleanName(EXERCISE_RE.exec(n.label).groups.name)
+    // Exercise rows span the session card: centred, give or take its margins.
+    const exRow = (n) => n.click && Math.abs(n.x - d.cx()) < 40 * d.k
     for (let step = 0; step < 60; step++) {
       nodes = (cached ?? (await this.nodes({ clip: true }))).sort((a, b) => a.y - b.y)
       cached = null
@@ -425,7 +431,7 @@ export class BwsExtractor {
       if (here) lastTop = here.y
       const nxt = this.headers(nodes).filter((x) => x.y > top + 10 && x !== here)
       const bottom = nxt[0]?.y ?? 10_000
-      const rows = nodes.filter((n) => n.click && Math.abs(n.x - d.cx()) < 6 && EXERCISE_RE.test(n.label) && n.y > top && n.y < bottom)
+      const rows = nodes.filter((n) => n.click && exRow(n) && EXERCISE_RE.test(n.label) && n.y > top && n.y < bottom)
       rows.forEach((r, i) => {
         const nm = exName(r)
         r.key = `${nm}#${rows.slice(0, i).filter((q) => exName(q) === nm).length}`
@@ -457,7 +463,7 @@ export class BwsExtractor {
       for (let attempt = 0; attempt < 4 && !row; attempt++) {
         after = (await this.nodes({ clip: true })).sort((a, b) => a.y - b.y)
         // match by name: opening a row closes the previous one, which can move this one up
-        const same = after.filter((n) => n.click && Math.abs(n.x - d.cx()) < 6 && EXERCISE_RE.test(n.label) && exName(n) === name)
+        const same = after.filter((n) => n.click && exRow(n) && EXERCISE_RE.test(n.label) && exName(n) === name)
         const opened = same.filter((n) => after.some((q) => q.label === 'SET' && q.y - n.y > 40 * d.k && q.y - n.y < 200 * d.k))
         if (opened.length) row = opened.sort((a, b) => Math.abs(a.y - r.y) - Math.abs(b.y - r.y))[0]
         else if (same.length) await d.tap(d.cx(), same.sort((a, b) => Math.abs(a.y - r.y) - Math.abs(b.y - r.y))[0].y, 1000)
@@ -470,11 +476,11 @@ export class BwsExtractor {
         await this.scroll(row.y - d.top(500))
         after = (await this.nodes({ clip: true })).sort((a, b) => a.y - b.y)
         row = after
-          .filter((n) => n.click && Math.abs(n.x - d.cx()) < 6 && EXERCISE_RE.test(n.label) && exName(n) === name)
+          .filter((n) => n.click && exRow(n) && EXERCISE_RE.test(n.label) && exName(n) === name)
           .sort((a, b) => Math.abs(a.y - expected) - Math.abs(b.y - expected))[0] ?? row
       }
       const img = await d.screencap()
-      const below = after.filter((n) => n.click && Math.abs(n.x - d.cx()) < 6 && n.y > row.y + 10 && (EXERCISE_RE.test(n.label) || HEADER_RE.test(n.label))).map((n) => n.y)
+      const below = after.filter((n) => n.click && exRow(n) && n.y > row.y + 10 && (EXERCISE_RE.test(n.label) || HEADER_RE.test(n.label))).map((n) => n.y)
       const nextY = below.length ? Math.min(...below) : d.bottom(2380)
       exercises.push({ name, sets_count: Number(EXERCISE_RE.exec(r.label).groups.sets), sets: this.readSets(after, img, row.y, nextY) })
       done.add(r.key)
@@ -529,7 +535,11 @@ export class BwsExtractor {
           continue // if the list could not move, the next pass reads it where it is
         }
         const s = await this.session(h)
-        if (!s.exercises.length) throw new Stop(`No exercises read for ${h.name} ${h.date}.`)
+        if (!s.exercises.length) {
+          const list = s.shown.length ? ` The opened workout shows: ${s.shown.map((t) => `"${t}"`).join(', ')}.` : ''
+          throw new Stop(`No exercises read for ${h.name} ${h.date}.${list}`)
+        }
+        delete s.shown
         known.add(`${h.name.trim()}|${h.date}`)
         await onSession(s)
         this.log(`  ${h.date} ${h.name.trim()}: ${s.exercises.length} exercises, ${s.exercises.reduce((a, e) => a + e.sets.length, 0)} sets`)
