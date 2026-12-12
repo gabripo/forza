@@ -1,4 +1,4 @@
-import { adaptiveTdee, bwsTargets, dailyTargets, dailyWeights, estimateTdee, localDay, recentFatPct, weightTrend, type Targets, type TdeeEstimate } from './calc'
+import { adaptiveTdee, bwsTargets, dailyTargets, dailyWeights, estimateTdee, KCAL_PER_KG, localDay, MAX_MEASURED_SHARE, recentFatPct, weightLine, weightTrend, type Targets, type TdeeEstimate } from './calc'
 import type { SessionWithSets } from './data'
 import type { BodyWeight, DailySteps, FoodDay, FoodLog, Profile } from './types'
 
@@ -14,10 +14,45 @@ export interface Energy {
   weighIns: number
   /** Days of the last 4 weeks left out because their food was not all logged. */
   leftOutDays: number
-  /** What the food log and the scale say, when there is enough of both: the average logged on complete days, and
-   * the weight trend's change over `spanDays`. Their energy balance is the measured value in `tdee.adaptive`. */
-  measured: { avgKcal: number; weightChangeKg: number; spanDays: number } | null
+  /** What the food log and the scale say, when there is enough of both (MIN_DAYS complete days, MIN_WEIGH_INS
+   * weigh-ins over at least MIN_SPAN days): the energy balance is the measured value in `tdee.adaptive`. */
+  measured: Measured | null
+  /** Where `weightKg` comes from: the trend of the logged weigh-ins (first of each day, smoothed), or the start
+   * weight in the profile when nothing is logged. `recent`: the last weigh-in days with the trend after each. */
+  weight?: { source: 'scale' | 'start'; recent: { day: string; kg: number; trend: number }[] }
 }
+
+/** The energy the body uses, measured from the food log and the scale, with how reliable it is. */
+export interface Measured {
+  /** Average kcal eaten on the complete days of the last 4 weeks, and their day-to-day spread (SD). */
+  avgKcal: number
+  sdKcal: number
+  days: number
+  /** The line through the weigh-ins: kg a week (least squares), the change over the span, its uncertainty. */
+  kgPerWeek: number
+  weightChangeKg: number
+  spanDays: number
+  weighIns: number
+  scatterKg: number
+  /** measured = avgKcal − kg a day × 7,700 */
+  value: number
+  /** Uncertainty (one standard deviation, kcal) and where it comes from: food varying from day to day, the weigh-ins
+   * scattering around the line, and what a food log usually misses or miscounts (5%). */
+  sd: number
+  parts: { intake: number; weight: number; logging: number }
+  /** The formula's own uncertainty (people of the same size differ by about 15%). */
+  formulaSd: number
+  /** How much the measurement counts: formulaSd² ÷ (formulaSd² + sd²), at most 95%. */
+  share: number
+  reliability: 'high' | 'medium' | 'low'
+}
+
+/** Weigh-ins (days) and their span before the measurement counts. */
+export const MIN_WEIGH_INS = 4
+export const MIN_SPAN = 10
+/** Formula error, as a share of its value, and what a food log misses or miscounts. */
+export const FORMULA_SD = 0.15
+export const LOGGING_SD = 0.05
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
 
@@ -110,13 +145,40 @@ export function computeEnergy(
   const goodDays = [...kcalByDay]
   let adaptive: number | null = null
   let adaptiveWeight = 0
-  let measured: Energy['measured'] = null
+  let measured: Measured | null = null
   const window = trend.filter((p) => new Date(p.day) >= since28)
-  if (goodDays.length >= MIN_DAYS && window.length >= 4) {
-    const span = Math.max(7, (new Date(window.at(-1)!.day).getTime() - new Date(window[0].day).getTime()) / 86_400_000)
-    measured = { avgKcal: Math.round(avg(goodDays.map(([, k]) => k))), weightChangeKg: Math.round((window.at(-1)!.trend - window[0].trend) * 100) / 100, spanDays: Math.round(span) }
-    adaptive = adaptiveTdee(avg(goodDays.map(([, k]) => k)), window.at(-1)!.trend - window[0].trend, span)
-    adaptiveWeight = 0.8 * Math.min(1, goodDays.length / FULL_DAYS) * Math.min(1, window.length / 8)
+  const line = weightLine(window)
+  if (goodDays.length >= MIN_DAYS && window.length >= MIN_WEIGH_INS && line && line.spanDays >= MIN_SPAN) {
+    const kcals = goodDays.map(([, k]) => k)
+    const mean = avg(kcals)
+    const sdKcal = Math.sqrt(kcals.reduce((a, k) => a + (k - mean) ** 2, 0) / Math.max(1, kcals.length - 1))
+    const parts = {
+      intake: sdKcal / Math.sqrt(kcals.length),
+      weight: line.se * KCAL_PER_KG,
+      logging: mean * LOGGING_SD,
+    }
+    const sd = Math.sqrt(parts.intake ** 2 + parts.weight ** 2 + parts.logging ** 2)
+    const formulaSd = formulaOnly.tdee * FORMULA_SD
+    const value = adaptiveTdee(mean, line.slopePerDay * line.spanDays, line.spanDays)
+    const share = Math.min(MAX_MEASURED_SHARE, formulaSd ** 2 / (formulaSd ** 2 + sd ** 2))
+    adaptive = value
+    adaptiveWeight = share
+    measured = {
+      avgKcal: Math.round(mean),
+      sdKcal: Math.round(sdKcal),
+      days: kcals.length,
+      kgPerWeek: Math.round(line.slopePerDay * 7 * 100) / 100,
+      weightChangeKg: Math.round(line.slopePerDay * line.spanDays * 100) / 100,
+      spanDays: Math.round(line.spanDays),
+      weighIns: window.length,
+      scatterKg: Math.round(line.scatter * 100) / 100,
+      value: Math.round(value),
+      sd: Math.round(sd),
+      parts: { intake: Math.round(parts.intake), weight: Math.round(parts.weight), logging: Math.round(parts.logging) },
+      formulaSd: Math.round(formulaSd),
+      share: Math.round(share * 100) / 100,
+      reliability: sd <= 200 ? 'high' : sd <= 350 ? 'medium' : 'low',
+    }
   }
 
   const tdee = estimateTdee({ profile, weightKg, avgSteps, workoutsPerWeek, avgWorkoutMinutes, adaptive, adaptiveWeight, fatPct })
@@ -132,6 +194,7 @@ export function computeEnergy(
     weighIns: window.length,
     leftOutDays: [...skip].filter((d) => d >= localDay(since28)).length,
     measured,
+    weight: { source: trend.length ? 'scale' : 'start', recent: trend.slice(-5) },
   }
 }
 

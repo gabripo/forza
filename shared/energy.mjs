@@ -49,7 +49,7 @@ function estimateTdee(args) {
 	} else formula = Math.round(base * ACTIVITY_FACTOR[profile.activity_level ?? "light"]);
 	const adaptive = args.adaptive ?? null;
 	const plausible = adaptive !== null && adaptive > base && adaptive < base * 2.6;
-	const w = plausible ? Math.min(.8, Math.max(0, args.adaptiveWeight ?? .5)) : 0;
+	const w = plausible ? Math.round(Math.min(MAX_MEASURED_SHARE, Math.max(0, args.adaptiveWeight ?? .5)) * 100) / 100 : 0;
 	return {
 		bmr: base,
 		bmrMifflin: mifflin,
@@ -58,7 +58,7 @@ function estimateTdee(args) {
 		formula,
 		adaptive: plausible ? Math.round(adaptive) : null,
 		tdee: w > 0 ? Math.round(formula * (1 - w) + adaptive * w) : formula,
-		adaptiveWeight: Math.round(w * 100) / 100,
+		adaptiveWeight: w,
 		method: w > 0 ? "blended" : method,
 		stepsKcal,
 		trainingKcal
@@ -68,6 +68,37 @@ function estimateTdee(args) {
 * Energy balance: what you ate minus what your weight says you stored.
 * 1 kg of body weight change is about 7700 kcal.
 */
+/** The most the measured energy ever counts against the formula. */
+const MAX_MEASURED_SHARE = .95;
+/**
+* Least-squares line through daily weights: slope in kg a day, its standard error, and the scatter of the weigh-ins
+* around the line (kg). null with fewer than 3 days.
+*/
+function weightLine(points) {
+	if (points.length < 3) return null;
+	const t0 = new Date(points[0].day).getTime();
+	const xs = points.map((p) => (new Date(p.day).getTime() - t0) / DAY);
+	const ys = points.map((p) => p.kg);
+	const n = xs.length;
+	const mx = xs.reduce((a, b) => a + b, 0) / n;
+	const my = ys.reduce((a, b) => a + b, 0) / n;
+	let sxy = 0;
+	let sxx = 0;
+	for (let i = 0; i < n; i++) {
+		sxy += (xs[i] - mx) * (ys[i] - my);
+		sxx += (xs[i] - mx) ** 2;
+	}
+	if (sxx === 0) return null;
+	const slope = sxy / sxx;
+	const rss = xs.reduce((a, x, i) => a + (ys[i] - (my + slope * (x - mx))) ** 2, 0);
+	const scatter = Math.max(.3, Math.sqrt(rss / Math.max(1, n - 2)));
+	return {
+		slopePerDay: slope,
+		se: scatter / Math.sqrt(sxx),
+		scatter,
+		spanDays: xs.at(-1)
+	};
+}
 function adaptiveTdee(avgIntakeKcal, trendChangeKg, days) {
 	return avgIntakeKcal - trendChangeKg * 7700 / days;
 }
@@ -108,7 +139,7 @@ const sodiumMg = (saltG) => Math.round(saltG * 400);
 /** Reference weight for protein: avoids huge targets for people carrying a lot of fat. */
 function proteinWeight(p, weightKg) {
 	const h = (p.height_cm ?? 170) / 100;
-	return weightKg / (h * h) > 30 ? 27 * h * h : weightKg;
+	return weightKg / (h * h) > 27 ? 27 * h * h : weightKg;
 }
 /**
 * Muscle gain: kcal a day added to the energy the body uses, per pace (a lean gain is slow: a surplus beyond
@@ -360,7 +391,9 @@ function round1(n) {
 function localDay(d) {
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
-// src/lib/energy.ts
+/** Formula error, as a share of its value, and what a food log misses or miscounts. */
+const FORMULA_SD = .15;
+const LOGGING_SD = .05;
 const avg = (xs) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
 function sessionMinutes(s) {
 	if (!s.finished_at) return 0;
@@ -412,14 +445,15 @@ function computeEnergy(profile, weights, steps, sessions, food, notes = [], now 
 	const minutes = recent.map(sessionMinutes).filter((m) => m > 5 && m < 240);
 	const avgWorkoutMinutes = minutes.length ? avg(minutes) : 50;
 	const fatPct = recentFatPct(weights, now);
-	const reference = dailyTargets(profile, weightKg, estimateTdee({
+	const formulaOnly = estimateTdee({
 		profile,
 		weightKg,
 		avgSteps,
 		workoutsPerWeek,
 		avgWorkoutMinutes,
 		fatPct
-	}).tdee);
+	});
+	const reference = dailyTargets(profile, weightKg, formulaOnly.tdee);
 	const skip = incompleteDays(food, (bwsTargets(profile, reference) ?? reference).kcal, notes, now);
 	const kcalByDay = /* @__PURE__ */ new Map();
 	for (const f of food) {
@@ -433,15 +467,42 @@ function computeEnergy(profile, weights, steps, sessions, food, notes = [], now 
 	let adaptiveWeight = 0;
 	let measured = null;
 	const window = trend.filter((p) => new Date(p.day) >= since28);
-	if (goodDays.length >= 14 && window.length >= 4) {
-		const span = Math.max(7, (new Date(window.at(-1).day).getTime() - new Date(window[0].day).getTime()) / 864e5);
-		measured = {
-			avgKcal: Math.round(avg(goodDays.map(([, k]) => k))),
-			weightChangeKg: Math.round((window.at(-1).trend - window[0].trend) * 100) / 100,
-			spanDays: Math.round(span)
+	const line = weightLine(window);
+	if (goodDays.length >= 14 && window.length >= 4 && line && line.spanDays >= 10) {
+		const kcals = goodDays.map(([, k]) => k);
+		const mean = avg(kcals);
+		const sdKcal = Math.sqrt(kcals.reduce((a, k) => a + (k - mean) ** 2, 0) / Math.max(1, kcals.length - 1));
+		const parts = {
+			intake: sdKcal / Math.sqrt(kcals.length),
+			weight: line.se * KCAL_PER_KG,
+			logging: mean * LOGGING_SD
 		};
-		adaptive = adaptiveTdee(avg(goodDays.map(([, k]) => k)), window.at(-1).trend - window[0].trend, span);
-		adaptiveWeight = .8 * Math.min(1, goodDays.length / 28) * Math.min(1, window.length / 8);
+		const sd = Math.sqrt(parts.intake ** 2 + parts.weight ** 2 + parts.logging ** 2);
+		const formulaSd = formulaOnly.tdee * FORMULA_SD;
+		const value = adaptiveTdee(mean, line.slopePerDay * line.spanDays, line.spanDays);
+		const share = Math.min(MAX_MEASURED_SHARE, formulaSd ** 2 / (formulaSd ** 2 + sd ** 2));
+		adaptive = value;
+		adaptiveWeight = share;
+		measured = {
+			avgKcal: Math.round(mean),
+			sdKcal: Math.round(sdKcal),
+			days: kcals.length,
+			kgPerWeek: Math.round(line.slopePerDay * 7 * 100) / 100,
+			weightChangeKg: Math.round(line.slopePerDay * line.spanDays * 100) / 100,
+			spanDays: Math.round(line.spanDays),
+			weighIns: window.length,
+			scatterKg: Math.round(line.scatter * 100) / 100,
+			value: Math.round(value),
+			sd: Math.round(sd),
+			parts: {
+				intake: Math.round(parts.intake),
+				weight: Math.round(parts.weight),
+				logging: Math.round(parts.logging)
+			},
+			formulaSd: Math.round(formulaSd),
+			share: Math.round(share * 100) / 100,
+			reliability: sd <= 200 ? "high" : sd <= 350 ? "medium" : "low"
+		};
 	}
 	const tdee = estimateTdee({
 		profile,
@@ -464,7 +525,11 @@ function computeEnergy(profile, weights, steps, sessions, food, notes = [], now 
 		loggedFoodDays: goodDays.length,
 		weighIns: window.length,
 		leftOutDays: [...skip].filter((d) => d >= localDay(since28)).length,
-		measured
+		measured,
+		weight: {
+			source: trend.length ? "scale" : "start",
+			recent: trend.slice(-5)
+		}
 	};
 }
 /**
@@ -509,8 +574,33 @@ function explainTargets(profile, energy) {
 	const floor = kcalFloor(profile);
 	const source = profile.kcal_source === "manual" && profile.kcal_target ? "manual" : profile.kcal_source === "bws" && profile.bws_targets?.kcal ? "bws" : "forza";
 	const middle = (r) => Math.round((r[0] + r[1]) / 2);
+	const heavier = energy.weightKg + 10;
+	const tdee10 = estimateTdee({
+		profile,
+		weightKg: heavier,
+		avgSteps: energy.avgSteps,
+		workoutsPerWeek: energy.workoutsPerWeek,
+		avgWorkoutMinutes: energy.avgWorkoutMinutes,
+		adaptive: tdee.adaptive,
+		adaptiveWeight: tdee.adaptiveWeight,
+		fatPct: tdee.fatPct
+	});
+	const t10 = dailyTargets(profile, heavier, tdee10.tdee);
+	const t0 = dailyTargets(profile, energy.weightKg, tdee.tdee);
+	const perKg = (a, b) => Math.round((a - b) / 10 * 10) / 10;
 	return {
 		source,
+		weight: {
+			kg: Math.round(energy.weightKg * 100) / 100,
+			source: energy.weight?.source ?? "scale",
+			recent: energy.weight?.recent ?? [],
+			alpha: .15,
+			perKg: {
+				tdee: perKg(tdee10.tdee, tdee.tdee),
+				kcal: source === "forza" ? perKg(t10.kcal, t0.kcal) : null,
+				protein: perKg(t10.protein_g, t0.protein_g)
+			}
+		},
 		rest: {
 			mifflin: tdee.bmrMifflin,
 			lean: tdee.bmrLean,
@@ -530,7 +620,13 @@ function explainTargets(profile, energy) {
 			value: tdee.adaptive,
 			share: tdee.adaptiveWeight,
 			days: energy.loggedFoodDays,
-			weighIns: energy.weighIns
+			weighIns: energy.weighIns,
+			detail: energy.measured,
+			need: {
+				days: 14,
+				weighIns: 4,
+				spanDays: 10
+			}
 		},
 		tdee: tdee.tdee,
 		goal: {

@@ -282,9 +282,9 @@ export const EXPERT_TOPICS: Topic[] = [
         title: L('What Forza! does', 'Cosa fa Forza!'),
         items: [
           { emoji: '📝', time: L('Week 1', 'Settimana 1'), text: L('The formula only (weight, height, age, steps, workouts). Your meals and weigh-ins are collected, not used yet.', 'Solo la formula (peso, altezza, età, passi, allenamenti). Pasti e pesate vengono raccolti, non ancora usati.') },
-          { emoji: '⚖️', time: L('After 2 weeks', 'Dopo 2 settimane'), text: L('With 14 complete days and 4 weigh-ins your own measurement starts to count: up to 40%.', 'Con 14 giornate complete e 4 pesate la tua misura inizia a contare: fino al 40%.') },
-          { emoji: '📈', time: L('After 3 weeks', 'Dopo 3 settimane'), text: L('60%: the target moves towards your real need.', '60%: l’obiettivo si avvicina al tuo fabbisogno reale.') },
-          { emoji: '🎯', time: L('After 4 weeks', 'Dopo 4 settimane'), text: L('80% with at least 8 weigh-ins, the most it ever counts: your own energy, measured. Always on the last 4 weeks, so it follows you as you change.', '80% con almeno 8 pesate, il massimo: la tua energia, misurata. Sempre sulle ultime 4 settimane, così ti segue mentre cambi.') },
+          { emoji: '⚖️', time: L('After 2 weeks', 'Dopo 2 settimane'), text: L('With 14 complete days and 4 weigh-ins your own measurement starts to count, as much as it is reliable.', 'Con 14 giornate complete e 4 pesate la tua misura inizia a contare, quanto è affidabile.') },
+          { emoji: '📈', time: L('After 3 weeks', 'Dopo 3 settimane'), text: L('More days and weigh-ins, a smaller uncertainty: the target moves towards your real need.', 'Più giorni e pesate, meno incertezza: l’obiettivo si avvicina al tuo fabbisogno reale.') },
+          { emoji: '🎯', time: L('After 4 weeks', 'Dopo 4 settimane'), text: L('A month of complete days and frequent weigh-ins: usually within ±150 kcal, so it counts 85–90%. Always on the last 4 weeks, so it follows you as you change.', 'Un mese di giornate complete e pesate frequenti: di solito entro ±150 kcal, quindi conta per l’85–90%. Sempre sulle ultime 4 settimane, così ti segue mentre cambi.') },
         ],
       },
       {
