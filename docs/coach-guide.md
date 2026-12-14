@@ -301,8 +301,8 @@ Open Forza! Coach whenever you like:
   they logged, with the app's own rules, as each card was in the morning: they may have closed a card unread.
   On your phone, as the family coach: **Family → Alerts** under each person's name shows the same.
 - **People → Daily targets → Recalibrate to maintenance**: everyone's calories and macros worked out again for
-  keeping their weight, from the food they log against their weight over the last 4 weeks (the formula from steps
-  and workouts fills in where the log is short). For each person you see the targets now and at maintenance, and
+  keeping their weight, from the food they log against their weight over the last 5 weeks (the formula from the
+  activity level stands in until the log has 3 weeks of complete days). For each person you see the targets now and at maintenance, and
   why: what they ate on complete days, how their weight moved, the formula, and what is removed (the goal, the
   weekly check-ins, your adjustment, a number set by hand). Tick who to change and save. People who follow
   Build With Science's targets are left as they are.

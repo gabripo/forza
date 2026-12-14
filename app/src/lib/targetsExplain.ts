@@ -1,7 +1,7 @@
 // The daily targets taken apart, step by step, with the person's own numbers: what the app's explanation and
 // Forza! Coach show, so every figure can be traced back to its formula in calc.ts.
 import { ACTIVITY_FACTOR, dailyTargets, estimateTdee, FAT_PCT, KCAL_BAND, KCAL_PER_KG, kcalFloor, LOSS_PCT_PER_WEEK, paceKcal, PROTEIN_BAND, proteinWeight, tuningOf, type Range } from './calc'
-import { MIN_DAYS, MIN_SPAN, MIN_WEIGH_INS, type Energy, type Measured } from './energy'
+import { MIN_DAYS, MIN_SPAN, MIN_WEIGH_INS, WINDOW_DAYS, type Energy, type Measured } from './energy'
 import type { Goal, Pace, Profile } from './types'
 
 export interface TargetsBreakdown {
@@ -17,10 +17,13 @@ export interface TargetsBreakdown {
     perKg: { tdee: number; kcal: number | null; protein: number }
   }
   rest: { mifflin: number; lean: number | null; fatPct: number | null; used: number }
-  moving: { method: Energy['tdee']['method']; factor: number | null; avgSteps: number | null; stepsKcal: number; trainingKcal: number; daily: number; formula: number }
-  /** The energy measured from the food log and the scale: `value` is what counts (null: not enough data yet, or
-   * not plausible), `detail` how it was worked out and how reliable it is, `need` what it takes to count. */
-  measured: { value: number | null; share: number; days: number; weighIns: number; detail: Measured | null; need: { days: number; weighIns: number; spanDays: number } }
+  /** The starting estimate, used until the energy is measured: at rest × the activity level of the profile. */
+  start: { factor: number; formula: number }
+  /** The energy measured from the food log and the scale over the last `windowDays`: `value` is what is used (null:
+   * not enough data yet, or not plausible), `detail` how it was worked out and how reliable it is, `need` what it
+   * takes to be used. */
+  measured: { value: number | null; windowDays: number; days: number; weighIns: number; detail: Measured | null; need: { days: number; weighIns: number; spanDays: number } }
+  method: Energy['tdee']['method']
   tdee: number
   goal: { goal: Goal; pace: Pace; kcal: number; lossPctPerWeek: number | null; capped: boolean; kgPerWeek: number }
   checkins: number
@@ -51,16 +54,7 @@ export function explainTargets(profile: Profile, energy: Energy): TargetsBreakdo
   const middle = (r: Range) => Math.round((r[0] + r[1]) / 2)
   // What one kilogram of trend changes: the same formulas, 10 kg heavier, divided by 10 (rounding stays out).
   const heavier = energy.weightKg + 10
-  const tdee10 = estimateTdee({
-    profile,
-    weightKg: heavier,
-    avgSteps: energy.avgSteps,
-    workoutsPerWeek: energy.workoutsPerWeek,
-    avgWorkoutMinutes: energy.avgWorkoutMinutes,
-    adaptive: tdee.adaptive,
-    adaptiveWeight: tdee.adaptiveWeight,
-    fatPct: tdee.fatPct,
-  })
+  const tdee10 = estimateTdee({ profile, weightKg: heavier, adaptive: tdee.adaptive, fatPct: tdee.fatPct })
   const t10 = dailyTargets(profile, heavier, tdee10.tdee)
   const t0 = dailyTargets(profile, energy.weightKg, tdee.tdee)
   const perKg = (a: number, b: number) => Math.round(((a - b) / 10) * 10) / 10
@@ -78,18 +72,11 @@ export function explainTargets(profile: Profile, energy: Energy): TargetsBreakdo
       },
     },
     rest: { mifflin: tdee.bmrMifflin, lean: tdee.bmrLean, fatPct: tdee.fatPct, used: tdee.bmr },
-    moving: {
-      method: tdee.method === 'blended' ? (energy.avgSteps !== null ? 'steps_and_workouts' : 'activity_level') : tdee.method,
-      factor: energy.avgSteps === null ? ACTIVITY_FACTOR[profile.activity_level ?? 'light'] : null,
-      avgSteps: energy.avgSteps,
-      stepsKcal: tdee.stepsKcal,
-      trainingKcal: tdee.trainingKcal,
-      daily: Math.round(tdee.bmr * 0.2),
-      formula: tdee.formula,
-    },
+    start: { factor: ACTIVITY_FACTOR[profile.activity_level ?? 'light'], formula: tdee.formula },
+    method: tdee.method,
     measured: {
       value: tdee.adaptive,
-      share: tdee.adaptiveWeight,
+      windowDays: WINDOW_DAYS,
       days: energy.loggedFoodDays,
       weighIns: energy.weighIns,
       detail: energy.measured,

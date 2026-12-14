@@ -65,8 +65,8 @@ and adjust their plan from your own computer.
 - 🥚 **Protein as real food, not grams.** What to eat now to reach today's protein, an upgrade for the meal eaten
   the same way every day, a 7-day "if…, then…" experiment with your own before and after, and a nudge for the family
   coach to cheer a run of days on target. Each can be turned off in Settings.
-- 🔥 **A target that learns from you.** The energy your body uses is measured more and more from your own food
-  and scale, fully after about 4 weeks of logs and weigh-ins (two lessons explain why, and why two people of
+- 🔥 **A target that learns from you.** The energy your body uses is measured from your own food
+  and scale over the last 5 weeks, from 3 weeks of logs and weigh-ins (two lessons explain why, and why two people of
   the same weight can need 750 kcal apart); days not all logged are left out (you are asked, and can change it later), intermittent fasting
   is recognised, the formulas are shown and the history is kept.
 - 💪 **Workouts that progress by themselves**, and any exercise found from a description ("I raise a knee and

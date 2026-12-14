@@ -27,7 +27,7 @@ import { dailyWeights, daysAgo, localDay, weekStart, weightTrend } from '../lib/
 import { copySuggestion } from '../lib/copyMeal'
 import { getActivities, getFood, getFoodDays, getLessonProgress, getMoves, getQuizAnswers, getSessions, getSteps, getTemplates, getWeights, useAsync } from '../lib/data'
 import { motivation } from '../lib/dayCheck'
-import { computeEnergy } from '../lib/energy'
+import { computeEnergy, WINDOW_DAYS } from '../lib/energy'
 import { useI18n } from '../lib/i18n'
 import { activityMinutes, nextTemplate } from '../lib/plan'
 import { POINTS, weekPoints } from '../lib/rewards'
@@ -47,7 +47,7 @@ export function Dashboard() {
   const [logOpen, setLogOpen] = useState(false)
   const knowledge = useKnowledge()
   const { data, loading, reload } = useAsync(
-    () => Promise.all([getWeights(180), getSessions(120), getSteps(60), getFood(28), getTemplates(), getActivities(3), getLessonProgress(), getQuizAnswers(), getMoves(), getFoodDays(60).catch(() => [])]),
+    () => Promise.all([getWeights(180), getSessions(120), getSteps(60), getFood(WINDOW_DAYS + 8), getTemplates(), getActivities(3), getLessonProgress(), getQuizAnswers(), getMoves(), getFoodDays(60).catch(() => [])]),
     [],
   )
 

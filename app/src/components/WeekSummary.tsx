@@ -73,7 +73,7 @@ export function WeekSummaryCard({ summary, onChanged }: { summary: WeekSummary; 
           </li>
         ))}
       </ul>
-      {s.method === 'blended' ? <p className="mt-2 text-sm text-ink-3">{t('week.measured')}</p> : null}
+      {s.method === 'measured' ? <p className="mt-2 text-sm text-ink-3">{t('week.measured')}</p> : null}
 
 
       <p className="mt-3 rounded-2xl bg-leaf-soft p-3 text-center font-bold">{t('week.cheer')}</p>

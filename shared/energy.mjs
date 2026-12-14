@@ -31,25 +31,20 @@ function recentFatPct(weights, now = /* @__PURE__ */ new Date()) {
 	const xs = weights.filter((w) => w.body_fat_pct != null && Number(w.body_fat_pct) >= 3 && Number(w.body_fat_pct) <= 60).filter((w) => new Date(w.measured_at).getTime() >= since && new Date(w.measured_at).getTime() <= now.getTime()).sort((a, b) => a.measured_at.localeCompare(b.measured_at)).slice(-5).map((w) => Number(w.body_fat_pct)).sort((a, b) => a - b);
 	return xs.length ? xs[Math.floor(xs.length / 2)] : null;
 }
+/**
+* The energy the body uses in a day. Measured from the food log and the scale when there is enough of both
+* (`adaptive`, worked out in energy.ts); until then a starting estimate from the profile: the energy at rest times
+* the activity level the person chose. Steps and workouts are not added: the measurement already contains them.
+*/
 function estimateTdee(args) {
-	const { profile, weightKg, avgSteps, workoutsPerWeek, avgWorkoutMinutes } = args;
+	const { profile, weightKg } = args;
 	const mifflin = bmr(profile, weightKg);
 	const fatPct = args.fatPct ?? null;
 	const lean = fatPct !== null ? bmrLean(weightKg, fatPct) : null;
 	const base = lean !== null ? Math.round((mifflin + lean) / 2) : mifflin;
-	let formula;
-	let stepsKcal = 0;
-	let trainingKcal = 0;
-	let method = "activity_level";
-	if (avgSteps !== null) {
-		stepsKcal = Math.round(avgSteps * .04 * (weightKg / 70));
-		trainingKcal = Math.round(workoutsPerWeek * avgWorkoutMinutes / 60 * 4 * weightKg / 7);
-		formula = Math.round(base * 1.2 + stepsKcal + trainingKcal);
-		method = "steps_and_workouts";
-	} else formula = Math.round(base * ACTIVITY_FACTOR[profile.activity_level ?? "light"]);
+	const formula = Math.round(base * ACTIVITY_FACTOR[profile.activity_level ?? "light"]);
 	const adaptive = args.adaptive ?? null;
-	const plausible = adaptive !== null && adaptive > base && adaptive < base * 2.6;
-	const w = plausible ? Math.round(Math.min(MAX_MEASURED_SHARE, Math.max(0, args.adaptiveWeight ?? .5)) * 100) / 100 : 0;
+	const plausible = adaptive !== null && adaptive >= base && adaptive <= base * 2.6;
 	return {
 		bmr: base,
 		bmrMifflin: mifflin,
@@ -57,19 +52,10 @@ function estimateTdee(args) {
 		fatPct,
 		formula,
 		adaptive: plausible ? Math.round(adaptive) : null,
-		tdee: w > 0 ? Math.round(formula * (1 - w) + adaptive * w) : formula,
-		adaptiveWeight: w,
-		method: w > 0 ? "blended" : method,
-		stepsKcal,
-		trainingKcal
+		tdee: plausible ? Math.round(adaptive) : formula,
+		method: plausible ? "measured" : "activity_level"
 	};
 }
-/**
-* Energy balance: what you ate minus what your weight says you stored.
-* 1 kg of body weight change is about 7700 kcal.
-*/
-/** The most the measured energy ever counts against the formula. */
-const MAX_MEASURED_SHARE = .95;
 /**
 * Least-squares line through daily weights: slope in kg a day, its standard error, and the scatter of the weigh-ins
 * around the line (kg). null with fewer than 3 days.
@@ -99,6 +85,10 @@ function weightLine(points) {
 		spanDays: xs.at(-1)
 	};
 }
+/**
+* Energy balance: what was eaten minus what the weight stored (or plus what it gave back), over `days`.
+* 1 kg of body weight is about 7,700 kcal (Hall 2008).
+*/
 function adaptiveTdee(avgIntakeKcal, trendChangeKg, days) {
 	return avgIntakeKcal - trendChangeKg * 7700 / days;
 }
@@ -400,14 +390,9 @@ function usableBasis(b, now = /* @__PURE__ */ new Date()) {
 	const age = basisAge(b, now);
 	return age >= 0 && age < 14 ? b : null;
 }
-/** Formula error, as a share of its value, and what a food log misses or miscounts. */
-const FORMULA_SD = .15;
+/** What a food log usually misses or miscounts, as a share of it (for the uncertainty shown). */
 const LOGGING_SD = .05;
 const avg = (xs) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
-function sessionMinutes(s) {
-	if (!s.finished_at) return 0;
-	return Math.max(0, (new Date(s.finished_at).getTime() - new Date(s.started_at).getTime()) / 6e4);
-}
 /** Midnight `n` days before `now`. */
 function before(now, n) {
 	const d = new Date(now);
@@ -440,7 +425,7 @@ function incompleteDays(food, targetKcal, notes = [], now = /* @__PURE__ */ new 
 * Daily energy needs from everything we know about the person, as of `now` (today, or a past day to rebuild the
 * history of the targets). `notes` are what the person said about past days (all logged or not).
 */
-function computeEnergy(profile, weights, steps, sessions, food, notes = [], now = /* @__PURE__ */ new Date()) {
+function computeEnergy(profile, weights, steps, _sessions, food, notes = [], now = /* @__PURE__ */ new Date()) {
 	const at = now.getTime();
 	const today = localDay(now);
 	const trend = weightTrend(dailyWeights(weights.filter((w) => new Date(w.measured_at).getTime() <= at)));
@@ -448,36 +433,27 @@ function computeEnergy(profile, weights, steps, sessions, food, notes = [], now 
 	const from14 = localDay(before(now, 14));
 	const recentSteps = steps.filter((s) => s.day >= from14 && s.day <= today && s.steps > 0);
 	const avgSteps = recentSteps.length >= 4 ? Math.round(avg(recentSteps.map((s) => s.steps))) : null;
-	const since28 = before(now, 28);
-	const recent = sessions.filter((s) => new Date(s.started_at) >= since28 && new Date(s.started_at).getTime() <= at);
-	const workoutsPerWeek = recent.length / 4;
-	const minutes = recent.map(sessionMinutes).filter((m) => m > 5 && m < 240);
-	const avgWorkoutMinutes = minutes.length ? avg(minutes) : 50;
 	const fatPct = recentFatPct(weights, now);
-	const formulaOnly = estimateTdee({
+	const start = estimateTdee({
 		profile,
 		weightKg,
-		avgSteps,
-		workoutsPerWeek,
-		avgWorkoutMinutes,
 		fatPct
 	});
-	const reference = dailyTargets(profile, weightKg, formulaOnly.tdee);
+	const reference = dailyTargets(profile, weightKg, start.tdee);
 	const skip = incompleteDays(food, (bwsTargets(profile, reference) ?? reference).kcal, notes, now);
+	const since = before(now, 35);
 	const kcalByDay = /* @__PURE__ */ new Map();
 	for (const f of food) {
 		const when = new Date(f.eaten_at);
 		const d = localDay(when);
-		if (when < since28 || d >= today || skip.has(d)) continue;
+		if (when < since || d >= today || skip.has(d)) continue;
 		kcalByDay.set(d, (kcalByDay.get(d) ?? 0) + Number(f.kcal));
 	}
 	const goodDays = [...kcalByDay];
-	let adaptive = null;
-	let adaptiveWeight = 0;
 	let measured = null;
-	const window = trend.filter((p) => new Date(p.day) >= since28);
+	const window = trend.filter((p) => new Date(p.day) >= since);
 	const line = weightLine(window);
-	if (goodDays.length >= 14 && window.length >= 4 && line && line.spanDays >= 10) {
+	if (goodDays.length >= 21 && window.length >= 8 && line && line.spanDays >= 21) {
 		const kcals = goodDays.map(([, k]) => k);
 		const mean = avg(kcals);
 		const sdKcal = Math.sqrt(kcals.reduce((a, k) => a + (k - mean) ** 2, 0) / Math.max(1, kcals.length - 1));
@@ -487,11 +463,7 @@ function computeEnergy(profile, weights, steps, sessions, food, notes = [], now 
 			logging: mean * LOGGING_SD
 		};
 		const sd = Math.sqrt(parts.intake ** 2 + parts.weight ** 2 + parts.logging ** 2);
-		const formulaSd = formulaOnly.tdee * FORMULA_SD;
 		const value = adaptiveTdee(mean, line.slopePerDay * line.spanDays, line.spanDays);
-		const share = Math.min(MAX_MEASURED_SHARE, formulaSd ** 2 / (formulaSd ** 2 + sd ** 2));
-		adaptive = value;
-		adaptiveWeight = share;
 		measured = {
 			avgKcal: Math.round(mean),
 			sdKcal: Math.round(sdKcal),
@@ -508,19 +480,14 @@ function computeEnergy(profile, weights, steps, sessions, food, notes = [], now 
 				weight: Math.round(parts.weight),
 				logging: Math.round(parts.logging)
 			},
-			formulaSd: Math.round(formulaSd),
-			share: Math.round(share * 100) / 100,
-			reliability: sd <= 200 ? "high" : sd <= 350 ? "medium" : "low"
+			reliability: sd <= 200 ? "high" : sd <= 350 ? "medium" : "low",
+			plausible: value >= start.bmr && value <= start.bmr * 2.6
 		};
 	}
 	const tdee = estimateTdee({
 		profile,
 		weightKg,
-		avgSteps,
-		workoutsPerWeek,
-		avgWorkoutMinutes,
-		adaptive,
-		adaptiveWeight,
+		adaptive: measured?.value ?? null,
 		fatPct
 	});
 	const own = dailyTargets(profile, weightKg, tdee.tdee);
@@ -538,11 +505,9 @@ function computeEnergy(profile, weights, steps, sessions, food, notes = [], now 
 		} : null,
 		checkinDue: !basis || basisAge(basis, now) >= 7,
 		avgSteps,
-		workoutsPerWeek,
-		avgWorkoutMinutes,
 		loggedFoodDays: goodDays.length,
 		weighIns: window.length,
-		leftOutDays: [...skip].filter((d) => d >= localDay(since28)).length,
+		leftOutDays: [...skip].filter((d) => d >= localDay(since)).length,
 		measured,
 		weight: {
 			source: trend.length ? "scale" : "start",
@@ -597,11 +562,7 @@ function explainTargets(profile, energy) {
 	const tdee10 = estimateTdee({
 		profile,
 		weightKg: heavier,
-		avgSteps: energy.avgSteps,
-		workoutsPerWeek: energy.workoutsPerWeek,
-		avgWorkoutMinutes: energy.avgWorkoutMinutes,
 		adaptive: tdee.adaptive,
-		adaptiveWeight: tdee.adaptiveWeight,
 		fatPct: tdee.fatPct
 	});
 	const t10 = dailyTargets(profile, heavier, tdee10.tdee);
@@ -626,25 +587,21 @@ function explainTargets(profile, energy) {
 			fatPct: tdee.fatPct,
 			used: tdee.bmr
 		},
-		moving: {
-			method: tdee.method === "blended" ? energy.avgSteps !== null ? "steps_and_workouts" : "activity_level" : tdee.method,
-			factor: energy.avgSteps === null ? ACTIVITY_FACTOR[profile.activity_level ?? "light"] : null,
-			avgSteps: energy.avgSteps,
-			stepsKcal: tdee.stepsKcal,
-			trainingKcal: tdee.trainingKcal,
-			daily: Math.round(tdee.bmr * .2),
+		start: {
+			factor: ACTIVITY_FACTOR[profile.activity_level ?? "light"],
 			formula: tdee.formula
 		},
+		method: tdee.method,
 		measured: {
 			value: tdee.adaptive,
-			share: tdee.adaptiveWeight,
+			windowDays: 35,
 			days: energy.loggedFoodDays,
 			weighIns: energy.weighIns,
 			detail: energy.measured,
 			need: {
-				days: 14,
-				weighIns: 4,
-				spanDays: 10
+				days: 21,
+				weighIns: 8,
+				spanDays: 21
 			}
 		},
 		tdee: tdee.tdee,

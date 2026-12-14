@@ -1,4 +1,4 @@
-import { adaptiveTdee, bwsTargets, dailyTargets, dailyWeights, estimateTdee, KCAL_PER_KG, localDay, MAX_MEASURED_SHARE, recentFatPct, weightLine, weightTrend, type Targets, type TdeeEstimate } from './calc'
+import { adaptiveTdee, bwsTargets, dailyTargets, dailyWeights, estimateTdee, KCAL_PER_KG, localDay, recentFatPct, weightLine, weightTrend, type Targets, type TdeeEstimate } from './calc'
 import type { SessionWithSets } from './data'
 import { calorieCheckin, type CalorieCheckin } from './calc'
 import type { BodyWeight, DailySteps, FoodDay, FoodLog, Profile, TargetBasis } from './types'
@@ -16,16 +16,16 @@ export interface Energy {
   basis: { at: string; tdee: number; weightKg: number } | null
   /** A week since the last check-in (or none yet): time to look at the targets again. */
   checkinDue: boolean
+  /** Average steps of the last 14 days (shown, not counted: the measurement already contains them). */
   avgSteps: number | null
-  workoutsPerWeek: number
-  avgWorkoutMinutes: number
+  /** Complete food days in the window (WINDOW_DAYS). */
   loggedFoodDays: number
-  /** Weigh-in days in the last 4 weeks. */
+  /** Weigh-in days in the window. */
   weighIns: number
-  /** Days of the last 4 weeks left out because their food was not all logged. */
+  /** Days of the window left out because their food was not all logged. */
   leftOutDays: number
   /** What the food log and the scale say, when there is enough of both (MIN_DAYS complete days, MIN_WEIGH_INS
-   * weigh-ins over at least MIN_SPAN days): the energy balance is the measured value in `tdee.adaptive`. */
+   * weigh-ins over at least MIN_SPAN days): the energy balance, used as it is when plausible (`tdee.adaptive`). */
   measured: Measured | null
   /** Where `weightKg` comes from: the trend of the logged weigh-ins (first of each day, smoothed), or the start
    * weight in the profile when nothing is logged. `recent`: the last weigh-in days with the trend after each. */
@@ -34,7 +34,7 @@ export interface Energy {
 
 /** The energy the body uses, measured from the food log and the scale, with how reliable it is. */
 export interface Measured {
-  /** Average kcal eaten on the complete days of the last 4 weeks, and their day-to-day spread (SD). */
+  /** Average kcal eaten on the complete days of the window, and their day-to-day spread (SD). */
   avgKcal: number
   sdKcal: number
   days: number
@@ -50,16 +50,23 @@ export interface Measured {
    * scattering around the line, and what a food log usually misses or miscounts (5%). */
   sd: number
   parts: { intake: number; weight: number; logging: number }
-  /** The formula's own uncertainty (people of the same size differ by about 15%). */
-  formulaSd: number
-  /** How much the measurement counts: formulaSd² ÷ (formulaSd² + sd²), at most 95%. */
-  share: number
   reliability: 'high' | 'medium' | 'low'
+  /** Below the energy at rest or far above it: the food log is likely missing food, and the starting estimate stays. */
+  plausible: boolean
 }
 
-/** Weigh-ins (days) and their span before the measurement counts. */
-export const MIN_WEIGH_INS = 4
-export const MIN_SPAN = 10
+/**
+ * The window the energy is measured over: the last 5 whole weeks. With daily weigh-ins, more than 28 days are needed
+ * to measure the energy balance within about ±300 kcal a day (Hall & Chow 2011); a person's usual intake takes about
+ * 31 days of food records to know within 10% (Basiotis et al. 1987); and whole weeks even out the weekend swing of
+ * weight and food (Orsama et al. 2014; Racette et al. 2008). Five weeks cover all three and still follow a change
+ * within a month or so.
+ */
+export const WINDOW_DAYS = 35
+/** Before the measurement is used: complete food days, weigh-in days, and the days between the first and last of them. */
+export const MIN_DAYS = 21
+export const MIN_WEIGH_INS = 8
+export const MIN_SPAN = 21
 /** Days between weekly check-ins; past twice that, targets from an old check-in are no longer used. */
 export const CHECKIN_DAYS = 7
 export const BASIS_MAX_DAYS = 14
@@ -75,8 +82,7 @@ export function usableBasis(b: TargetBasis | null | undefined, now = new Date())
   return age >= 0 && age < BASIS_MAX_DAYS ? b : null
 }
 
-/** Formula error, as a share of its value, and what a food log misses or miscounts. */
-export const FORMULA_SD = 0.15
+/** What a food log usually misses or miscounts, as a share of it (for the uncertainty shown). */
 export const LOGGING_SD = 0.05
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
@@ -93,10 +99,6 @@ function before(now: Date, n: number): Date {
   d.setDate(d.getDate() - n)
   return d
 }
-
-/** Complete days of food before the measured energy counts at all, and before it counts its most (80%). */
-export const MIN_DAYS = 14
-export const FULL_DAYS = 28
 
 /** Under this share of the calorie target, a day counts as logged only in part, unless the person said it was all. */
 export const INCOMPLETE_SHARE = 0.7
@@ -131,7 +133,7 @@ export function computeEnergy(
   profile: Profile,
   weights: BodyWeight[],
   steps: DailySteps[],
-  sessions: SessionWithSets[],
+  _sessions: SessionWithSets[],
   food: Pick<FoodLog, 'eaten_at' | 'kcal'>[],
   notes: Pick<FoodDay, 'day' | 'status'>[] = [],
   now = new Date(),
@@ -145,33 +147,25 @@ export function computeEnergy(
   const recentSteps = steps.filter((s) => s.day >= from14 && s.day <= today && s.steps > 0)
   const avgSteps = recentSteps.length >= 4 ? Math.round(avg(recentSteps.map((s) => s.steps))) : null
 
-  const since28 = before(now, 28)
-  const recent = sessions.filter((s) => new Date(s.started_at) >= since28 && new Date(s.started_at).getTime() <= at)
-  const workoutsPerWeek = recent.length / 4
-  const minutes = recent.map(sessionMinutes).filter((m) => m > 5 && m < 240)
-  const avgWorkoutMinutes = minutes.length ? avg(minutes) : 50
-
   const fatPct = recentFatPct(weights, now)
-  // The formula's target first: "under 70%" is measured against it.
-  const formulaOnly = estimateTdee({ profile, weightKg, avgSteps, workoutsPerWeek, avgWorkoutMinutes, fatPct })
-  const reference = dailyTargets(profile, weightKg, formulaOnly.tdee)
+  // The starting estimate's target first: "under 70%" is measured against it.
+  const start = estimateTdee({ profile, weightKg, fatPct })
+  const reference = dailyTargets(profile, weightKg, start.tdee)
   const skip = incompleteDays(food, (bwsTargets(profile, reference) ?? reference).kcal, notes, now)
 
-  // Adaptive estimate: the complete days of the last 4 weeks (not today) against the weight trend of the same
-  // weeks. It counts from 14 such days (two weekends) and 4 weigh-ins, and more and more up to 4 weeks: a reliable
-  // measurement needs about 28 days of food and weight (Hall & Chow 2011; Basiotis et al. 1987).
+  // The energy balance over the window (not today): the average of the complete days, minus what the weight stored
+  // (the slope of the weigh-ins × 7,700 kcal per kg, Hall 2008), or plus what it gave back.
+  const since = before(now, WINDOW_DAYS)
   const kcalByDay = new Map<string, number>()
   for (const f of food) {
     const when = new Date(f.eaten_at)
     const d = localDay(when)
-    if (when < since28 || d >= today || skip.has(d)) continue
+    if (when < since || d >= today || skip.has(d)) continue
     kcalByDay.set(d, (kcalByDay.get(d) ?? 0) + Number(f.kcal))
   }
   const goodDays = [...kcalByDay]
-  let adaptive: number | null = null
-  let adaptiveWeight = 0
   let measured: Measured | null = null
-  const window = trend.filter((p) => new Date(p.day) >= since28)
+  const window = trend.filter((p) => new Date(p.day) >= since)
   const line = weightLine(window)
   if (goodDays.length >= MIN_DAYS && window.length >= MIN_WEIGH_INS && line && line.spanDays >= MIN_SPAN) {
     const kcals = goodDays.map(([, k]) => k)
@@ -183,11 +177,7 @@ export function computeEnergy(
       logging: mean * LOGGING_SD,
     }
     const sd = Math.sqrt(parts.intake ** 2 + parts.weight ** 2 + parts.logging ** 2)
-    const formulaSd = formulaOnly.tdee * FORMULA_SD
     const value = adaptiveTdee(mean, line.slopePerDay * line.spanDays, line.spanDays)
-    const share = Math.min(MAX_MEASURED_SHARE, formulaSd ** 2 / (formulaSd ** 2 + sd ** 2))
-    adaptive = value
-    adaptiveWeight = share
     measured = {
       avgKcal: Math.round(mean),
       sdKcal: Math.round(sdKcal),
@@ -200,13 +190,12 @@ export function computeEnergy(
       value: Math.round(value),
       sd: Math.round(sd),
       parts: { intake: Math.round(parts.intake), weight: Math.round(parts.weight), logging: Math.round(parts.logging) },
-      formulaSd: Math.round(formulaSd),
-      share: Math.round(share * 100) / 100,
       reliability: sd <= 200 ? 'high' : sd <= 350 ? 'medium' : 'low',
+      plausible: value >= start.bmr && value <= start.bmr * 2.6,
     }
   }
 
-  const tdee = estimateTdee({ profile, weightKg, avgSteps, workoutsPerWeek, avgWorkoutMinutes, adaptive, adaptiveWeight, fatPct })
+  const tdee = estimateTdee({ profile, weightKg, adaptive: measured?.value ?? null, fatPct })
   const own = dailyTargets(profile, weightKg, tdee.tdee)
   // The targets move once a week: worked out from the energy and weight of the last check-in, with today's settings
   // (a new goal or pace counts at once). The energy itself is worked out every day.
@@ -220,11 +209,9 @@ export function computeEnergy(
     basis: basis ? { at: basis.at, tdee: Number(basis.tdee), weightKg: Number(basis.weight_kg) } : null,
     checkinDue: !basis || basisAge(basis, now) >= CHECKIN_DAYS,
     avgSteps,
-    workoutsPerWeek,
-    avgWorkoutMinutes,
     loggedFoodDays: goodDays.length,
     weighIns: window.length,
-    leftOutDays: [...skip].filter((d) => d >= localDay(since28)).length,
+    leftOutDays: [...skip].filter((d) => d >= localDay(since)).length,
     measured,
     weight: { source: trend.length ? 'scale' : 'start', recent: trend.slice(-5) },
   }
@@ -304,7 +291,7 @@ export const asksCheckin = (p: Profile) => (p.kcal_source ?? 'forza') !== 'bws' 
 
 export function weeklyCheckin(profile: Profile, energy: Energy, weights: BodyWeight[], now = new Date()): WeeklyCheckin {
   const nudge = calorieCheckin(profile, weights, now)
-  const measured = energy.measured !== null && energy.tdee.adaptiveWeight > 0
+  const measured = energy.tdee.method === 'measured'
   const current = profile.kcal_adjust ?? 0
   const forza = (profile.kcal_source ?? 'forza') === 'forza'
   const adjust = !forza ? current : measured ? 0 : nudge.verdict === 'not_enough_data' ? current : current + nudge.change

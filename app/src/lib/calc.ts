@@ -59,58 +59,40 @@ export interface TdeeEstimate {
   bmrLean: number | null
   /** The body fat % used for it. */
   fatPct: number | null
-  /** Estimate from profile + logged steps and workouts. */
+  /** The starting estimate: at rest × the activity level of the profile. Used only until the food log and the scale
+   * measure the real number. */
   formula: number
-  /** Estimate from food logged vs weight change, when there is enough data. */
+  /** Measured from the food logged and the weight trend (energy.ts), when there is enough data and it is plausible. */
   adaptive: number | null
-  /** The number we use. */
+  /** The number we use: the measured one when there is one, else the starting estimate. */
   tdee: number
-  /** How much the measured value counts in it (0 = the formula only, at most 0.8). */
-  adaptiveWeight: number
-  method: 'activity_level' | 'steps_and_workouts' | 'blended'
-  stepsKcal: number
-  trainingKcal: number
+  method: 'activity_level' | 'measured'
 }
 
+/**
+ * The energy the body uses in a day. Measured from the food log and the scale when there is enough of both
+ * (`adaptive`, worked out in energy.ts); until then a starting estimate from the profile: the energy at rest times
+ * the activity level the person chose. Steps and workouts are not added: the measurement already contains them.
+ */
 export function estimateTdee(args: {
   profile: Profile
   weightKg: number
-  avgSteps: number | null
-  workoutsPerWeek: number
-  avgWorkoutMinutes: number
   adaptive?: number | null
-  /** How much the measured value should count (0–0.8), from how much was logged. Default 0.5. */
-  adaptiveWeight?: number
   /** A recent body fat %, from the scale. */
   fatPct?: number | null
 }): TdeeEstimate {
-  const { profile, weightKg, avgSteps, workoutsPerWeek, avgWorkoutMinutes } = args
+  const { profile, weightKg } = args
   const mifflin = bmr(profile, weightKg)
   const fatPct = args.fatPct ?? null
   // Two formulas agree better than one: with the scale's body fat, the average of the formula from weight and
   // height and the one from lean mass (a muscular person burns more at rest than one of the same weight with more fat).
   const lean = fatPct !== null ? bmrLean(weightKg, fatPct) : null
   const base = lean !== null ? Math.round((mifflin + lean) / 2) : mifflin
-  let formula: number
-  let stepsKcal = 0
-  let trainingKcal = 0
-  let method: TdeeEstimate['method'] = 'activity_level'
-  if (avgSteps !== null) {
-    // ~0.04 kcal per step for a 70 kg person, scaled by weight.
-    stepsKcal = Math.round(avgSteps * 0.04 * (weightKg / 70))
-    // Weight training ~ 5 MET; subtract the 1 MET already counted at rest.
-    trainingKcal = Math.round(((workoutsPerWeek * avgWorkoutMinutes) / 60) * 4 * weightKg / 7)
-    formula = Math.round(base * 1.2 + stepsKcal + trainingKcal)
-    method = 'steps_and_workouts'
-  } else {
-    formula = Math.round(base * ACTIVITY_FACTOR[profile.activity_level ?? 'light'])
-  }
+  const formula = Math.round(base * ACTIVITY_FACTOR[profile.activity_level ?? 'light'])
   const adaptive = args.adaptive ?? null
-  const plausible = adaptive !== null && adaptive > base && adaptive < base * 2.6
-  // The more reliable the measurement (energy.ts: inverse-variance weighting), the more it counts: a formula knows
-  // people in general, the food log and the scale know this person. Never all of it.
-  // Rounded to whole percent first, so the explanation's arithmetic (formula × (1 − share) + measured × share) adds up.
-  const w = plausible ? Math.round(Math.min(MAX_MEASURED_SHARE, Math.max(0, args.adaptiveWeight ?? 0.5)) * 100) / 100 : 0
+  // Below the energy at rest, or far above any real life, the food log is missing food (or counting it twice):
+  // the starting estimate stays.
+  const plausible = adaptive !== null && adaptive >= base && adaptive <= base * 2.6
   return {
     bmr: base,
     bmrMifflin: mifflin,
@@ -118,20 +100,11 @@ export function estimateTdee(args: {
     fatPct,
     formula,
     adaptive: plausible ? Math.round(adaptive) : null,
-    tdee: w > 0 ? Math.round(formula * (1 - w) + adaptive! * w) : formula,
-    adaptiveWeight: w,
-    method: w > 0 ? 'blended' : method,
-    stepsKcal,
-    trainingKcal,
+    tdee: plausible ? Math.round(adaptive) : formula,
+    method: plausible ? 'measured' : 'activity_level',
   }
 }
 
-/**
- * Energy balance: what you ate minus what your weight says you stored.
- * 1 kg of body weight change is about 7700 kcal.
- */
-/** The most the measured energy ever counts against the formula. */
-export const MAX_MEASURED_SHARE = 0.95
 
 /**
  * Least-squares line through daily weights: slope in kg a day, its standard error, and the scatter of the weigh-ins
@@ -159,6 +132,10 @@ export function weightLine(points: { day: string; kg: number }[]): { slopePerDay
   return { slopePerDay: slope, se: scatter / Math.sqrt(sxx), scatter, spanDays: xs.at(-1)! }
 }
 
+/**
+ * Energy balance: what was eaten minus what the weight stored (or plus what it gave back), over `days`.
+ * 1 kg of body weight is about 7,700 kcal (Hall 2008).
+ */
 export function adaptiveTdee(avgIntakeKcal: number, trendChangeKg: number, days: number): number {
   return avgIntakeKcal - (trendChangeKg * 7700) / days
 }

@@ -204,32 +204,30 @@ The calorie target is built in five explainable steps, shown in the app with the
    (women), using the smoothed trend weight. When a smart scale gave body fat in the last 90 days (the median of
    the last 5 readings), Katch-McArdle `370 + 21.6 × lean mass` is averaged in: it knows that muscle burns more
    than fat at the same weight, and the average keeps a scale's rough fat reading from counting for everything.
-2. **Moving**: with steps from the phone, `BMR × 1.2` (daily basics) + walking (0.04 kcal per step for
-   70 kg, scaled by weight) + training (≈ 4 kcal per kg of body weight per hour above rest, averaged over the
-   week); without steps, `BMR ×` the activity factor the person chose (1.2–1.9).
-3. **Measured from the food log and the scale, as much as it is reliable**: from the last 4 weeks (never
-   today, never a day not all logged), `measured = average intake − slope × 7,700 kcal`, where the slope (kg a
-   day) is the least-squares line through the day's first weigh-ins (not the first and last trend values:
-   one salty dinner moves an end point, hardly a line). Its uncertainty (one SD) is
+2. **Starting estimate**: `BMR ×` the activity factor the person chose (1.2–1.9). Steps and workouts are not
+   added: they are already inside the measured energy below, and a formula for them added error without making
+   the estimate personal. It is only used until the energy is measured (or while the measurement is not
+   plausible). Onboarding uses the same.
+3. **Measured from the food log and the scale**: from the last 5 whole weeks (`WINDOW_DAYS = 35`; never
+   today, never a day not all logged), `measured = average intake − slope × 7,700 kcal` (Hall, *Int J Obes*
+   2008), where the slope (kg a day) is the least-squares line through the day's first weigh-ins (not the first
+   and last trend values: one salty dinner moves an end point, hardly a line). It is used **as it is**, with no
+   blend with the formula, once there are 21 complete days and weigh-ins on 8 days spanning at least 21 days,
+   and only when plausible (between the resting energy and 2.6 times it; otherwise the starting estimate
+   stays). Its uncertainty (one SD) is shown, not used to weigh anything:
    `√((SD of daily intake ÷ √days)² + (slope SE × 7,700)² + (5% of intake)²)`: food varying from day to day,
    weigh-ins scattering around the line (at least 0.3 kg, so a perfect line claims no false certainty) and what
-   a food log usually misses or miscounts. The formula is taken as uncertain by 15% (people of the same size
-   differ about that much), and the two are combined by inverse-variance weighting:
-   `share = formula SD² ÷ (formula SD² + measured SD²)` (at most 95%, rounded to whole percent),
-   `TDEE = formula × (1 − share) + measured × share`. It counts from 14 complete days (two weekends) and
-   4 weigh-ins spanning at least 10 days, and only when plausible (between the resting energy and 2.6 times
-   it). Reliability: high up to ±200 kcal, medium up to ±350, low beyond. A month of complete days with
-   weigh-ins every 1–3 days measures within about ±130–150 kcal, so it counts 85–90%; weekly weigh-ins give
-   about ±190 (≈ 78%). The explainer (app and Coach) shows every number: average eaten and its spread, the
-   line in kg a week, the measured value ± uncertainty with its three parts, the share and the blend.
-   **Why 4 weeks**: water, salt and digestion move the scale by about 0.5 kg from day to day, and weight
-   follows a weekly rhythm (up at the weekend, down in the week); with daily weigh-ins, more than 28 days are
-   needed to measure the energy balance within about ±300 kcal a day (Hall & Chow, *Am J Clin Nutr* 2011), and
-   about a month of food records to know someone's usual intake within 10% (Basiotis et al., *J Nutr* 1987).
-   A 0.5 kg water swing on the last weigh-in moves a 1-week measurement by 550 kcal a day, a 4-week one by
-   138; a line through all the weigh-ins is steadier still. Before 2 weeks the measurement is too noisy to
-   help, so the formula stands alone. The
-   explainer links to the two lessons that tell this with examples (below).
+   a food log usually misses or miscounts. Reliability: high up to ±200 kcal, medium up to ±350, low beyond.
+   The explainer (app and Coach) shows every number: average eaten and its spread, the line in kg a week, the
+   measured value ± uncertainty with its three parts, and the sources (with DOI links).
+   **Why 5 weeks**: with daily weigh-ins, more than 28 days are needed to measure the energy balance within
+   about ±300 kcal a day (Hall & Chow, *Am J Clin Nutr* 2011); about 31 days of food records are needed to know
+   someone's usual intake within 10% (Basiotis et al., *J Nutr* 1987); and weight and intake follow a weekly
+   rhythm, up at the weekend (Orsama et al., *Obes Facts* 2014; Racette et al., *Obesity* 2008), so the window is
+   whole weeks: 5 is the first whole number of weeks over 28 days. A 0.5 kg water swing on the last weigh-in
+   moves a 1-week measurement by 550 kcal a day, a 5-week one by 110; a line through all the weigh-ins is
+   steadier still. The 3-week minimum (21 complete days, three weekends) keeps a few scattered days from
+   replacing the estimate. The explainer links to the two lessons that tell this with examples (below).
 4. **Goal and pace**: a daily difference from TDEE, chosen as a pace (*Food → Adjust*, Settings, or
    the coach). Fat loss is a share of the body weight a week: 0.25 / **0.5** / 0.75% (slow / **normal** / fast),
    `deficit = share × trend weight × 7,700 kcal ÷ 7` (normal at 80 kg: 0.4 kg a week, 440 kcal a day), at most
@@ -726,8 +724,8 @@ Two tracks of infographics, in English and Italian:
   (protein at breakfast, vegetables first, the "carbs as a side" plate, a protein snack instead of a sweet
   one), moving more, sleep, ten small habits.
 - **Expert lessons** (8): glycogen, meal timing, creatine, progressive overload, protein timing, recovery,
-  **why measuring your energy takes 4 weeks** (four weeks of weigh-ins against their trend, how far a salty
-  dinner moves the result after 1–4 weeks, what Forza! does each week) and **same weight, different energy**
+  **why measuring your energy takes 5 weeks** (four weeks of weigh-ins against their trend, how far a salty
+  dinner moves the result after 1–5 weeks, what Forza! does each week) and **same weight, different energy**
   (two people of 70 kg using 2,390 and 1,645 kcal: rest from fat-free mass, daily movement, training,
   digestion; then muscle, NEAT, age, long diets and what stays unexplained).
 
