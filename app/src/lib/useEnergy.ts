@@ -2,15 +2,15 @@ import { useEffect, useMemo } from 'react'
 import { useApp } from './auth'
 import { localDay } from './calc'
 import { getFood, getFoodDays, getSessions, getSteps, getWeights, saveTargetDay, useAsync } from './data'
-import { asksCheckin, basisNow, computeEnergy, type Energy } from './energy'
+import { asksCheckin, basisNow, computeEnergy, WINDOW_DAYS, type Energy } from './energy'
 
 /**
- * Loads what's needed for the daily energy estimate (plus 28 days of food, and what the person said about past
+ * Loads what's needed for the daily energy estimate (plus the food of the measuring window, and what the person said about past
  * days: a day not all logged is left out).
  */
 export function useEnergy() {
   const { profile } = useApp()
-  const q = useAsync(() => Promise.all([getWeights(120), getSteps(30), getSessions(60), getFood(28), getFoodDays(60).catch(() => [])]), [])
+  const q = useAsync(() => Promise.all([getWeights(120), getSteps(30), getSessions(60), getFood(WINDOW_DAYS + 1), getFoodDays(60).catch(() => [])]), [])
   const energy = useMemo(() => {
     if (!q.data || !profile) return null
     const [weights, steps, sessions, food, notes] = q.data

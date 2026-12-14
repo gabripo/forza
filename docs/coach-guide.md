@@ -219,22 +219,27 @@ Forza!: **Settings → Connect Health & scale → Import a history file**.
 *Not imported:* height and age (Build With Science does not show them) and progress photos. The food
 diary arrives through Health Connect (step 4), or is read on their phone (below).
 
-**On an iPhone.** An iPhone lets no app read another app's screens, so workouts with their sets, the plan and
-Build With Science's targets cannot be brought over. What Build With Science+ shares with Apple Health does
-come in, through the **Forza Sync** shortcut, to compare with the rest of the family:
+**On an iPhone.** An iPhone lets no app read another app's screens, so the sets of each workout, the plan and
+Build With Science's targets cannot be brought over. Everything Build With Science+ shares with Apple Health does
+come in, by itself, through the **Forza Sync** shortcut. Set it up once, then the person only uses BWS+:
 
 1. Add the person as usual (section 3) and sign in their iPhone with the QR code.
-2. On their iPhone, in **BWS+**: **Profile Settings → Integrations → Share Nutrition to Apple Health** on.
-3. Set up the **Forza Sync** shortcut with the optional **meals** part
-   ([guide](apple-shortcut.md#build-the-shortcut)), and the daily automation. Run it once and check the
-   notification: *Forza! ✓ … 5 meals*.
-4. In Coach → the person → **Profile → Calorie target from → A number set by hand**: write the daily calories
+2. On their iPhone, in **BWS+**: **Profile Settings → Integrations → Share Nutrition to Apple Health** on. For their
+   workouts to reach Apple Health, they log them on the **Apple Watch** with BWS+ (check once in **Health → Browse →
+   Activity → Workouts** that they appear there).
+3. Set up the **Forza Sync** shortcut with its optional **workouts** and **meals** parts
+   ([guide](apple-shortcut.md#build-the-shortcut)). Run it once and check the notification:
+   *Forza! ✓ … 2 workouts, 5 meals*.
+4. Add its two automations ([guide](apple-shortcut.md#make-it-automatic)): **when BWS+ is closed** and **daily**,
+   both *Run Immediately*. From then on every workout and meal arrives a moment after they leave BWS+.
+5. In Coach → the person → **Profile → Calorie target from → A number set by hand**: write the daily calories
    and protein shown in BWS+, so the alerts compare against their real target. Change it when BWS+ changes it
    at a check-in.
 
-Their weigh-ins and steps come from Apple Health anyway (BWS+ reads them from there too); walks and runs
-recorded on an Apple Watch come with the shortcut's optional workouts. Meals show as *BWS+ · 08:30* with
-their calories and macros, without the foods' names (Apple Health does not pass them on).
+What arrives: weigh-ins and steps (BWS+ reads them from Apple Health too); every strength workout as a Forza!
+workout with its date and length, named *Build With Science*, counted in the week and in the energy the body uses
+(without exercises and sets); walks and runs as activities; meals as *BWS+ · 08:30* with their calories and macros,
+without the foods' names (Apple Health does not pass them on).
 
 For their past workouts with every set, Build With Science's support sends a full export on request (in-app
 chat), or Coach can read them from an Android phone signed in to the same BWS+ account (steps above).
@@ -296,8 +301,8 @@ Open Forza! Coach whenever you like:
   they logged, with the app's own rules, as each card was in the morning: they may have closed a card unread.
   On your phone, as the family coach: **Family → Alerts** under each person's name shows the same.
 - **People → Daily targets → Recalibrate to maintenance**: everyone's calories and macros worked out again for
-  keeping their weight, from the food they log against their weight over the last 4 weeks (the formula from steps
-  and workouts fills in where the log is short). For each person you see the targets now and at maintenance, and
+  keeping their weight, from the food they log against their weight over the last 5 weeks (the formula from the
+  activity level stands in until the log has 3 weeks of complete days). For each person you see the targets now and at maintenance, and
   why: what they ate on complete days, how their weight moved, the formula, and what is removed (the goal, the
   weekly check-ins, your adjustment, a number set by hand). Tick who to change and save. People who follow
   Build With Science's targets are left as they are.

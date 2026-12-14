@@ -3499,8 +3499,8 @@
    "emoji": "📅",
    "tone": "blue",
    "title": {
-    "en": "Why measuring your energy takes 4 weeks",
-    "it": "Perché misurare la tua energia richiede 4 settimane"
+    "en": "Why measuring your energy takes 5 weeks",
+    "it": "Perché misurare la tua energia richiede 5 settimane"
    },
    "subtitle": {
     "en": "Food log + scale reveal your real need, with a little patience",
@@ -3510,8 +3510,8 @@
     {
      "type": "intro",
      "text": {
-      "en": "The energy your body uses in a day (TDEE) can be measured at home: what you eat, minus what your weight stores or loses (about 7,700 kcal per kg). Simple, but only with good data: about 4 weeks of complete food logs and regular weigh-ins.",
-      "it": "L’energia che il tuo corpo usa in un giorno (TDEE) si può misurare a casa: quello che mangi, meno quello che il peso accumula o perde (circa 7.700 kcal per kg). Semplice, ma solo con buoni dati: circa 4 settimane di diario completo e pesate regolari."
+      "en": "The energy your body uses in a day (TDEE) can be measured at home: what you eat, minus what your weight stores or loses (about 7,700 kcal per kg). Simple, but only with good data: about 5 weeks of complete food logs and regular weigh-ins.",
+      "it": "L’energia che il tuo corpo usa in un giorno (TDEE) si può misurare a casa: quello che mangi, meno quello che il peso accumula o perde (circa 7.700 kcal per kg). Semplice, ma solo con buoni dati: circa 5 settimane di diario completo e pesate regolari."
      }
     },
     {
@@ -3537,8 +3537,8 @@
         "it": "Cosa ha fatto la tendenza del peso"
        },
        "text": {
-        "en": "−1 kg in 4 weeks = 7,700 kcal taken from the body’s stores: 275 kcal a day.",
-        "it": "−1 kg in 4 settimane = 7.700 kcal prese dalle riserve del corpo: 275 kcal al giorno."
+        "en": "−1 kg in 5 weeks = 7,700 kcal taken from the body’s stores: 220 kcal a day.",
+        "it": "−1 kg in 5 settimane = 7.700 kcal prese dalle riserve del corpo: 220 kcal al giorno."
        }
       },
       {
@@ -3547,8 +3547,8 @@
         "it": "La tua energia"
        },
        "text": {
-        "en": "1,900 + 275 = 2,175 kcal a day: what your body really used.",
-        "it": "1.900 + 275 = 2.175 kcal al giorno: quello che il tuo corpo ha usato davvero."
+        "en": "1,900 + 220 = 2,120 kcal a day: what your body really used. Steps and workouts are already in it.",
+        "it": "1.900 + 220 = 2.120 kcal al giorno: quello che il tuo corpo ha usato davvero. Passi e allenamenti sono già dentro."
        }
       }
      ]
@@ -3591,14 +3591,21 @@
         "it": "Dopo 4 settimane"
        },
        "value": 138
+      },
+      {
+       "label": {
+        "en": "After 5 weeks",
+        "it": "Dopo 5 settimane"
+       },
+       "value": 110
       }
      ]
     },
     {
      "type": "cards",
      "title": {
-      "en": "Why 4 weeks",
-      "it": "Perché 4 settimane"
+      "en": "Why 5 weeks",
+      "it": "Perché 5 settimane"
      },
      "cols": 2,
      "items": [
@@ -3633,8 +3640,8 @@
         "it": "Il cibo cambia ogni giorno"
        },
        "text": {
-        "en": "One day 1,500 kcal, the next 2,600: about a month of records is needed to know someone’s usual intake within 10%.",
-        "it": "Un giorno 1.500 kcal, il giorno dopo 2.600: serve circa un mese di diario per conoscere l’assunzione abituale di qualcuno entro il 10%."
+        "en": "One day 1,500 kcal, the next 2,600: about 31 days of records are needed to know someone’s usual intake within 10%.",
+        "it": "Un giorno 1.500 kcal, il giorno dopo 2.600: servono circa 31 giorni di diario per conoscere l’assunzione abituale di qualcuno entro il 10%."
        },
        "tone": "green"
       },
@@ -3662,45 +3669,34 @@
       {
        "emoji": "📝",
        "time": {
-        "en": "Week 1",
-        "it": "Settimana 1"
+        "en": "Weeks 1–2",
+        "it": "Settimane 1–2"
        },
        "text": {
-        "en": "The formula only (weight, height, age, steps, workouts). Your meals and weigh-ins are collected, not used yet.",
-        "it": "Solo la formula (peso, altezza, età, passi, allenamenti). Pasti e pesate vengono raccolti, non ancora usati."
+        "en": "A starting estimate: energy at rest (weight, height, age) × the activity level of your profile. Your meals and weigh-ins are collected, not used yet.",
+        "it": "Una stima di partenza: energia a riposo (peso, altezza, età) × il livello di attività del profilo. Pasti e pesate vengono raccolti, non ancora usati."
        }
       },
       {
        "emoji": "⚖️",
        "time": {
-        "en": "After 2 weeks",
-        "it": "Dopo 2 settimane"
-       },
-       "text": {
-        "en": "With 14 complete days and 4 weigh-ins your own measurement starts to count, as much as it is reliable.",
-        "it": "Con 14 giornate complete e 4 pesate la tua misura inizia a contare, quanto è affidabile."
-       }
-      },
-      {
-       "emoji": "📈",
-       "time": {
         "en": "After 3 weeks",
         "it": "Dopo 3 settimane"
        },
        "text": {
-        "en": "More days and weigh-ins, a smaller uncertainty: the target moves towards your real need.",
-        "it": "Più giorni e pesate, meno incertezza: l’obiettivo si avvicina al tuo fabbisogno reale."
+        "en": "With 21 complete days and weigh-ins on 8 days, spread over 3 weeks, your own measurement replaces the estimate.",
+        "it": "Con 21 giornate complete e pesate in 8 giorni, distribuite su 3 settimane, la tua misura sostituisce la stima."
        }
       },
       {
        "emoji": "🎯",
        "time": {
-        "en": "After 4 weeks",
-        "it": "Dopo 4 settimane"
+        "en": "After 5 weeks",
+        "it": "Dopo 5 settimane"
        },
        "text": {
-        "en": "A month of complete days and frequent weigh-ins: usually within ±150 kcal, so it counts 85–90%. Always on the last 4 weeks, so it follows you as you change.",
-        "it": "Un mese di giornate complete e pesate frequenti: di solito entro ±150 kcal, quindi conta per l’85–90%. Sempre sulle ultime 4 settimane, così ti segue mentre cambi."
+        "en": "The whole window: with complete days and frequent weigh-ins, usually within ±150 kcal. Always on the last 5 weeks, so it follows you as you change.",
+        "it": "La finestra intera: con giornate complete e pesate frequenti, di solito entro ±150 kcal. Sempre sulle ultime 5 settimane, così ti segue mentre cambi."
        }
       }
      ]
@@ -3752,7 +3748,8 @@
     "basiotis1987",
     "orsama2014",
     "racette2008",
-    "hall2008"
+    "hall2008",
+    "mifflin1990"
    ],
    "quiz": [
     {
@@ -3762,8 +3759,8 @@
      },
      "options": [
       {
-       "en": "About 4 weeks of complete logs and weigh-ins",
-       "it": "Circa 4 settimane di diario completo e pesate"
+       "en": "About 5 weeks of complete logs and weigh-ins",
+       "it": "Circa 5 settimane di diario completo e pesate"
       },
       {
        "en": "3 days",
@@ -3776,8 +3773,8 @@
      ],
      "answer": 0,
      "why": {
-      "en": "Water and weekends move the scale more than a week of real change: studies need about 28 days.",
-      "it": "Acqua e fine settimana spostano la bilancia più di una settimana di cambiamento vero: gli studi indicano circa 28 giorni."
+      "en": "Water and weekends move the scale more than a week of real change: studies need more than 28 days, and whole weeks even out the weekends.",
+      "it": "Acqua e fine settimana spostano la bilancia più di una settimana di cambiamento vero: gli studi indicano più di 28 giorni, e le settimane intere compensano i fine settimana."
      }
     },
     {
@@ -4605,6 +4602,14 @@
    "title": "What is the required energy deficit per unit weight loss?",
    "journal": "International Journal of Obesity 32(3):573–576",
    "url": "https://doi.org/10.1038/sj.ijo.0803720"
+  },
+  {
+   "id": "mifflin1990",
+   "authors": "Mifflin MD et al.",
+   "year": 1990,
+   "title": "A new predictive equation for resting energy expenditure in healthy individuals",
+   "journal": "American Journal of Clinical Nutrition 51(2):241–247",
+   "url": "https://doi.org/10.1093/ajcn/51.2.241"
   },
   {
    "id": "johnstone2005",

@@ -16,13 +16,13 @@ export const MAINTENANCE = { goal: 'maintain', goal_pace: 'normal', kcal_source:
 
 const targetsOf = (t) => ({ kcal: t.kcal, protein_g: t.protein_g, carbs_g: t.carbs_g, fat_g: t.fat_g })
 
-/** What the energy estimate reads, for one person (as on their phone: 120 days of weight, 28 of food). */
+/** What the energy estimate reads, for one person (as on their phone: 120 days of weight, the 5 weeks of food the energy is measured over). */
 async function inputs(db, id) {
   const [weights, steps, sessions, food, notes] = await Promise.all([
     db.from('body_weights').select('measured_at, weight_kg, body_fat_pct').eq('user_id', id).gte('measured_at', iso(120)).order('measured_at').limit(5000),
     db.from('daily_steps').select('day, steps').eq('user_id', id).gte('day', iso(30).slice(0, 10)),
     db.from('workout_sessions').select('started_at, finished_at').eq('user_id', id).gte('started_at', iso(60)),
-    db.from('food_logs').select('eaten_at, kcal').eq('user_id', id).gte('eaten_at', iso(29)).limit(5000),
+    db.from('food_logs').select('eaten_at, kcal').eq('user_id', id).gte('eaten_at', iso(36)).limit(5000),
     db.from('food_days').select('day, status').eq('user_id', id).gte('day', iso(60).slice(0, 10)),
   ])
   return { weights: check(weights), steps: check(steps), sessions: check(sessions), food: check(food), notes: notes.data ?? [] }
@@ -44,15 +44,9 @@ export function proposal(profile, data) {
       bmr: next.tdee.bmr,
       formula: next.tdee.formula,
       method: next.tdee.method,
-      stepsKcal: next.tdee.stepsKcal,
-      trainingKcal: next.tdee.trainingKcal,
-      avgSteps: next.avgSteps,
-      workoutsPerWeek: next.workoutsPerWeek,
-      avgWorkoutMinutes: Math.round(next.avgWorkoutMinutes),
       activity: profile.activity_level,
       measured: next.measured,
       adaptive: next.tdee.adaptive,
-      adaptiveWeight: next.tdee.adaptiveWeight,
       tdee: next.tdee.tdee,
       loggedFoodDays: next.loggedFoodDays,
       leftOutDays: next.leftOutDays,

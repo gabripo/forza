@@ -601,7 +601,7 @@ test('adb: when uiautomator never answers, the screen is read through the Forza!
   assert.deepEqual(await d.dump(), [])
 })
 
-test('measured energy: least-squares line through the weigh-ins, an uncertainty, and a share by reliability', async () => {
+test('measured energy: least-squares line through the weigh-ins, an uncertainty, used as it is when plausible', async () => {
   const { computeEnergy, explainTargets } = await import('../../shared/energy.mjs')
   const now = new Date('2026-12-12T09:00:00')
   const day = (n, h) => {
@@ -623,16 +623,30 @@ test('measured energy: least-squares line through the weigh-ins, an uncertainty,
   assert.equal(m.parts.logging, 100)
   assert.ok(Math.abs(m.sd - Math.hypot(m.parts.intake, m.parts.weight, m.parts.logging)) <= 1)
   assert.equal(m.reliability, 'high')
-  // Share: formula² ÷ (formula² + measured²); the energy used is the blend.
-  assert.ok(Math.abs(m.share - m.formulaSd ** 2 / (m.formulaSd ** 2 + m.sd ** 2)) < 0.01)
-  assert.ok(Math.abs(e.tdee.tdee - Math.round(e.tdee.formula * (1 - e.tdee.adaptiveWeight) + e.tdee.adaptive * e.tdee.adaptiveWeight)) <= 1)
+  // Measured and plausible: used as it is, with no formula, steps or workouts mixed in.
+  assert.equal(e.tdee.method, 'measured')
+  assert.equal(e.tdee.tdee, Math.round(m.value))
   const b = explainTargets(profile, e)
   assert.equal(b.measured.detail.value, m.value)
-  // Fewer than 4 weigh-ins: the formula alone, and the breakdown says what is needed.
-  const few = computeEnergy(profile, weights.slice(0, 3), [], [], food, [], now)
+  // Fewer than 8 weigh-in days: the starting estimate (at rest × the activity level), and the breakdown says what is needed.
+  const few = computeEnergy(profile, weights.slice(0, 7), [], [], food, [], now)
   assert.equal(few.measured, null)
-  assert.equal(few.tdee.tdee, few.tdee.formula)
-  assert.deepEqual(explainTargets(profile, few).measured.need, { days: 14, weighIns: 4, spanDays: 10 })
+  assert.equal(few.tdee.method, 'activity_level')
+  assert.equal(few.tdee.tdee, Math.round(few.tdee.bmr * 1.375))
+  assert.deepEqual(explainTargets(profile, few).measured.need, { days: 21, weighIns: 8, spanDays: 21 })
+  // Fewer than 21 complete days: not measured either.
+  assert.equal(computeEnergy(profile, weights, [], [], food.slice(0, 20), [], now).measured, null)
+  // Food from more than 5 weeks ago does not count.
+  const old = Array.from({ length: 30 }, (_, i) => ({ eaten_at: day(i + 36, 13), kcal: 5000 }))
+  assert.equal(computeEnergy(profile, weights, [], [], [...old, ...food], [], now).measured.avgKcal, 2000)
+  // Below the energy at rest (days not all logged): not plausible, the starting estimate stays.
+  const lowFood = food.map((f) => ({ ...f, kcal: 1000 }))
+  const local = (iso) => new Date(iso).toLocaleDateString('sv')
+  const allLogged = lowFood.map((f) => ({ day: local(f.eaten_at), status: 'complete' }))
+  const low = computeEnergy(profile, weights.map((w) => ({ ...w, weight_kg: 90 })), [], [], lowFood, allLogged, now)
+  assert.equal(low.measured.plausible, false)
+  assert.equal(low.tdee.method, 'activity_level')
+  assert.equal(low.tdee.tdee, low.tdee.formula)
   // Protein never drops as the weight rises (above a BMI of 27 it stays at the weight of BMI 27).
   assert.ok(b.weight.perKg.protein >= 0)
 })

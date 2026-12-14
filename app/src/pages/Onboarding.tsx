@@ -56,7 +56,7 @@ export function Onboarding() {
   const name = STEPS[step]
 
   const asProfile = { ...(profile as Profile), ...d, start_weight_kg: d.weight } as Profile
-  const tdee = d.weight ? estimateTdee({ profile: asProfile, weightKg: d.weight, avgSteps: null, workoutsPerWeek: d.workouts_per_week, avgWorkoutMinutes: 50 }) : null
+  const tdee = d.weight ? estimateTdee({ profile: asProfile, weightKg: d.weight }) : null
   const targets = tdee && d.weight ? dailyTargets(asProfile, d.weight, tdee.tdee) : null
 
   async function finish() {

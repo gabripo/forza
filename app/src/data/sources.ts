@@ -62,6 +62,7 @@ export const SOURCES: Record<string, Source> = Object.fromEntries(
     S('orsama2014', 'Orsama AL et al.', 2014, 'Weight rhythms: weight increases during weekends and decreases during weekdays', 'Obesity Facts 7(1):36–47', '10.1159/000356147'),
     S('racette2008', 'Racette SB et al.', 2008, 'Influence of weekend lifestyle patterns on body weight', 'Obesity 16(8):1826–1830', '10.1038/oby.2008.320'),
     S('hall2008', 'Hall KD', 2008, 'What is the required energy deficit per unit weight loss?', 'International Journal of Obesity 32(3):573–576', '10.1038/sj.ijo.0803720'),
+    S('mifflin1990', 'Mifflin MD et al.', 1990, 'A new predictive equation for resting energy expenditure in healthy individuals', 'American Journal of Clinical Nutrition 51(2):241–247', '10.1093/ajcn/51.2.241'),
     S('johnstone2005', 'Johnstone AM et al.', 2005, 'Factors influencing variation in basal metabolic rate include fat-free mass, fat mass, age, and circulating thyroxine but not sex, circulating leptin, or triiodothyronine', 'American Journal of Clinical Nutrition 82(5):941–948', '10.1093/ajcn/82.5.941'),
     S('cunningham1991', 'Cunningham JJ', 1991, 'Body composition as a determinant of energy expenditure: a synthetic review and a proposed general prediction equation', 'American Journal of Clinical Nutrition 54(6):963–969', '10.1093/ajcn/54.6.963'),
     S('wang2010', 'Wang Z et al.', 2010, 'Specific metabolic rates of major organs and tissues across adulthood: evaluation by mechanistic model of resting energy expenditure', 'American Journal of Clinical Nutrition 92(6):1369–1377', '10.3945/ajcn.2010.29885'),
@@ -193,6 +194,6 @@ export const LESSON_SOURCES: Record<string, string[]> = {
   progressive_overload: ['acsm2009', 'schoenfeld2017volume'],
   protein_timing: ['areta2013', 'mamerow2014', 'schoenfeld2018meal'],
   recovery: ['kellmann2018', 'watson2015'],
-  tdee_weeks: ['hall2011', 'basiotis1987', 'orsama2014', 'racette2008', 'hall2008'],
+  tdee_weeks: ['hall2011', 'basiotis1987', 'orsama2014', 'racette2008', 'hall2008', 'mifflin1990'],
   tdee_people: ['johnstone2005', 'cunningham1991', 'wang2010', 'levine1999', 'levine2005', 'westerterp2004', 'pontzer2021', 'rosenbaum2010', 'frankenfield2005'],
 }

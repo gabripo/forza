@@ -2,10 +2,14 @@ import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ACTIVITY_FACTOR, ageFrom } from '../lib/calc'
+import { SOURCES } from '../data/sources'
 import { CHECKIN_DAYS, type Energy } from '../lib/energy'
 import { useI18n } from '../lib/i18n'
 import { explainTargets } from '../lib/targetsExplain'
 import type { Profile } from '../lib/types'
+
+/** The research behind step 3: how long to measure, and what one kilogram is worth. */
+const TDEE_SOURCES = ['hall2011', 'basiotis1987', 'orsama2014', 'racette2008', 'hall2008', 'mifflin1990']
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
@@ -132,34 +136,7 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
         <p className="text-sm text-ink-3">{t('food.explain.s1note')}</p>
       </Step>
 
-      <Step n={3} title={t('food.explain.s2')}>
-        {tdee.method === 'activity_level' ? (
-          <>
-            <p className="text-ink-2">{t('food.explain.s2level', { level: t(`activity.${level}`) })}</p>
-            <ul className="grid gap-2 rounded-2xl bg-card-2 p-3 text-sm">
-              <Row label={`${kcal(tdee.bmr)} × ${num(ACTIVITY_FACTOR[level], 3)}`} value={kcal(tdee.formula)} strong />
-            </ul>
-            <p className="text-sm text-ink-3">{t('food.explain.s2levelNote')}</p>
-          </>
-        ) : (
-          <>
-            <p className="text-ink-2">{t('food.explain.s2measured')}</p>
-            <ul className="grid gap-2 rounded-2xl bg-card-2 p-3 text-sm">
-              <Row label={t('food.explain.bmr')} value={kcal(tdee.bmr)} />
-              <Row label={t('food.explain.daily')} value={`+${kcal(Math.round(tdee.bmr * 0.2))}`} />
-              <Row label={t('food.explain.steps', { n: num(energy.avgSteps ?? 0) })} value={`+${kcal(tdee.stepsKcal)}`} />
-              <Row
-                label={t('food.explain.training', { n: num(energy.workoutsPerWeek, 1), min: num(energy.avgWorkoutMinutes) })}
-                value={`+${kcal(tdee.trainingKcal)}`}
-              />
-              <Row label={t('food.explain.formula')} value={kcal(tdee.formula)} strong />
-            </ul>
-            <p className="text-sm text-ink-3">{t('food.explain.s2note')}</p>
-          </>
-        )}
-      </Step>
-
-      <Step n={4} title={t('food.explain.s3')}>
+      <Step n={3} title={t('food.explain.s3')}>
         {m ? (
           <>
             <p className="text-ink-2">{t('food.explain.s3done', { days: m.days, weighIns: m.weighIns })}</p>
@@ -180,19 +157,19 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
               </ul>
               <p className="text-ink-3">{t('food.explain.relHow')}</p>
             </div>
-            {tdee.adaptive ? (
-              <ul className="grid gap-2 rounded-2xl bg-card-2 p-3 text-sm">
-                <Row label={<>{t('food.explain.formulaRow')}<br /><span className="text-ink-3">{t('food.explain.formulaSd', { sd: num(m.formulaSd) })}</span></>} value={kcal(tdee.formula)} />
-                <Row label={t('food.explain.mValue')} value={kcal(tdee.adaptive)} />
-                <Row label={t('food.explain.share', { p: Math.round(tdee.adaptiveWeight * 100) })} value="" />
-                <Row label={t('food.explain.blend')} value={kcal(tdee.tdee)} strong />
-              </ul>
-            ) : (
-              <p className="text-sm text-ink-3">{t('food.explain.implausible', { kcal: num(tdee.formula) })}</p>
-            )}
+            {tdee.method === 'measured' ? null : <p className="rounded-2xl bg-sky-soft p-3 text-sm">{t('food.explain.implausible', { kcal: num(m.value), start: num(tdee.formula) })}</p>}
           </>
         ) : (
           <p className="text-ink-2">{t('food.explain.s3todo', { min: x.measured.need.days, minW: x.measured.need.weighIns, span: x.measured.need.spanDays, days: energy.loggedFoodDays, weighIns: energy.weighIns })}</p>
+        )}
+        {tdee.method === 'measured' ? null : (
+          <>
+            <ul className="grid gap-2 rounded-2xl bg-card-2 p-3 text-sm">
+              <Row label={t('food.explain.s3start', { level: t(`activity.${level}`) })} value="" />
+              <Row label={`${kcal(tdee.bmr)} × ${num(ACTIVITY_FACTOR[level], 3)}`} value={kcal(tdee.formula)} strong />
+            </ul>
+            <p className="text-sm text-ink-3">{t('food.explain.s3startNote')}</p>
+          </>
         )}
         {/* The formulas, for whoever wants them. */}
         <details className="rounded-2xl bg-card-2 p-3 text-sm">
@@ -200,18 +177,30 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
           <div className="mt-2 grid gap-2 font-mono text-xs leading-relaxed">
             <p>{t('food.explain.fMeasured')}</p>
             <p>{t('food.explain.fWeight')}</p>
-            <p>{t('food.explain.fBlend')}</p>
           </div>
           <p className="mt-2 text-ink-2">{t('food.explain.fWhy')}</p>
         </details>
         {energy.leftOutDays ? <p className="text-sm text-ink-3">{t('food.explain.leftOut', { n: energy.leftOutDays })}</p> : null}
         <p className="text-sm text-ink-3">{t('food.explain.s3note')}</p>
+        <div className="grid gap-1 text-sm">
+          <p className="font-semibold">{t('food.explain.sources')}</p>
+          <ul className="grid gap-1 text-ink-3">
+            {TDEE_SOURCES.map((id) => SOURCES[id]).map((s) => (
+              <li key={s.id}>
+                <a href={s.url} target="_blank" rel="noreferrer" className="underline">
+                  {s.authors} ({s.year})
+                </a>
+                . {s.title}. <i>{s.journal}</i>
+              </li>
+            ))}
+          </ul>
+        </div>
         {/* The lessons behind this step: why it takes weeks, and why the formula cannot know everyone. */}
         <LessonLink to="/learn/tdee_weeks" emoji="📅" label={t('food.explain.whyWeeks')} />
         <LessonLink to="/learn/tdee_people" emoji="👥" label={t('food.explain.sameWeight')} />
       </Step>
 
-      <Step n={5} title={t('food.explain.s4', { goal: t(`goal.${goal}`) })}>
+      <Step n={4} title={t('food.explain.s4', { goal: t(`goal.${goal}`) })}>
         <p className="text-ink-2">{t(`food.explain.goal.${goal}`)}</p>
         {profile.kcal_source === 'manual' && profile.kcal_target ? (
           <>
@@ -249,7 +238,7 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
         )}
       </Step>
 
-      <Step n={6} title={t('food.explain.s5')}>
+      <Step n={5} title={t('food.explain.s5')}>
         {/* Every target is a range; the app shows its middle everywhere else. */}
         <ul className="grid gap-2 rounded-2xl bg-card-2 p-3 text-sm">
           <Row label={t('food.explain.rangeOf', { what: t('macro.kcal') })} value={`${range(targets.ranges.kcal)} kcal · ${num(targets.kcal)}`} />

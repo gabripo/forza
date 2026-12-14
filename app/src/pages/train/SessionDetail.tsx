@@ -94,6 +94,7 @@ export function SessionDetail() {
           <p className="mt-2 text-sm text-ink-2">{t('session.recordsExplain')}</p>
         </Card>
       ) : null}
+      {!session.sets.length && session.source === 'apple_health' ? <Card><p className="text-sm text-ink-2">{t('session.fromHealth')}</p></Card> : null}
       {[...byExercise].map(([exId, sets]) => {
         const ex = exercises.get(exId)
         const timed = ex?.kind === 'time' || ex?.kind === 'cardio'

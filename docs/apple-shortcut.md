@@ -48,10 +48,27 @@ Open the **Shortcuts** app [*Comandi*] → **+** → name it exactly **`Forza Sy
 10. **Show Notification** [*Mostra notifica*] → *Dictionary Value*. Forza! answers in your language, for example
     *Forza! ✓ 7 giorni di passi, 2 pesate*, or says exactly what to fix.
 
-**Optional: walks and other workouts.** Before step 8, add **Find Health Samples** (or **Find Workouts**,
-depending on your iOS version) for *Workouts* in the last 7 days, and build lines like
-`start date, end date, type` (dates formatted `yyyy-MM-dd'T'HH:mm:ssZ`) joined with new lines.
-Send them as a fourth JSON field, `activities_text`. They appear as activities on the Forza! weekly schedule.
+**Optional: workouts (Build With Science+ strength sessions, walks, runs…).** Before step 8, add:
+
+- **Find Health Samples** → Type **Workouts** [*Allenamenti*], *Start Date* **is in the last 7 days**, sort *Oldest First*.
+- **Repeat with Each** item:
+  - **Format Date** → *Start Date* of *Repeat Item* → Custom: **`yyyy-MM-dd'T'HH:mm:ssZ`**
+  - **Format Date** → *End Date* of *Repeat Item* → the same format
+  - **Text** → `Start`, `End`, then the workout's **type** and its **source**, separated by commas:
+    `2026-12-12T18:05:00+0100, 2026-12-12T19:02:00+0100, Traditional Strength Training, BWS+`
+    (tap the *Repeat Item* bubble to pick its *Workout Type* and *Source*; their names vary a little between iOS versions).
+- **End Repeat** → **Combine Text** with **New Lines**, renamed `Workouts`.
+
+In step 8, add a text field `activities_text` = `Workouts`. Strength training (from Build With Science+ or any
+app) becomes a **workout** in Forza!: its date and length, without exercises or sets, which Apple Health does not
+pass on. It counts in the week's workouts and in the energy the body uses, and the notification counts them
+(*… 2 workouts*). Walks, runs and rides appear as activities on the weekly schedule. A workout deleted in Health
+within the last week disappears from Forza! at the next run; one already logged in Forza! at about the same time
+is not added twice.
+
+Build With Science+ writes a workout to Apple Health when it is logged on the **Apple Watch** (it then counts in
+the activity rings). If they log on the phone only, check once in **Health → Browse → Activity → Workouts**
+whether their sessions appear there; if not, only meals, steps and weight arrive.
 
 **Optional: meals from Build With Science+ (or another food app).** On iPhone, Forza! cannot read other apps'
 screens as it does on Android, but Build With Science+ can share every food it logs with Apple Health:
@@ -115,6 +132,14 @@ Shortcuts → **Automation** [*Automazione*] → **+** → **Personal Automation
 
 Choose **Run Immediately** [*Esegui immediatamente*] and turn off *Notify When Run*.
 Then select the *Forza Sync* shortcut.
+
+**For someone whose main app is Build With Science+**, add a second automation so Forza! is up to date right
+after every workout or meal, with nothing to remember:
+
+- **App** [*App*] → choose **BWS+** → tick **Is Closed** [*Viene chiusa*] (untick *Is Opened*) → **Run Immediately**,
+  *Notify When Run* off → *Forza Sync*.
+
+Leaving BWS+ (going back to the home screen or to another app) then sends the last workouts and meals. The daily one stays as a safety net for the days the app is never opened.
 
 There is also a **Sync now** button in Forza! (Settings → Connect Health & scale) that runs the shortcut.
 
