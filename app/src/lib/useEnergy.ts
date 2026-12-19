@@ -27,8 +27,8 @@ let renewing = false
 
 /**
  * Keeps today's targets for their history (once a day, or again when they change during the day), and the basis of
- * the weekly targets: set without asking when there is none yet (the targets stay as they are today) or the last
- * check-in is two weeks old, and every week for Build With Science's targets. Otherwise the weekly check-in asks.
+ * the weekly targets: set without asking when there is none yet (the targets stay as they are today), the goal, pace
+ * or target weight changed (the old weekly corrections go too), or the last check-in is two weeks old, and every week for Build With Science's targets. Otherwise the weekly check-in asks.
  */
 export function useKeepTargets(energy: Energy | null) {
   const { profile, saveProfile } = useApp()
@@ -36,7 +36,8 @@ export function useKeepTargets(energy: Energy | null) {
     if (!energy || !profile || renewing) return
     if (energy.basis && !(energy.checkinDue && !asksCheckin(profile))) return
     renewing = true
-    void saveProfile({ target_basis: basisNow(energy) })
+    // A new goal, pace or target weight: the weekly corrections made for the old one go too.
+    void saveProfile({ target_basis: basisNow(energy), ...(energy.planChanged ? { kcal_adjust: 0 } : {}) })
       .catch(() => {})
       .finally(() => {
         renewing = false

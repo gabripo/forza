@@ -152,6 +152,7 @@ function planText(plan, weightKg) {
     return Math.abs(weightKg - plan.target) > 0.3
       ? `Already past the target of ${fmtKg(plan.target)} kg for this goal: calories at maintenance until the target or the goal changes.`
       : `Target of ${fmtKg(plan.target)} kg reached: calories at maintenance, protein stays.`
+  if (plan.weeks == null) return `From ${fmtKg(weightKg)} kg (trend) towards ${fmtKg(plan.target)} kg at the slow pace: calories at maintenance, so no date (the scale barely moves while muscle replaces fat).`
   const by = new Date(`${plan.by}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
   return `From ${fmtKg(weightKg)} kg (trend) to ${fmtKg(plan.target)} kg: ${plan.kgPerWeek > 0 ? '+' : '−'}${fmtNum(Math.abs(plan.kgPerWeek), 2)} kg a week, about ${plan.weeks} weeks, around ${by}. Worked out again with every weigh-in; at 0.3 kg from the target the calorie gap closes.`
 }
@@ -592,6 +593,8 @@ function howView(d) {
                   ? `build muscle, ${b.goal.pace} pace ${signed(b.goal.kcal)}`
                   : b.goal.plan?.state === 'reached'
                     ? 'target weight reached: maintenance'
+                    : b.goal.goal === 'recomp'
+                      ? `recompose, ${b.goal.pace} pace: at maintenance`
                     : 'maintenance: no change',
               b.checkins ? `weekly check-ins ${signed(b.checkins)}` : '',
               b.adjustment ? `your adjustment ${signed(b.adjustment)}` : '',

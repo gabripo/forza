@@ -289,13 +289,16 @@ Open Forza! Coach whenever you like:
   dashboard**.
 - **Profile → Pace towards the goal**: how fast to lose fat (slow, normal or fast: 0.25%, 0.5% or 0.75% of their
   weight a week, never more than a quarter of what their body uses) or to gain muscle (150, 250 or 400 kcal a day
-  above). **Recompose** (lose fat and build muscle together) runs at half the fat-loss pace (0.125%, 0.25% or 0.375%
-  of their weight a week) with 2.0 g of protein per kg; it needs strength training 2–4 times a week.
+  above). **Recompose** (lose fat and build muscle together) runs from maintenance (slow) to a small deficit:
+  0.125% (normal) or 0.25% (fast) of their weight a week, about 100 or 200 kcal a day at 75 kg, with 2.0 g of
+  protein per kg; it needs strength training 2–4 times a week. A new goal, pace or target weight starts the targets
+  again from today's energy and weight, and drops the weekly check-in corrections made for the old one.
   Changing the goal or the pace changes the targets at once: the save message says from what to what.
 - **Profile → Target weight** sets the plan: the goal's pace runs from their weight trend until it is within 0.3 kg
   of the target, then the calories go to maintenance (protein stays). The Overview's Target tile and the targets
   breakdown show the way: kg a week, weeks, and the date, worked out again at every weigh-in. Example: 65 → 63 kg
-  recomposing at a normal pace is −0.16 kg a week, about 13 weeks, 180 kcal a day below what the body uses.
+  recomposing at a normal pace is −0.08 kg a week, about 25 weeks, 90 kcal a day below what the body uses (at the
+  slow pace: maintenance, and no date).
   **Fine-tune the targets**: protein in g per kg, the fat share of the calories, and how wide the calorie range
   is (empty keeps Forza!'s default). **Overview → Daily targets** shows each target as a range with its middle,
   the amount to aim for, and **How these targets are worked out** gives every step with their numbers. **Calorie adjustment** adds or
