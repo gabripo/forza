@@ -367,9 +367,11 @@ Apri Forza! Coach quando vuoi:
   oggi e (per te) la tua famiglia. Si può fare anche dall'app: Impostazioni → Sistema la Home.
 - **Profile → Energy and weight in detail (in the app)**: attiva nella sua app una pagina con l'energia che usa il
   corpo e l'andamento del peso settimana per settimana, e cosa dicono insieme. Tu vedi sempre lo stesso nella sua
-  panoramica: **Energy and weight, week by week** (16 settimane: mangiato, usato, obiettivo, andamento del peso e
+  panoramica: **Energy and weight, week by week** (16 settimane all'inizio: mangiato, usato, obiettivo, andamento del peso e
   le considerazioni). Punta (o tocca) una settimana su uno dei grafici per leggerne tutti i numeri; tocca una serie
-  nella legenda per nasconderla o mostrarla, e scegli 4, 8 o 16 settimane.
+  nella legenda per nasconderla o mostrarla, e scegli il periodo: 4, 8 o 16 settimane, 6 mesi o 1 anno, oppure
+  scrivi una data From e To (fino a un anno fa; ogni settimana conta dal lunedì). Un periodo predefinito
+  cancella le date scritte.
 - **Compare with Build With Science+** (panoramica di ognuno): Build With Science+ non pubblica come calcola
   l'energia usata, quindi Coach la misura dallo stesso diario e dalle stesse pesate in 32 modi comuni (da 2 a 12
   settimane; solo giornate complete o ogni giorno registrato; una retta attraverso le pesate o l'andamento

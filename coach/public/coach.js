@@ -391,13 +391,32 @@ function multiLine(weeks, series, { fmt, tip, hidden = [] }) {
   </svg><div class="tip" hidden></div><script type="application/json">${JSON.stringify(points).replace(/</g, '\\u003c')}</script></div>`
 }
 
+/** The ranges of "Energy and weight, week by week" (weeks; the server works out the year of logs it loads), and the one shown first. */
+const TREND_RANGES = [
+  [4, '4 weeks'],
+  [8, '8 weeks'],
+  [16, '16 weeks'],
+  [26, '6 months'],
+  [52, '1 year'],
+]
+const TREND_VIEW = { weeks: 16, from: null, to: null, hidden: [] }
+/** The Monday of the week of a day (YYYY-MM-DD), as the weeks start. */
+function weekOf(dayStr) {
+  const d = new Date(`${dayStr}T12:00:00`)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 /** The energy used and the weight trend, week by week, and what they say together (as "Energy and weight in detail" in the app). */
 function energyTrendView(d) {
   const tr = d.energyTrend
   if (!tr) return ''
   const w = tr.window
-  const view = (state.trendView ??= { weeks: 16, hidden: [] })
-  const weeks = tr.weeks.slice(-view.weeks)
+  const view = (state.trendView ??= { ...TREND_VIEW })
+  const all = tr.weeks
+  // A range of dates (each week by its Monday), or the last N weeks.
+  const custom = view.from || view.to
+  const weeks = custom ? all.filter((x) => (!view.from || x.start >= weekOf(view.from)) && (!view.to || x.start <= view.to)) : all.slice(-view.weeks)
   const tone = { good: 'good', info: 'info', warn: 'warn' }
   const day = (x) => fmtDate(`${x.start}T12:00:00`, { day: 'numeric', month: 'short' })
   const rows = [...weeks]
@@ -420,8 +439,13 @@ function energyTrendView(d) {
   const kgTip = (x) =>
     [`Week from ${day(x)}`, `Trend: ${x.trendKg == null ? '—' : `${fmtNum(x.trendKg, 1)} kg`}${x.changeKg == null ? '' : ` (${kgSigned(x.changeKg)} kg)`}`, `${x.weighIns} weigh-in${x.weighIns === 1 ? '' : 's'}`].join('\n')
   return `<div class="card"><h2>Energy and weight, week by week</h2>
-    <p class="muted small">The average eaten on complete days, the energy the body used (measured from food and weight over the 10 weeks before, or the starting estimate), the calorie target, and the weight trend. Point at a week (or tap it) to read it; tap a line in the legend to hide it. ${p(d).show_energy_trend ? 'They see the same in the app (Energy and weight in detail).' : 'They can see the same in the app if "Energy and weight in detail" is turned on in Profile.'}</p>
-    <div class="row" style="margin-bottom:8px">${[4, 8, 16].map((n) => `<button class="btn small ${view.weeks === n ? '' : 'secondary'}" data-action="trend-weeks" data-n="${n}">${n} weeks</button>`).join('')}</div>
+    <p class="muted small">The average eaten on complete days, the energy the body used (measured from food and weight over the 10 weeks before, or the starting estimate), the calorie target, and the weight trend. Pick a range, or type the dates (up to a year back); point at a week (or tap it) to read it; tap a line in the legend to hide it. ${p(d).show_energy_trend ? 'They see the same in the app (Energy and weight in detail).' : 'They can see the same in the app if "Energy and weight in detail" is turned on in Profile.'}</p>
+    <div class="row" style="margin-bottom:8px;flex-wrap:wrap;align-items:flex-end;gap:6px">
+      ${TREND_RANGES.map(([n, label]) => `<button class="btn small ${!custom && view.weeks === n ? '' : 'secondary'}" data-action="trend-weeks" data-n="${n}">${label}</button>`).join('')}
+      <label class="field small" style="margin:0">From<input type="date" data-bind="trendFrom" value="${esc(view.from ?? '')}" min="${all[0]?.start ?? ''}" max="${dayKey(new Date())}"></label>
+      <label class="field small" style="margin:0">To<input type="date" data-bind="trendTo" value="${esc(view.to ?? '')}" min="${all[0]?.start ?? ''}" max="${dayKey(new Date())}"></label>
+    </div>
+    <p class="muted small">${weeks.length ? `Showing ${weeks.length} week${weeks.length === 1 ? '' : 's'}: from ${day(weeks[0])} to ${day(weeks.at(-1))}${all.length ? ` (logs from ${day(all[0])})` : ''}.` : 'No week with logs in this range.'}</p>
     <div class="tiles">
       <div class="tile"><div class="label">Eaten, last 10 weeks</div><div class="value">${w.kcal == null ? '—' : `${fmtNum(w.kcal)} kcal`}</div><div class="small muted">${w.days} complete days</div></div>
       <div class="tile"><div class="label">Weight trend</div><div class="value">${w.kgPerWeek == null ? '—' : `${kgSigned(w.kgPerWeek)} kg/wk`}</div><div class="small muted">${w.weighIns} weigh-ins · planned ${kgSigned(w.plannedKgPerWeek)}</div></div>
@@ -2527,6 +2551,13 @@ document.querySelector('.top nav').addEventListener('click', async (e) => {
 })
 
 app.addEventListener('change', async (e) => {
+  if (e.target.dataset?.bind === 'trendFrom' || e.target.dataset?.bind === 'trendTo') {
+    const view = (state.trendView ??= { ...TREND_VIEW })
+    view[e.target.dataset.bind === 'trendFrom' ? 'from' : 'to'] = e.target.value || null
+    // From after To: the two swap, so the range is never empty by mistake.
+    if (view.from && view.to && view.from > view.to) [view.from, view.to] = [view.to, view.from]
+    return render()
+  }
   if (e.target.dataset?.bind === 'bwsTdee') {
     const v = Number(e.target.value)
     state.bwsTdee = v > 0 ? v : null
@@ -2894,8 +2925,9 @@ app.addEventListener('click', async (e) => {
       return render()
     }
     if (action === 'trend-weeks' || action === 'trend-series') {
-      const view = (state.trendView ??= { weeks: 16, hidden: [] })
-      if (action === 'trend-weeks') view.weeks = Number(btn.dataset.n)
+      const view = (state.trendView ??= { ...TREND_VIEW })
+      // A preset clears the dates typed.
+      if (action === 'trend-weeks') Object.assign(view, { weeks: Number(btn.dataset.n), from: null, to: null })
       else view.hidden = view.hidden.includes(btn.dataset.key) ? view.hidden.filter((k) => k !== btn.dataset.key) : [...view.hidden, btn.dataset.key]
       return render()
     }

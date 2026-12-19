@@ -340,9 +340,10 @@ Open Forza! Coach whenever you like:
   do the same in the app: Settings → Arrange the Home page.
 - **Profile → Energy and weight in detail (in the app)**: turns on a page in their app with the energy their body
   uses and their weight trend week by week, and what they say together. You always see the same on their overview:
-  **Energy and weight, week by week** (16 weeks: eaten, used, target, weight trend, and the considerations).
+  **Energy and weight, week by week** (16 weeks at first: eaten, used, target, weight trend, and the considerations).
   Point at (or tap) a week on either chart to read all its numbers; tap a series in the legend to hide or show it,
-  and choose 4, 8 or 16 weeks.
+  and choose the time range: 4, 8 or 16 weeks, 6 months or 1 year, or type a From and To date (up to a year
+  back; each week counts from its Monday). A preset clears the dates typed.
 - **Compare with Build With Science+** (each person's overview): Build With Science+ does not publish how it works
   out the energy used, so Coach measures it from the same food log and weigh-ins in 32 ordinary ways (2 to 12
   weeks; complete days only or every logged day; a straight line through the weigh-ins or the smoothed trend).
