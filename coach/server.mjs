@@ -17,7 +17,7 @@ import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import QRCode from 'qrcode'
 import { cleanTemplate, importHistory } from '../shared/history-import.mjs'
-import { alertHistory, computeEnergy, energyTrend, explainTargets, incompleteDays, pastTargets, targetSeries, tdeeVariants, TUNING_DEFAULTS } from '../shared/energy.mjs'
+import { alertHistory, computeEnergy, energyTrend, explainTargets, incompleteDays, pastTargets, planKey, targetSeries, tdeeVariants, TUNING_DEFAULTS } from '../shared/energy.mjs'
 import { applyRecalibration, recalibration } from './lib/recalibrate.mjs'
 import { HOME_SECTIONS, homeHidden, homeOrder } from '../shared/home-sections.mjs'
 import { addCustom, deleteCustom, saveOverride, updateCustom, uploadMedia } from './lib/exercises.mjs'
@@ -449,6 +449,12 @@ async function saveProfile(id, body) {
   if ('home_hidden' in patch) patch.home_hidden = Array.isArray(patch.home_hidden) ? [...new Set(patch.home_hidden)].filter((id) => HOME_SECTIONS.some((s) => s.id === id)) : null
   if ('show_energy_trend' in patch) patch.show_energy_trend = patch.show_energy_trend === true || patch.show_energy_trend === 'true'
   if (body.finish_setup) patch.onboarded_at = new Date().toISOString()
+  // A new goal, pace or target weight: the targets start again from today's energy and weight, without the weekly
+  // corrections made for the old one (as the app does: shared/energy.mjs planKey).
+  if (['goal', 'goal_pace', 'target_weight_kg'].some((k) => k in patch)) {
+    const now = check(await need().from('profiles').select('goal, goal_pace, target_weight_kg').eq('id', id).maybeSingle())
+    if (now && planKey({ ...now, ...patch }) !== planKey(now)) Object.assign(patch, { target_basis: null, kcal_adjust: 0 })
+  }
   return check(await need().from('profiles').update(patch).eq('id', id).select().single())
 }
 

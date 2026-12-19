@@ -93,7 +93,7 @@ export function explainTargets(profile: Profile, energy: Energy): TargetsBreakdo
       goal,
       pace,
       kcal: offset,
-      lossPctPerWeek: losing ? lossPctPerWeek(goal, pace) : null,
+      lossPctPerWeek: losing && lossPctPerWeek(goal, pace) > 0 ? lossPctPerWeek(goal, pace) : null,
       capped: losing && offset !== uncapped,
       plan,
       kgPerWeek: Math.round(((offset * 7) / KCAL_PER_KG) * 100) / 100,

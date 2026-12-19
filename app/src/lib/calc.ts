@@ -254,7 +254,7 @@ export function proteinWeight(p: Pick<Profile, 'height_cm'>, weightKg: number): 
  */
 export const PACE_KCAL: Record<Goal, Record<Pace, number>> = {
   fat_loss: { slow: -250, normal: -500, fast: -750 },
-  recomp: { slow: -120, normal: -250, fast: -370 },
+  recomp: { slow: 0, normal: -100, fast: -200 },
   muscle_gain: { slow: 150, normal: 250, fast: 400 },
   maintain: { slow: 0, normal: 0, fast: 0 },
 }
@@ -266,10 +266,12 @@ export const PACE_KCAL: Record<Goal, Record<Pace, number>> = {
 export const LOSS_PCT_PER_WEEK: Record<Pace, number> = { slow: 0.25, normal: 0.5, fast: 0.75 }
 
 /**
- * Body recomposition: half the fat-loss pace (0.125%, 0.25% or 0.375% of the weight a week). Muscle is built at the
- * same time, so a small deficit is enough; a large one would take muscle too (Barakat et al. 2020).
+ * Body recomposition: maintenance at a slow pace, then a quarter and half of the normal fat-loss pace (0.125% or
+ * 0.25% of the weight a week: about 100 or 200 kcal a day at 75 kg). Muscle is built at the same time, which needs
+ * the energy: recomposition is seen from maintenance to a small deficit, with high protein and strength training
+ * (Barakat et al. 2020); a larger one takes muscle too.
  */
-export const RECOMP_PCT_PER_WEEK: Record<Pace, number> = { slow: 0.125, normal: 0.25, fast: 0.375 }
+export const RECOMP_PCT_PER_WEEK: Record<Pace, number> = { slow: 0, normal: 0.125, fast: 0.25 }
 
 /** The share of the weight lost a week for the goal and pace, in % (0 for the goals that do not lose). */
 export const lossPctPerWeek = (goal: Goal, pace: Pace): number => (goal === 'fat_loss' ? LOSS_PCT_PER_WEEK[pace] : goal === 'recomp' ? RECOMP_PCT_PER_WEEK[pace] : 0)
@@ -283,7 +285,8 @@ export const TARGET_MARGIN_KG = 0.3
 export interface WeightPlan {
   /** The target weight, or null when none is set (or the goal is to keep the weight). */
   target: number | null
-  /** none: no target; on_way: going towards it; reached: there, or past it in the goal's direction. */
+  /** none: no target; on_way: going towards it (at maintenance for a slow recomposition: no date); reached: there,
+   * or past it in the goal's direction. */
   state: 'none' | 'on_way' | 'reached'
   /** kg still to lose (negative) or gain (positive); 0 when reached. */
   kgToGo: number
@@ -321,7 +324,9 @@ export function weightPlan(p: Pick<Profile, 'goal' | 'goal_pace'> & Partial<Pick
   const toGo = target - weightKg
   // Distance left in the goal's direction (losing: how far above the target).
   const ahead = losesWeight(goal) ? -toGo : toGo
-  if (ahead <= TARGET_MARGIN_KG || rate === 0) return { target, state: 'reached', kgToGo: 0, kgPerWeek: 0, weeks: 0, by: null }
+  if (ahead <= TARGET_MARGIN_KG) return { target, state: 'reached', kgToGo: 0, kgPerWeek: 0, weeks: 0, by: null }
+  // Recomposition at a slow pace: maintenance, the scale barely moves, so there is no date.
+  if (rate === 0) return { target, state: 'on_way', kgToGo: Math.round(toGo * 10) / 10, kgPerWeek: 0, weeks: null, by: null }
   const weeks = Math.ceil(Math.abs(toGo) / Math.abs(rate))
   const by = new Date(now.getTime() + weeks * 7 * DAY).toISOString().slice(0, 10)
   return { target, state: 'on_way', kgToGo: Math.round(toGo * 10) / 10, kgPerWeek: rate, weeks, by }
@@ -346,7 +351,7 @@ export function paceKcal(p: Pick<Profile, 'goal' | 'goal_pace'> & Partial<Pick<P
   if (!losesWeight(goal)) return PACE_KCAL[goal]?.[pace] ?? 0
   const deficit = ((lossPctPerWeek(goal, pace) / 100) * weightKg * KCAL_PER_KG) / 7
   const capped = tdee ? Math.min(deficit, tdee * MAX_DEFICIT_SHARE) : deficit
-  return -Math.round(capped / 10) * 10
+  return -Math.round(capped / 10) * 10 || 0
 }
 
 /** The lowest daily target Forza! sets, whatever the goal. */

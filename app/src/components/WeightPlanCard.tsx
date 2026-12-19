@@ -21,7 +21,8 @@ export function WeightPlanCard({ profile, weightKg }: { profile: Profile; weight
   else if (plan.state === 'reached') {
     const past = Math.abs(weight - (plan.target ?? weight)) > TARGET_MARGIN_KG
     body = past ? t('plan.past', { weight: kg(weight), target: kg(plan.target!), goal: goalName }) : t('plan.reached', { target: kg(plan.target!), protein })
-  } else
+  } else if (plan.weeks === null) body = t('plan.atMaintenance', { from: kg(weight), target: kg(plan.target!), protein })
+  else
     body = t('plan.onWay', {
       from: kg(weight),
       target: kg(plan.target!),
@@ -40,7 +41,7 @@ export function WeightPlanCard({ profile, weightKg }: { profile: Profile; weight
       </p>
       <p>{body}</p>
       {goal === 'recomp' && plan.state !== 'reached' ? <p className="text-ink-2">{t('plan.recompNote')}</p> : null}
-      {plan.state === 'on_way' ? <p className="text-xs text-ink-3">{t('plan.how')}</p> : null}
+      {plan.state === 'on_way' && plan.weeks !== null ? <p className="text-xs text-ink-3">{t('plan.how')}</p> : null}
     </div>
   )
 }

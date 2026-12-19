@@ -16,6 +16,9 @@ export interface Energy {
   basis: { at: string; tdee: number; weightKg: number } | null
   /** A week since the last check-in (or none yet): time to look at the targets again. */
   checkinDue: boolean
+  /** The goal, pace and target weight of today (planKey), and whether the last check-in was set for others. */
+  plan: string
+  planChanged: boolean
   /** Average steps of the last 14 days (shown, not counted: the measurement already contains them). */
   avgSteps: number | null
   /** Complete food days in the window (WINDOW_DAYS). */
@@ -87,9 +90,21 @@ const DAY_MS = 86_400_000
 /** Days since a check-in, at `now` (negative: the check-in is later, as when rebuilding past weeks). */
 export const basisAge = (b: Pick<TargetBasis, 'at'>, now = new Date()) => (now.getTime() - new Date(b.at).getTime()) / DAY_MS
 
-/** A check-in that can stand for the targets at `now`: set before it, not older than two weeks, with real numbers. */
-export function usableBasis(b: TargetBasis | null | undefined, now = new Date()): TargetBasis | null {
+/** The goal, pace and target weight, as a check-in keeps them: when one changes, the targets start again from today. */
+export const planKey = (p: Pick<Profile, 'goal' | 'goal_pace' | 'target_weight_kg'>): string =>
+  `${p.goal ?? 'maintain'}|${p.goal_pace ?? 'normal'}|${p.target_weight_kg != null ? Number(p.target_weight_kg) : ''}`
+
+/** The check-in was set for another goal, pace or target weight (one set before they were kept: never). */
+export const planChanged = (p: Pick<Profile, 'goal' | 'goal_pace' | 'target_weight_kg' | 'target_basis'>): boolean =>
+  !!p.target_basis?.plan && p.target_basis.plan !== planKey(p)
+
+/**
+ * A check-in that can stand for the targets at `now`: set before it, not older than two weeks, with real numbers,
+ * and for the goal, pace and target weight of today (`plan`, when given).
+ */
+export function usableBasis(b: TargetBasis | null | undefined, now = new Date(), plan?: string): TargetBasis | null {
   if (!b || !(Number(b.tdee) > 0) || !(Number(b.weight_kg) > 0)) return null
+  if (plan && b.plan && b.plan !== plan) return null
   const age = basisAge(b, now)
   return age >= 0 && age < BASIS_MAX_DAYS ? b : null
 }
@@ -234,9 +249,11 @@ export function computeEnergy(
 
   const tdee = estimateTdee({ profile, weightKg, adaptive: measured?.value ?? null, fatPct })
   const own = dailyTargets(profile, weightKg, tdee.tdee)
-  // The targets move once a week: worked out from the energy and weight of the last check-in, with today's settings
-  // (a new goal or pace counts at once). The energy itself is worked out every day.
-  const basis = usableBasis(profile.target_basis, now)
+  // The targets move once a week: worked out from the energy and weight of the last check-in. A new goal, pace or
+  // target weight ends that check-in: the targets start again from today's energy and weight (the app keeps them as
+  // the new check-in, and drops the old weekly corrections). The energy itself is worked out every day.
+  const plan = planKey(profile)
+  const basis = usableBasis(profile.target_basis, now, plan)
   const set = basis ? dailyTargets(profile, Number(basis.weight_kg), Number(basis.tdee)) : own
   return {
     weightKg,
@@ -245,6 +262,8 @@ export function computeEnergy(
     live: bwsTargets(profile, own) ?? own,
     basis: basis ? { at: basis.at, tdee: Number(basis.tdee), weightKg: Number(basis.weight_kg) } : null,
     checkinDue: !basis || basisAge(basis, now) >= CHECKIN_DAYS,
+    plan,
+    planChanged: planChanged(profile),
     avgSteps,
     loggedFoodDays: goodDays.length,
     weighIns: window.length,
@@ -340,4 +359,4 @@ export function weeklyCheckin(profile: Profile, energy: Energy, weights: BodyWei
 }
 
 /** The basis a check-in saves: today's energy and weight trend. */
-export const basisNow = (energy: Energy, now = new Date()): TargetBasis => ({ at: now.toISOString(), tdee: energy.tdee.tdee, weight_kg: Math.round(energy.weightKg * 100) / 100 })
+export const basisNow = (energy: Energy, now = new Date()): TargetBasis => ({ at: now.toISOString(), tdee: energy.tdee.tdee, weight_kg: Math.round(energy.weightKg * 100) / 100, plan: energy.plan })

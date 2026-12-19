@@ -167,9 +167,9 @@ const PACE_KCAL = {
 		fast: -750
 	},
 	recomp: {
-		slow: -120,
-		normal: -250,
-		fast: -370
+		slow: 0,
+		normal: -100,
+		fast: -200
 	},
 	muscle_gain: {
 		slow: 150,
@@ -192,13 +192,15 @@ const LOSS_PCT_PER_WEEK = {
 	fast: .75
 };
 /**
-* Body recomposition: half the fat-loss pace (0.125%, 0.25% or 0.375% of the weight a week). Muscle is built at the
-* same time, so a small deficit is enough; a large one would take muscle too (Barakat et al. 2020).
+* Body recomposition: maintenance at a slow pace, then a quarter and half of the normal fat-loss pace (0.125% or
+* 0.25% of the weight a week: about 100 or 200 kcal a day at 75 kg). Muscle is built at the same time, which needs
+* the energy: recomposition is seen from maintenance to a small deficit, with high protein and strength training
+* (Barakat et al. 2020); a larger one takes muscle too.
 */
 const RECOMP_PCT_PER_WEEK = {
-	slow: .125,
-	normal: .25,
-	fast: .375
+	slow: 0,
+	normal: .125,
+	fast: .25
 };
 /** The share of the weight lost a week for the goal and pace, in % (0 for the goals that do not lose). */
 const lossPctPerWeek = (goal, pace) => goal === "fat_loss" ? LOSS_PCT_PER_WEEK[pace] : goal === "recomp" ? RECOMP_PCT_PER_WEEK[pace] : 0;
@@ -228,12 +230,20 @@ function weightPlan(p, weightKg, now = /* @__PURE__ */ new Date()) {
 		by: null
 	};
 	const toGo = target - weightKg;
-	if ((losesWeight(goal) ? -toGo : toGo) <= .3 || rate === 0) return {
+	if ((losesWeight(goal) ? -toGo : toGo) <= .3) return {
 		target,
 		state: "reached",
 		kgToGo: 0,
 		kgPerWeek: 0,
 		weeks: 0,
+		by: null
+	};
+	if (rate === 0) return {
+		target,
+		state: "on_way",
+		kgToGo: Math.round(toGo * 10) / 10,
+		kgPerWeek: 0,
+		weeks: null,
 		by: null
 	};
 	const weeks = Math.ceil(Math.abs(toGo) / Math.abs(rate));
@@ -264,7 +274,7 @@ function paceKcal(p, weightKg = 70, tdee) {
 	if (!losesWeight(goal)) return PACE_KCAL[goal]?.[pace] ?? 0;
 	const deficit = lossPctPerWeek(goal, pace) / 100 * weightKg * KCAL_PER_KG / 7;
 	const capped = tdee ? Math.min(deficit, tdee * MAX_DEFICIT_SHARE) : deficit;
-	return -Math.round(capped / 10) * 10;
+	return -Math.round(capped / 10) * 10 || 0;
 }
 /** The lowest daily target Forza! sets, whatever the goal. */
 const kcalFloor = (p) => p.sex === "female" ? 1200 : 1500;
@@ -478,9 +488,17 @@ function weekStart(d) {
 const DAY_MS = 864e5;
 /** Days since a check-in, at `now` (negative: the check-in is later, as when rebuilding past weeks). */
 const basisAge = (b, now = /* @__PURE__ */ new Date()) => (now.getTime() - new Date(b.at).getTime()) / DAY_MS;
-/** A check-in that can stand for the targets at `now`: set before it, not older than two weeks, with real numbers. */
-function usableBasis(b, now = /* @__PURE__ */ new Date()) {
+/** The goal, pace and target weight, as a check-in keeps them: when one changes, the targets start again from today. */
+const planKey = (p) => `${p.goal ?? "maintain"}|${p.goal_pace ?? "normal"}|${p.target_weight_kg != null ? Number(p.target_weight_kg) : ""}`;
+/** The check-in was set for another goal, pace or target weight (one set before they were kept: never). */
+const planChanged = (p) => !!p.target_basis?.plan && p.target_basis.plan !== planKey(p);
+/**
+* A check-in that can stand for the targets at `now`: set before it, not older than two weeks, with real numbers,
+* and for the goal, pace and target weight of today (`plan`, when given).
+*/
+function usableBasis(b, now = /* @__PURE__ */ new Date(), plan) {
 	if (!b || !(Number(b.tdee) > 0) || !(Number(b.weight_kg) > 0)) return null;
+	if (plan && b.plan && b.plan !== plan) return null;
 	const age = basisAge(b, now);
 	return age >= 0 && age < 14 ? b : null;
 }
@@ -604,7 +622,8 @@ function computeEnergy(profile, weights, steps, _sessions, food, notes = [], now
 		fatPct
 	});
 	const own = dailyTargets(profile, weightKg, tdee.tdee);
-	const basis = usableBasis(profile.target_basis, now);
+	const plan = planKey(profile);
+	const basis = usableBasis(profile.target_basis, now, plan);
 	const set = basis ? dailyTargets(profile, Number(basis.weight_kg), Number(basis.tdee)) : own;
 	return {
 		weightKg,
@@ -617,6 +636,8 @@ function computeEnergy(profile, weights, steps, _sessions, food, notes = [], now
 			weightKg: Number(basis.weight_kg)
 		} : null,
 		checkinDue: !basis || basisAge(basis, now) >= 7,
+		plan,
+		planChanged: planChanged(profile),
 		avgSteps,
 		loggedFoodDays: goodDays.length,
 		weighIns: window.length,
@@ -730,7 +751,7 @@ function explainTargets(profile, energy) {
 			goal,
 			pace,
 			kcal: offset,
-			lossPctPerWeek: losing ? lossPctPerWeek(goal, pace) : null,
+			lossPctPerWeek: losing && lossPctPerWeek(goal, pace) > 0 ? lossPctPerWeek(goal, pace) : null,
 			capped: losing && offset !== uncapped,
 			plan,
 			kgPerWeek: Math.round(offset * 7 / KCAL_PER_KG * 100) / 100
@@ -5528,4 +5549,4 @@ function tdeeVariants(profile, weights, food, notes = [], now = /* @__PURE__ */ 
 	}
 	return out;
 }
-export { PACE_KCAL, PROTEIN_PER_KG, RUN_FROM, SALT_LIMIT_G, TUNING_DEFAULTS, VARIANT_WINDOWS, alertHistory, computeEnergy, energyTrend, explainTargets, incompleteDays, kcalFloor, paceKcal, pastTargets, plannedKgPerWeek, scorePlate, sodiumMg, sumItems, targetSeries, tdeeVariants, tuningOf, weightPlan };
+export { PACE_KCAL, PROTEIN_PER_KG, RUN_FROM, SALT_LIMIT_G, TUNING_DEFAULTS, VARIANT_WINDOWS, alertHistory, computeEnergy, energyTrend, explainTargets, incompleteDays, kcalFloor, paceKcal, pastTargets, planKey, plannedKgPerWeek, scorePlate, sodiumMg, sumItems, targetSeries, tdeeVariants, tuningOf, weightPlan };

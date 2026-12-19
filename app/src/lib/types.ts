@@ -77,6 +77,8 @@ export interface TargetBasis {
   at: string
   tdee: number
   weight_kg: number
+  /** The goal, pace and target weight it was set for (energy.ts planKey); a change of any of them ends it. */
+  plan?: string
 }
 
 export type FoodDriver = 'weight' | 'energy' | 'health' | 'strength'

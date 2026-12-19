@@ -765,13 +765,21 @@ test('the target weight sets the plan: Enzo recomposes from 65 to 63 kg', async 
   const { weightPlan, paceKcal, tuningOf } = await import('../../shared/energy.mjs')
   const enzo = { goal: 'recomp', goal_pace: 'normal', target_weight_kg: 63 }
   const now = new Date('2026-12-19T12:00:00Z')
-  // Half the fat-loss pace: 0.25% of 65 kg a week = 0.16 kg, so 2 kg take 13 weeks; 0.1625 × 7,700 ÷ 7 = 179 kcal a day.
+  // Normal pace: 0.125% of 65 kg a week = 0.08 kg, so 2 kg take 25 weeks; 0.08125 × 7,700 ÷ 7 = 89 kcal a day.
   const plan = weightPlan(enzo, 65, now)
   assert.equal(plan.state, 'on_way')
-  assert.equal(plan.kgPerWeek, -0.16)
-  assert.equal(plan.weeks, 13)
-  assert.equal(plan.by, '2027-03-20')
-  assert.equal(paceKcal(enzo, 65), -180)
+  assert.equal(plan.kgPerWeek, -0.08)
+  assert.equal(plan.weeks, 25)
+  assert.equal(plan.by, '2027-06-12')
+  assert.equal(paceKcal(enzo, 65), -90)
+  // Gabriele, 75.3 kg, 2,645 kcal used: 100 kcal under it (it was 210 at the first, half-fat-loss pace).
+  assert.equal(paceKcal({ goal: 'recomp', goal_pace: 'normal' }, 75.3), -100)
+  assert.equal(paceKcal({ goal: 'recomp', goal_pace: 'fast' }, 75.3), -210)
+  // Slow: maintenance; with a target the plan goes on, without a date.
+  assert.equal(paceKcal({ ...enzo, goal_pace: 'slow' }, 65), 0)
+  const slow = weightPlan({ ...enzo, goal_pace: 'slow' }, 65, now)
+  assert.equal(slow.state, 'on_way')
+  assert.equal(slow.weeks, null)
   assert.equal(tuningOf({ goal: 'recomp', birth_year: 1990 }).proteinPerKg, 2)
   // Within 0.3 kg of the target (by the trend): reached, maintenance.
   assert.equal(weightPlan(enzo, 63.2, now).state, 'reached')
@@ -787,4 +795,27 @@ test('the target weight sets the plan: Enzo recomposes from 65 to 63 kg', async 
   assert.equal(gain.weeks, 22)
   // Keeping the weight: a target is only drawn on the chart.
   assert.equal(weightPlan({ goal: 'maintain', target_weight_kg: 60 }, 65).state, 'none')
+})
+
+test('a new goal, pace or target weight starts the targets again from today', async () => {
+  const { computeEnergy, planKey } = await import('../../shared/energy.mjs')
+  const now = new Date('2026-12-19T12:00:00Z')
+  const profile = { sex: 'male', birth_year: 1990, height_cm: 178, start_weight_kg: 75, goal: 'fat_loss', goal_pace: 'normal', activity_level: 'light', kcal_source: 'forza', kcal_adjust: -150 }
+  const basis = { at: new Date(now.getTime() - 2 * 86_400_000).toISOString(), tdee: 2000, weight_kg: 75, plan: planKey(profile) }
+  // The same plan: the check-in stands.
+  const same = computeEnergy({ ...profile, target_basis: basis }, [], [], [], [], [], now)
+  assert.ok(same.basis)
+  assert.equal(same.planChanged, false)
+  // Another goal: the check-in is not used, and the app is told to keep a new one.
+  const recomp = computeEnergy({ ...profile, goal: 'recomp', target_basis: basis }, [], [], [], [], [], now)
+  assert.equal(recomp.basis, null)
+  assert.equal(recomp.planChanged, true)
+  assert.equal(recomp.checkinDue, true)
+  // A target weight set, or a pace changed, count the same; a check-in saved before the plan was kept does not end.
+  assert.equal(computeEnergy({ ...profile, target_weight_kg: 70, target_basis: basis }, [], [], [], [], [], now).planChanged, true)
+  assert.equal(computeEnergy({ ...profile, goal_pace: 'slow', target_basis: basis }, [], [], [], [], [], now).planChanged, true)
+  const old = { ...basis, plan: undefined }
+  assert.ok(computeEnergy({ ...profile, goal: 'recomp', target_basis: old }, [], [], [], [], [], now).basis)
+  // Numbers as the database returns them.
+  assert.equal(planKey({ goal: 'recomp', goal_pace: 'normal', target_weight_kg: '63.00' }), planKey({ goal: 'recomp', goal_pace: 'normal', target_weight_kg: 63 }))
 })
