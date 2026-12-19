@@ -287,7 +287,9 @@ The calorie target is built in five explainable steps, shown in the app with the
    for (`planKey`: goal | pace | target); when it differs, the basis is not used, the app saves today's energy and
    weight as the new basis and sets the weekly corrections (`kcal_adjust`) back to 0, since they were made against
    the old pace. Forza! Coach does the same when it saves such a change (`target_basis: null`, `kcal_adjust: 0`).
-   Bases saved before the plan was kept are not ended by it.
+   A basis saved without a plan (before the 10-week measurement) is not used at all: its energy came from the old
+   5-week line and could be far off (Gabriele's targets stayed at 2,180–2,280 kcal against a live 2,550), so the
+   targets come from today's numbers and the app saves a new basis; the weekly corrections are kept.
    Without a measured energy (step 3), the weekly check-in (below) also compares the trend with that pace
    and nudges the target by ±100–150 kcal, never more than ±600 in total; once the energy is measured, what
    the scale does is in it already, so the check-in sets that correction back to 0. On top, a **manual adjustment** (±1,500 kcal, in 50 kcal steps in the app); never below
