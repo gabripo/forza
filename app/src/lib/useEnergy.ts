@@ -10,7 +10,7 @@ import { asksCheckin, basisNow, computeEnergy, WINDOW_DAYS, type Energy } from '
  */
 export function useEnergy() {
   const { profile } = useApp()
-  const q = useAsync(() => Promise.all([getWeights(120), getSteps(30), getSessions(60), getFood(WINDOW_DAYS + 1), getFoodDays(60).catch(() => [])]), [])
+  const q = useAsync(() => Promise.all([getWeights(WINDOW_DAYS + 60), getSteps(30), getSessions(60), getFood(WINDOW_DAYS + 1), getFoodDays(WINDOW_DAYS + 7).catch(() => [])]), [])
   const energy = useMemo(() => {
     if (!q.data || !profile) return null
     const [weights, steps, sessions, food, notes] = q.data

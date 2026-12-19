@@ -1,7 +1,7 @@
 // The energy used (TDEE) measured from the food log and the scale in several ordinary ways, side by side: to find
 // which one another app (Build With Science+) uses, by comparing with the number it shows. Forza! Coach only.
 import { dailyWeights, DAY, KCAL_PER_KG, localDay, palOf, recentFatPct, weightLine, weightTrend } from './calc'
-import { leftOutDays, WINDOW_DAYS } from './energy'
+import { leftOutDays, TREND_LEAD_DAYS, WINDOW_DAYS } from './energy'
 import type { BodyWeight, FoodDay, FoodLog, Profile } from './types'
 
 /** The windows tried, in days (2 to 12 weeks). */
@@ -23,7 +23,7 @@ export interface TdeeVariant {
   kgPerWeek: number | null
   /** kcal ÷ energy at rest. */
   pal: number | null
-  /** The way Forza! measures it (5 weeks, complete days, straight line). */
+  /** The way Forza! measures it (10 weeks, complete days, the smoothed trend; a straight line with a shorter history). */
   forza: boolean
 }
 
@@ -55,7 +55,8 @@ export function tdeeVariants(
     const line = weightLine(inWindow)
     // The trend at the last weigh-in before the window (or its first one) and at the last one (this morning's counts,
     // as in Forza!'s own measurement).
-    const t0 = [...trend].reverse().find((p) => p.day < from) ?? trend.find((p) => p.day >= from)
+    const lead = [...trend].reverse().find((p) => new Date(p.day) < since && since.getTime() - new Date(p.day).getTime() <= TREND_LEAD_DAYS * DAY)
+    const t0 = lead ?? trend.find((p) => p.day >= from)
     const t1 = trend.at(-1)
     const trendPerDay = t0 && t1 && t1.day > t0.day ? (t1.trend - t0.trend) / ((new Date(t1.day).getTime() - new Date(t0.day).getTime()) / DAY) : null
     for (const days of ['complete', 'all'] as const) {
@@ -75,7 +76,8 @@ export function tdeeVariants(
           weighIns: inWindow.length,
           kgPerWeek: perDay === null ? null : Math.round(perDay * 7 * 100) / 100,
           pal: kcal === null ? null : palOf(kcal, start.bmr),
-          forza: window === WINDOW_DAYS && days === 'complete' && weight === 'line',
+          // Forza!'s way: 10 weeks, complete days, the trend (a straight line while the history is shorter).
+          forza: window === WINDOW_DAYS && days === 'complete' && weight === (lead ? 'trend' : 'line'),
         })
       }
     }

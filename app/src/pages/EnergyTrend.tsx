@@ -5,6 +5,7 @@ import { LineChart } from '../components/charts'
 import { Card, Loading, PageHeader } from '../components/ui'
 import { useApp } from '../lib/auth'
 import { getFoodDays, getFoodTotals, getSteps, getWeights, useAsync } from '../lib/data'
+import { WINDOW_DAYS } from '../lib/energy'
 import { energyTrend, insightKey, type Insight } from '../lib/energyTrend'
 import { useI18n } from '../lib/i18n'
 
@@ -19,7 +20,7 @@ const WEEKS = 12
 export function EnergyTrend() {
   const { t, num, kg, date } = useI18n()
   const { profile } = useApp()
-  const q = useAsync(() => Promise.all([getWeights(WEEKS * 7 + 60), getSteps(30), getFoodTotals(WEEKS * 7 + 40), getFoodDays(WEEKS * 7 + 40).catch(() => [])]), [])
+  const q = useAsync(() => Promise.all([getWeights(WEEKS * 7 + WINDOW_DAYS + 60), getSteps(30), getFoodTotals(WEEKS * 7 + WINDOW_DAYS + 7), getFoodDays(WEEKS * 7 + WINDOW_DAYS + 7).catch(() => [])]), [])
   const trend = useMemo(() => {
     if (!profile || !q.data) return null
     const [weights, steps, food, notes] = q.data
@@ -43,7 +44,7 @@ export function EnergyTrend() {
         <Loading />
       ) : (
         <>
-          {/* The last 5 weeks in three numbers. */}
+          {/* The measuring window in three numbers. */}
           <Card title={t('trend.window')}>
             <ul className="grid gap-2">
               <li className="flex justify-between gap-3">

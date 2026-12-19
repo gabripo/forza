@@ -143,7 +143,18 @@ function peopleView() {
   </div>`
 }
 
-const GOALS = { fat_loss: 'fat loss', muscle_gain: 'muscle gain', maintain: 'maintenance' }
+const GOALS = { fat_loss: 'fat loss', recomp: 'body recomposition', muscle_gain: 'muscle gain', maintain: 'maintenance' }
+
+/** The way to the target weight (shared/energy.mjs weightPlan, from the trend weight), in one line; '' without a target. */
+function planText(plan, weightKg) {
+  if (!plan || plan.state === 'none') return ''
+  if (plan.state === 'reached')
+    return Math.abs(weightKg - plan.target) > 0.3
+      ? `Already past the target of ${fmtKg(plan.target)} kg for this goal: calories at maintenance until the target or the goal changes.`
+      : `Target of ${fmtKg(plan.target)} kg reached: calories at maintenance, protein stays.`
+  const by = new Date(`${plan.by}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  return `From ${fmtKg(weightKg)} kg (trend) to ${fmtKg(plan.target)} kg: ${plan.kgPerWeek > 0 ? '+' : '−'}${fmtNum(Math.abs(plan.kgPerWeek), 2)} kg a week, about ${plan.weeks} weeks, around ${by}. Worked out again with every weigh-in; at 0.3 kg from the target the calorie gap closes.`
+}
 const macrosText = (t) => `${fmtNum(t.protein_g)} g protein · ${fmtNum(t.carbs_g)} g carbs · ${fmtNum(t.fat_g)} g fat`
 
 /** Where one person's maintenance comes from, in words. */
@@ -153,16 +164,16 @@ function recalWhy(r) {
   if (w.measured) {
     const m = w.measured
     const ch = m.weightChangeKg
-    lines.push(`Food log: ${fmtNum(m.avgKcal)} kcal a day on ${w.loggedFoodDays} complete days; weight ${ch > 0 ? '+' : ''}${fmtKg(ch)} kg in ${m.spanDays} days (line through ${m.weighIns ?? w.weighIns} weigh-ins) → the body uses about <b>${fmtNum(w.adaptive ?? m.value ?? 0)}</b>${m.sd != null ? ` ± ${fmtNum(m.sd)}` : ''} kcal${m.reliability ? `, reliability ${m.reliability}` : ''}${w.measuredPal != null ? `, activity factor × ${fmtNum(w.measuredPal, 2)}` : ''}${w.check === 'low' ? ' (under 1.4: food missing from the log, left out)' : w.check === 'high' ? ' (over 2.4: food counted twice, left out)' : ''}.`)
+    lines.push(`Food log: ${fmtNum(m.avgKcal)} kcal a day on ${w.loggedFoodDays} complete days; weight ${ch > 0 ? '+' : ''}${fmtKg(ch)} kg in ${m.spanDays} days (${m.weightMethod === 'trend' ? 'smoothed trend' : 'line'} through ${m.weighIns ?? w.weighIns} weigh-ins) → the body uses about <b>${fmtNum(w.adaptive ?? m.value ?? 0)}</b>${m.sd != null ? ` ± ${fmtNum(m.sd)}` : ''} kcal${m.reliability ? `, reliability ${m.reliability}` : ''}${w.measuredPal != null ? `, activity factor × ${fmtNum(w.measuredPal, 2)}` : ''}${w.check === 'low' ? ' (under 1.4: food missing from the log, left out)' : w.check === 'high' ? ' (over 2.4: food counted twice, left out)' : ''}.`)
   } else {
-    lines.push(`Food log: not enough yet (${w.loggedFoodDays} complete days of the 21 needed, ${w.weighIns} weigh-in days of the 8 needed, over at least 21 days, in the last 5 weeks).`)
+    lines.push(`Food log: not enough yet (${w.loggedFoodDays} complete days of the 21 needed, ${w.weighIns} weigh-in days of the 8 needed, over at least 21 days, in the last 10 weeks).`)
   }
   lines.push(
     w.method === 'measured'
       ? `Used: the measurement, resting ${fmtNum(w.bmr)} × ${fmtNum(w.pal, 2)} = <b>${fmtNum(w.tdee)}</b> kcal a day (steps and workouts are already in it).`
       : `Used: the starting estimate, resting ${fmtNum(w.bmr)} × ${fmtNum(w.pal, 2)} for activity "${esc(w.activity ?? 'light')}" = <b>${fmtNum(w.formula)}</b> kcal, until the food log and the scale measure a factor between 1.4 and 2.4.`,
   )
-  if (w.leftOutDays) lines.push(`${w.leftOutDays} day${w.leftOutDays === 1 ? '' : 's'} of the last 5 weeks left out: under 70% of the target and not marked "all logged".`)
+  if (w.leftOutDays) lines.push(`${w.leftOutDays} day${w.leftOutDays === 1 ? '' : 's'} of the last 10 weeks left out: under 70% of the target and not marked "all logged".`)
   const b = r.before
   const gone = []
   if (b.source === 'manual') gone.push(`their hand-set ${fmtNum(b.target)} kcal`)
@@ -307,8 +318,8 @@ function targetsView(d) {
 
 /** What the food log and the scale say together: the sentence of each consideration (app: trend.insight.*). */
 const INSIGHT = {
-  needData: (x) => `Not enough yet to compare food and weight: ${x.days} complete days and ${x.weighIns} weigh-ins in the last 5 weeks (at least ${x.minDays} and ${x.minWeighIns} needed).`,
-  balance: (x) => `Last 5 weeks: ate ${fmtNum(x.kcal)} kcal a day on ${x.days} complete days; the weight trend moved ${kgSigned(x.kg)} kg a week. So the body used about <b>${fmtNum(x.used)}</b> kcal a day: ${fmtNum(x.diff)} ${x.dir === 'less' ? 'less' : 'more'} eaten than used.`,
+  needData: (x) => `Not enough yet to compare food and weight: ${x.days} complete days and ${x.weighIns} weigh-ins in the last 10 weeks (at least ${x.minDays} and ${x.minWeighIns} needed).`,
+  balance: (x) => `Last 10 weeks: ate ${fmtNum(x.kcal)} kcal a day on ${x.days} complete days; the weight trend moved ${kgSigned(x.kg)} kg a week. So the body used about <b>${fmtNum(x.used)}</b> kcal a day: ${fmtNum(x.diff)} ${x.dir === 'less' ? 'less' : 'more'} eaten than used.`,
   onTrack: (x) => `On track: ${kgSigned(x.kg)} kg a week, close to the ${kgSigned(x.plan)} planned.`,
   fasterThanPlanned: (x) => `Faster than planned: ${kgSigned(x.kg)} kg a week against ${kgSigned(x.plan)}. Losing too fast costs muscle: a little more food is fine.`,
   slowerThanPlanned: (x) => `Slower than planned: ${kgSigned(x.kg)} kg a week against ${kgSigned(x.plan)}. Give it a couple of weeks; then check portions, oil and drinks are logged.`,
@@ -380,13 +391,32 @@ function multiLine(weeks, series, { fmt, tip, hidden = [] }) {
   </svg><div class="tip" hidden></div><script type="application/json">${JSON.stringify(points).replace(/</g, '\\u003c')}</script></div>`
 }
 
+/** The ranges of "Energy and weight, week by week" (weeks; the server works out the year of logs it loads), and the one shown first. */
+const TREND_RANGES = [
+  [4, '4 weeks'],
+  [8, '8 weeks'],
+  [16, '16 weeks'],
+  [26, '6 months'],
+  [52, '1 year'],
+]
+const TREND_VIEW = { weeks: 16, from: null, to: null, hidden: [] }
+/** The Monday of the week of a day (YYYY-MM-DD), as the weeks start. */
+function weekOf(dayStr) {
+  const d = new Date(`${dayStr}T12:00:00`)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 /** The energy used and the weight trend, week by week, and what they say together (as "Energy and weight in detail" in the app). */
 function energyTrendView(d) {
   const tr = d.energyTrend
   if (!tr) return ''
   const w = tr.window
-  const view = (state.trendView ??= { weeks: 16, hidden: [] })
-  const weeks = tr.weeks.slice(-view.weeks)
+  const view = (state.trendView ??= { ...TREND_VIEW })
+  const all = tr.weeks
+  // A range of dates (each week by its Monday), or the last N weeks.
+  const custom = view.from || view.to
+  const weeks = custom ? all.filter((x) => (!view.from || x.start >= weekOf(view.from)) && (!view.to || x.start <= view.to)) : all.slice(-view.weeks)
   const tone = { good: 'good', info: 'info', warn: 'warn' }
   const day = (x) => fmtDate(`${x.start}T12:00:00`, { day: 'numeric', month: 'short' })
   const rows = [...weeks]
@@ -409,10 +439,15 @@ function energyTrendView(d) {
   const kgTip = (x) =>
     [`Week from ${day(x)}`, `Trend: ${x.trendKg == null ? '—' : `${fmtNum(x.trendKg, 1)} kg`}${x.changeKg == null ? '' : ` (${kgSigned(x.changeKg)} kg)`}`, `${x.weighIns} weigh-in${x.weighIns === 1 ? '' : 's'}`].join('\n')
   return `<div class="card"><h2>Energy and weight, week by week</h2>
-    <p class="muted small">The average eaten on complete days, the energy the body used (measured from food and weight over the 5 weeks before, or the starting estimate), the calorie target, and the weight trend. Point at a week (or tap it) to read it; tap a line in the legend to hide it. ${p(d).show_energy_trend ? 'They see the same in the app (Energy and weight in detail).' : 'They can see the same in the app if "Energy and weight in detail" is turned on in Profile.'}</p>
-    <div class="row" style="margin-bottom:8px">${[4, 8, 16].map((n) => `<button class="btn small ${view.weeks === n ? '' : 'secondary'}" data-action="trend-weeks" data-n="${n}">${n} weeks</button>`).join('')}</div>
+    <p class="muted small">The average eaten on complete days, the energy the body used (measured from food and weight over the 10 weeks before, or the starting estimate), the calorie target, and the weight trend. Pick a range, or type the dates (up to a year back); point at a week (or tap it) to read it; tap a line in the legend to hide it. ${p(d).show_energy_trend ? 'They see the same in the app (Energy and weight in detail).' : 'They can see the same in the app if "Energy and weight in detail" is turned on in Profile.'}</p>
+    <div class="row" style="margin-bottom:8px;flex-wrap:wrap;align-items:flex-end;gap:6px">
+      ${TREND_RANGES.map(([n, label]) => `<button class="btn small ${!custom && view.weeks === n ? '' : 'secondary'}" data-action="trend-weeks" data-n="${n}">${label}</button>`).join('')}
+      <label class="field small" style="margin:0">From<input type="date" data-bind="trendFrom" value="${esc(view.from ?? '')}" min="${all[0]?.start ?? ''}" max="${dayKey(new Date())}"></label>
+      <label class="field small" style="margin:0">To<input type="date" data-bind="trendTo" value="${esc(view.to ?? '')}" min="${all[0]?.start ?? ''}" max="${dayKey(new Date())}"></label>
+    </div>
+    <p class="muted small">${weeks.length ? `Showing ${weeks.length} week${weeks.length === 1 ? '' : 's'}: from ${day(weeks[0])} to ${day(weeks.at(-1))}${all.length ? ` (logs from ${day(all[0])})` : ''}.` : 'No week with logs in this range.'}</p>
     <div class="tiles">
-      <div class="tile"><div class="label">Eaten, last 5 weeks</div><div class="value">${w.kcal == null ? '—' : `${fmtNum(w.kcal)} kcal`}</div><div class="small muted">${w.days} complete days</div></div>
+      <div class="tile"><div class="label">Eaten, last 10 weeks</div><div class="value">${w.kcal == null ? '—' : `${fmtNum(w.kcal)} kcal`}</div><div class="small muted">${w.days} complete days</div></div>
       <div class="tile"><div class="label">Weight trend</div><div class="value">${w.kgPerWeek == null ? '—' : `${kgSigned(w.kgPerWeek)} kg/wk`}</div><div class="small muted">${w.weighIns} weigh-ins · planned ${kgSigned(w.plannedKgPerWeek)}</div></div>
       <div class="tile"><div class="label">Energy used</div><div class="value">${fmtNum(t.tdee)} kcal</div><div class="small muted">${fmtNum(t.bmr)} at rest × ${fmtNum(t.pal, 2)} · ${t.method === 'measured' ? 'measured' : 'starting estimate'}${t.check === 'low' ? ` (measured × ${fmtNum(t.measuredPal, 2)}: under 1.4, food missing)` : t.check === 'high' ? ` (measured × ${fmtNum(t.measuredPal, 2)}: over 2.4)` : ''}</div></div>
     </div>
@@ -452,7 +487,7 @@ function bwsCompareView(d) {
     return `<tr${close ? ' class="hit"' : ''}><td>${v.window / 7} weeks</td><td>${v.days === 'complete' ? 'complete days' : 'every logged day'}</td><td>${v.weight === 'line' ? 'straight line' : 'smoothed trend'}</td><td class="num">${fmtNum(v.avgKcal)} <span class="muted small">(${v.foodDays} d)</span></td><td class="num">${kgSigned(v.kgPerWeek)} <span class="muted small">(${v.weighIns})</span></td><td class="num"><b>${fmtNum(v.kcal)}</b></td><td class="num">× ${fmtNum(v.pal, 2)}</td><td class="num">${diff === null ? '' : `${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${fmtNum(Math.abs(diff))}`}</td><td>${v.forza ? '<span class="pill info">Forza!</span>' : ''}${i === 0 && target ? ' <span class="pill good">closest</span>' : ''}</td></tr>`
   }
   return `<div class="card"><h2>Compare with Build With Science+</h2>
-    <p class="muted small">Build With Science+ does not publish how it works out the energy used. Here it is measured from the same food log and weigh-ins in ${VARIANT_COUNT} ordinary ways (2 to 12 weeks; complete days only or every logged day; a straight line through the weigh-ins or the smoothed trend): type the number Build With Science+ shows today and the closest ways come first. Forza! uses 5 weeks, complete days and a straight line${forza?.kcal != null ? ` (${fmtNum(forza.kcal)} kcal before the 1.4–2.4 check; in use: ${fmtNum(d.energy?.tdee?.tdee)})` : ''}.</p>
+    <p class="muted small">Build With Science+ does not publish how it works out the energy used. Here it is measured from the same food log and weigh-ins in ${VARIANT_COUNT} ordinary ways (2 to 12 weeks; complete days only or every logged day; a straight line through the weigh-ins or the smoothed trend): type the number Build With Science+ shows today and the closest ways come first. Forza! uses 10 weeks, complete days and the smoothed trend (a straight line while there are under 10 weeks of weigh-ins)${forza?.kcal != null ? ` (${fmtNum(forza.kcal)} kcal before the 1.4–2.4 check; in use: ${fmtNum(d.energy?.tdee?.tdee)})` : ''}.</p>
     <label class="field" style="max-width:260px">Energy used in Build With Science+ (kcal)<input type="number" inputmode="numeric" min="800" max="6000" data-bind="bwsTdee" value="${target ?? ''}" placeholder="e.g. 2689"></label>
     ${ok.length ? `<div class="scroll"><table><thead><tr><th>Window</th><th>Food</th><th>Weight</th><th class="num">Eaten a day</th><th class="num">kg a week</th><th class="num">Energy used</th><th class="num">÷ rest</th><th class="num">vs BWS+</th><th></th></tr></thead><tbody>${rows.map(cell).join('')}</tbody></table></div>` : '<p class="muted">Not enough food days and weigh-ins yet.</p>'}
   </div>`
@@ -499,7 +534,7 @@ function measuredBody(b, kcal) {
   const sign = (n, d = 2) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtNum(Math.abs(n), d)}`
   const measured =
     `<b>Measured</b> from the last ${b.measured.windowDays / 7} weeks: eaten ${kcal(m.avgKcal)} a day on average over ${m.days} complete days (± ${fmtNum(m.sdKcal)} from day to day); ` +
-    `the least-squares line through ${m.weighIns} weigh-ins over ${m.spanDays} days gives ${sign(m.kgPerWeek)} kg a week; ` +
+    (m.weightMethod === 'trend' ? `the smoothed weight trend went from ${fmtKg(m.trendFrom)} to ${fmtKg(m.trendTo)} kg over ${m.spanDays} days (${m.weighIns} weigh-ins), ${sign(m.kgPerWeek)} kg a week; ` : `the least-squares line through ${m.weighIns} weigh-ins over ${m.spanDays} days gives ${sign(m.kgPerWeek)} kg a week (under 10 weeks of weigh-ins: a line, not the trend); `) +
     `${kcal(m.avgKcal)} ${m.value >= m.avgKcal ? '+' : '−'} ${fmtNum(Math.abs(m.value - m.avgKcal) / 7700, 3)} kg a day ${m.value >= m.avgKcal ? 'taken from the body' : 'stored in the body'} × 7,700 = <b>${kcal(m.value)} ± ${fmtNum(m.sd)}</b>.`
   const rel =
     ` <b>Reliability: ${m.reliability}</b> (± ${fmtNum(m.sd)} kcal, one standard deviation): food varying ± ${fmtNum(m.parts.intake)} (${fmtNum(m.sdKcal)} ÷ √${m.days} days), ` +
@@ -551,17 +586,19 @@ function howView(d) {
           ? "Build With Science's own range, read on their phone; its middle is the target."
           : [
               `Energy used ${kcal(b.tdee)}`,
-              b.goal.goal === 'fat_loss'
-                ? `lose fat, ${b.goal.pace} pace: ${b.goal.lossPctPerWeek}% of ${fmtNum(w, 1)} kg a week × 7,700 ÷ 7 ${b.goal.capped ? '(capped at 25% of the energy used) ' : ''}${signed(b.goal.kcal)} (about ${fmtNum(Math.abs(b.goal.kgPerWeek), 2)} kg a week)`
+              b.goal.lossPctPerWeek != null
+                ? `${b.goal.goal === 'recomp' ? 'recompose' : 'lose fat'}, ${b.goal.pace} pace: ${b.goal.lossPctPerWeek}% of ${fmtNum(w, 1)} kg a week × 7,700 ÷ 7 ${b.goal.capped ? '(capped at 25% of the energy used) ' : ''}${signed(b.goal.kcal)} (about ${fmtNum(Math.abs(b.goal.kgPerWeek), 2)} kg a week)`
                 : b.goal.goal === 'muscle_gain'
                   ? `build muscle, ${b.goal.pace} pace ${signed(b.goal.kcal)}`
-                  : 'maintenance: no change',
+                  : b.goal.plan?.state === 'reached'
+                    ? 'target weight reached: maintenance'
+                    : 'maintenance: no change',
               b.checkins ? `weekly check-ins ${signed(b.checkins)}` : '',
               b.adjustment ? `your adjustment ${signed(b.adjustment)}` : '',
               b.floor.applied ? `never below ${kcal(b.floor.kcal)}` : '',
             ]
               .filter(Boolean)
-              .join('; ') + `, rounded to 10. Range: ± ${fmtNum(b.kcal.band)} kcal.`,
+              .join('; ') + `, rounded to 10. Range: ± ${fmtNum(b.kcal.band)} kcal.` + (planText(b.goal.plan, w) ? ` ${planText(b.goal.plan, w)}` : ''),
     ),
     step(
       5,
@@ -673,7 +710,7 @@ function overview(d) {
 
   return `<div class="card"><div class="tiles">
       <div class="tile"><div class="label">Weight now</div><div class="value">${fmtKg(last)} kg</div><div class="small muted">${first != null ? `${last - first >= 0 ? '+' : ''}${fmtKg(last - first)} kg in 12 months` : ''}</div></div>
-      <div class="tile"><div class="label">Target</div><div class="value">${fmtKg(p(d).target_weight_kg)} kg</div></div>
+      <div class="tile"><div class="label">Target</div><div class="value">${fmtKg(p(d).target_weight_kg)} kg</div><div class="small muted">${esc(planText(d.breakdown?.goal?.plan, d.energy?.weightKg))}</div></div>
       <div class="tile"><div class="label">Workouts, last 4 weeks</div><div class="value">${recentSessions.length}</div><div class="small muted">goal ${p(d).workouts_per_week * 4}</div></div>
       <div class="tile"><div class="label">Avg steps (14 d)</div><div class="value">${fmtNum(avgSteps)}</div><div class="small muted">goal ${fmtNum(p(d).steps_goal)}</div></div>
       <div class="tile"><div class="label">Strength change</div><div class="value">${avgPct == null ? '—' : `${avgPct >= 0 ? '+' : ''}${fmtNum(avgPct)}%`}</div></div>
@@ -2138,7 +2175,7 @@ function profileView(d) {
         <label class="field">Height (cm)<input name="height_cm" inputmode="decimal" value="${esc(p.height_cm ?? '')}"></label>
         <label class="field">Weight at start (kg)<input name="start_weight_kg" inputmode="decimal" value="${esc(p.start_weight_kg ?? '')}"></label>
         <label class="field">Target weight (kg)<input name="target_weight_kg" inputmode="decimal" value="${esc(p.target_weight_kg ?? '')}"></label>
-        <label class="field">Goal${opt('goal', ['fat_loss', 'muscle_gain', 'maintain'], ['Lose fat', 'Build muscle', 'Stay healthy'])}</label>
+        <label class="field">Goal${opt('goal', ['fat_loss', 'recomp', 'muscle_gain', 'maintain'], ['Lose fat', 'Recompose (lose fat, build muscle)', 'Build muscle', 'Stay healthy'])}</label>
         <label class="field">Activity${opt('activity_level', ['sedentary', 'light', 'moderate', 'active', 'very_active'], ['Sedentary (× 1.4)', 'Light (× 1.55)', 'Moderate (× 1.7)', 'Active (× 1.85)', 'Very active (× 2.1)'])}</label>
         <label class="field">Experience${opt('experience', ['beginner', 'intermediate'], ['Beginner', 'Some experience'])}</label>
         <label class="field">Workouts a week<input name="workouts_per_week" inputmode="numeric" value="${esc(p.workouts_per_week ?? 3)}"></label>
@@ -2514,6 +2551,13 @@ document.querySelector('.top nav').addEventListener('click', async (e) => {
 })
 
 app.addEventListener('change', async (e) => {
+  if (e.target.dataset?.bind === 'trendFrom' || e.target.dataset?.bind === 'trendTo') {
+    const view = (state.trendView ??= { ...TREND_VIEW })
+    view[e.target.dataset.bind === 'trendFrom' ? 'from' : 'to'] = e.target.value || null
+    // From after To: the two swap, so the range is never empty by mistake.
+    if (view.from && view.to && view.from > view.to) [view.from, view.to] = [view.to, view.from]
+    return render()
+  }
   if (e.target.dataset?.bind === 'bwsTdee') {
     const v = Number(e.target.value)
     state.bwsTdee = v > 0 ? v : null
@@ -2881,8 +2925,9 @@ app.addEventListener('click', async (e) => {
       return render()
     }
     if (action === 'trend-weeks' || action === 'trend-series') {
-      const view = (state.trendView ??= { weeks: 16, hidden: [] })
-      if (action === 'trend-weeks') view.weeks = Number(btn.dataset.n)
+      const view = (state.trendView ??= { ...TREND_VIEW })
+      // A preset clears the dates typed.
+      if (action === 'trend-weeks') Object.assign(view, { weeks: Number(btn.dataset.n), from: null, to: null })
       else view.hidden = view.hidden.includes(btn.dataset.key) ? view.hidden.filter((k) => k !== btn.dataset.key) : [...view.hidden, btn.dataset.key]
       return render()
     }

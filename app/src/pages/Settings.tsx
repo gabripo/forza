@@ -4,13 +4,16 @@ import { Link } from 'react-router-dom'
 import { Button, Card, Field, Input, NumberInput, PageHeader, Segmented } from '../components/ui'
 import { useApp } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
-import { KCAL_PER_KG, paceKcal } from '../lib/calc'
+import { KCAL_PER_KG, paceKcal, planWeight } from '../lib/calc'
+import { getWeights, useAsync } from '../lib/data'
+import { WeightPlanCard } from '../components/WeightPlanCard'
 import type { ActivityLevel, Goal, Locale, Pace, Profile, Sex } from '../lib/types'
 
 export function Settings() {
   const { t, num, date } = useI18n()
   const { profile, saveProfile, signOut, session } = useApp()
   const [draft, setDraft] = useState<Profile | null>(profile)
+  const weights = useAsync(() => getWeights(60), [])
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
   if (!draft) return null
@@ -85,11 +88,12 @@ export function Settings() {
             <Segmented<Goal>
               value={draft.goal}
               onChange={(v) => set('goal', v)}
-              options={(['fat_loss', 'muscle_gain', 'maintain'] as const).map((g) => ({ value: g, label: t(`goal.${g}`) }))}
+              columns={2}
+              options={(['fat_loss', 'recomp', 'muscle_gain', 'maintain'] as const).map((g) => ({ value: g, label: t(`goal.${g}`) }))}
             />
           </Field>
           {draft.goal && draft.goal !== 'maintain' ? (
-            <Field label={t('target.pace')} hint={t(`target.paceHint.${draft.goal}`, { kcal: num(Math.abs(paceKcal(draft, Number(draft.start_weight_kg ?? 70)))), kg: num(Math.abs((paceKcal(draft, Number(draft.start_weight_kg ?? 70)) * 7) / KCAL_PER_KG), 2) })}>
+            <Field label={t('target.pace')} hint={t(`target.paceHint.${draft.goal}`, { kcal: num(Math.abs(paceKcal({ goal: draft.goal, goal_pace: draft.goal_pace }, planWeight(draft, weights.data ?? []) ?? 70))), kg: num(Math.abs((paceKcal({ goal: draft.goal, goal_pace: draft.goal_pace }, planWeight(draft, weights.data ?? []) ?? 70) * 7) / KCAL_PER_KG), 2) })}>
               <Segmented<Pace>
                 value={draft.goal_pace ?? 'normal'}
                 onChange={(v) => set('goal_pace', v)}
@@ -134,6 +138,7 @@ export function Settings() {
               <NumberInput decimals={false} value={draft.steps_goal} onChange={(v) => set('steps_goal', v ?? 7000)} />
             </Field>
           </div>
+          <WeightPlanCard profile={draft} weightKg={planWeight(draft, weights.data ?? [])} />
           <Field label={t('settings.training')} hint={t('settings.trainingHint')}>
             <Segmented<'show' | 'hide'>
               value={draft.hide_training ? 'hide' : 'show'}

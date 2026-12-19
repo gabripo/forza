@@ -1,5 +1,5 @@
 import { CheckCircle2, MinusCircle, XCircle } from 'lucide-react'
-import { scoreBand, scorePlate, type PlateTotals } from '../lib/calc'
+import { losesWeight, scoreBand, scorePlate, type PlateTotals } from '../lib/calc'
 import { useI18n } from '../lib/i18n'
 import type { Goal, Meal } from '../lib/types'
 import { MacroBar } from './charts'
@@ -64,7 +64,7 @@ export function PlateResult({
         <MacroBar label={t('macro.fiber')} value={totals.fiber_g} target={Math.max(totals.fiber_g, 10)} color="var(--macro-fiber)" />
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <ScoreTile label={t('goal.fat_loss')} score={s.fatLoss} main={goal === 'fat_loss'} />
+        <ScoreTile label={t('goal.fat_loss')} score={s.fatLoss} main={losesWeight(goal)} />
         <ScoreTile label={t('goal.muscle_gain')} score={s.muscleGain} main={goal === 'muscle_gain'} />
       </div>
       <ul className="grid gap-1.5">

@@ -200,8 +200,9 @@ export const PROTEIN_BAND = 0.2
 export const FAT_PCT = 30
 const FAT_PCT_BAND = 5
 
-/** Protein a day, in g per kg of (reference) body weight, per goal. */
-export const PROTEIN_PER_KG: Record<Goal, number> = { maintain: 1.4, fat_loss: 1.8, muscle_gain: 1.6 }
+/** Protein a day, in g per kg of (reference) body weight, per goal. Recomposition: 2.0, as muscle is built in a
+ * small deficit (Barakat et al. 2020; Longland et al. 2016; Morton et al. 2018). */
+export const PROTEIN_PER_KG: Record<Goal, number> = { maintain: 1.4, fat_loss: 1.8, recomp: 2.0, muscle_gain: 1.6 }
 
 /**
  * The coach's fine-tuning of the targets (Forza! Coach → Profile), each one optional: protein in g per kg, the
@@ -253,6 +254,7 @@ export function proteinWeight(p: Pick<Profile, 'height_cm'>, weightKg: number): 
  */
 export const PACE_KCAL: Record<Goal, Record<Pace, number>> = {
   fat_loss: { slow: -250, normal: -500, fast: -750 },
+  recomp: { slow: -120, normal: -250, fast: -370 },
   muscle_gain: { slow: 150, normal: 250, fast: 400 },
   maintain: { slow: 0, normal: 0, fast: 0 },
 }
@@ -263,6 +265,68 @@ export const PACE_KCAL: Record<Goal, Record<Pace, number>> = {
  */
 export const LOSS_PCT_PER_WEEK: Record<Pace, number> = { slow: 0.25, normal: 0.5, fast: 0.75 }
 
+/**
+ * Body recomposition: half the fat-loss pace (0.125%, 0.25% or 0.375% of the weight a week). Muscle is built at the
+ * same time, so a small deficit is enough; a large one would take muscle too (Barakat et al. 2020).
+ */
+export const RECOMP_PCT_PER_WEEK: Record<Pace, number> = { slow: 0.125, normal: 0.25, fast: 0.375 }
+
+/** The share of the weight lost a week for the goal and pace, in % (0 for the goals that do not lose). */
+export const lossPctPerWeek = (goal: Goal, pace: Pace): number => (goal === 'fat_loss' ? LOSS_PCT_PER_WEEK[pace] : goal === 'recomp' ? RECOMP_PCT_PER_WEEK[pace] : 0)
+
+/** The goals that go down on the scale. */
+export const losesWeight = (goal: Goal | null | undefined): boolean => goal === 'fat_loss' || goal === 'recomp'
+
+/** Within this many kilos of the target weight (by the trend), the target is reached. */
+export const TARGET_MARGIN_KG = 0.3
+
+export interface WeightPlan {
+  /** The target weight, or null when none is set (or the goal is to keep the weight). */
+  target: number | null
+  /** none: no target; on_way: going towards it; reached: there, or past it in the goal's direction. */
+  state: 'none' | 'on_way' | 'reached'
+  /** kg still to lose (negative) or gain (positive); 0 when reached. */
+  kgToGo: number
+  /** The planned change a week, in kg (0 once the target is reached). */
+  kgPerWeek: number
+  /** Weeks to the target at that pace, and the day it would be reached (YYYY-MM-DD). */
+  weeks: number | null
+  by: string | null
+}
+
+/** The weight a plan starts from: the trend of the weigh-ins, or the starting weight (null without either). */
+export function planWeight(p: Pick<Profile, 'start_weight_kg'>, weights: BodyWeight[]): number | null {
+  const last = weightTrend(dailyWeights(weights)).at(-1)?.trend
+  return last ?? (p.start_weight_kg != null ? Number(p.start_weight_kg) : null)
+}
+
+/** The change a week the goal and pace plan for, in kg, without a target (negative: losing). */
+function paceKgPerWeek(goal: Goal, pace: Pace, weightKg: number): number {
+  if (losesWeight(goal)) return -Math.round((lossPctPerWeek(goal, pace) / 100) * weightKg * 100) / 100
+  if (goal === 'muscle_gain') return Math.round(((PACE_KCAL.muscle_gain[pace] * 7) / KCAL_PER_KG) * 100) / 100
+  return 0
+}
+
+/**
+ * The way to the target weight, from the trend weight: the pace of the goal until the trend is within 0.3 kg of
+ * the target (or past it), then maintenance. Worked out again with every weigh-in, so the date moves with the scale.
+ * A target on the other side of the goal (losing fat, target above the weight) counts as reached.
+ */
+export function weightPlan(p: Pick<Profile, 'goal' | 'goal_pace'> & Partial<Pick<Profile, 'target_weight_kg'>>, weightKg: number, now = new Date()): WeightPlan {
+  const goal: Goal = p.goal ?? 'maintain'
+  const pace: Pace = p.goal_pace ?? 'normal'
+  const rate = paceKgPerWeek(goal, pace, weightKg)
+  const target = p.target_weight_kg != null && Number(p.target_weight_kg) > 0 && goal !== 'maintain' ? Number(p.target_weight_kg) : null
+  if (target === null) return { target: null, state: 'none', kgToGo: 0, kgPerWeek: rate, weeks: null, by: null }
+  const toGo = target - weightKg
+  // Distance left in the goal's direction (losing: how far above the target).
+  const ahead = losesWeight(goal) ? -toGo : toGo
+  if (ahead <= TARGET_MARGIN_KG || rate === 0) return { target, state: 'reached', kgToGo: 0, kgPerWeek: 0, weeks: 0, by: null }
+  const weeks = Math.ceil(Math.abs(toGo) / Math.abs(rate))
+  const by = new Date(now.getTime() + weeks * 7 * DAY).toISOString().slice(0, 10)
+  return { target, state: 'on_way', kgToGo: Math.round(toGo * 10) / 10, kgPerWeek: rate, weeks, by }
+}
+
 /** At most a quarter of the energy the body uses comes off, whatever the pace. */
 export const MAX_DEFICIT_SHARE = 0.25
 
@@ -272,13 +336,15 @@ export const KCAL_PER_KG = 7700
 /**
  * kcal a day added to (or taken from) the energy the body uses, for the goal and pace. Fat loss: the weekly
  * share of the body weight × 7,700 kcal ÷ 7 (normal, 80 kg: 0.4 kg a week, 440 kcal a day), at most 25% of the
- * energy used. Without the weight, 70 kg.
+ * energy used; recomposition the same with half the share. Without the weight, 70 kg. Once the target weight is
+ * reached (weightPlan), 0: maintenance.
  */
-export function paceKcal(p: Pick<Profile, 'goal' | 'goal_pace'>, weightKg = 70, tdee?: number): number {
+export function paceKcal(p: Pick<Profile, 'goal' | 'goal_pace'> & Partial<Pick<Profile, 'target_weight_kg'>>, weightKg = 70, tdee?: number): number {
   const goal: Goal = p.goal ?? 'maintain'
   const pace: Pace = p.goal_pace ?? 'normal'
-  if (goal !== 'fat_loss') return PACE_KCAL[goal][pace] ?? 0
-  const deficit = ((LOSS_PCT_PER_WEEK[pace] / 100) * weightKg * KCAL_PER_KG) / 7
+  if (weightPlan(p, weightKg).state === 'reached') return 0
+  if (!losesWeight(goal)) return PACE_KCAL[goal]?.[pace] ?? 0
+  const deficit = ((lossPctPerWeek(goal, pace) / 100) * weightKg * KCAL_PER_KG) / 7
   const capped = tdee ? Math.min(deficit, tdee * MAX_DEFICIT_SHARE) : deficit
   return -Math.round(capped / 10) * 10
 }
@@ -669,7 +735,6 @@ export interface CalorieCheckin {
  * (about 100-150 kcal a day). Small, regular nudges work better than big jumps.
  */
 export function calorieCheckin(p: Profile, weights: BodyWeight[], now = new Date()): CalorieCheckin {
-  const goal: Goal = p.goal ?? 'maintain'
   const last = p.kcal_checkin_at ? new Date(p.kcal_checkin_at) : p.onboarded_at ? new Date(p.onboarded_at) : now
   // Build With Science adapts its own target: no check-in when the person follows it.
   // A target set by hand or by Build With Science is not nudged by Forza!.
@@ -693,8 +758,9 @@ export function calorieCheckin(p: Profile, weights: BodyWeight[], now = new Date
   if (Math.abs(diff) > tolerance) {
     const step = Math.abs(diff) > tolerance * 3 ? 150 : 100
     change = diff > 0 ? -step : step
-    if (goal === 'fat_loss') verdict = slope > 0 ? 'wrong_way' : diff > 0 ? 'too_slow' : 'too_fast'
-    else if (goal === 'muscle_gain') verdict = slope < 0 ? 'wrong_way' : diff < 0 ? 'too_slow' : 'too_fast'
+    // By the plan, not the goal: once the target weight is reached the plan is to keep it.
+    if (goalKgPerWeek < 0) verdict = slope > 0 ? 'wrong_way' : diff > 0 ? 'too_slow' : 'too_fast'
+    else if (goalKgPerWeek > 0) verdict = slope < 0 ? 'wrong_way' : diff < 0 ? 'too_slow' : 'too_fast'
     else verdict = diff > 0 ? 'too_slow' : 'too_fast'
   }
   // Keep the total correction within ±600 kcal of the estimate.

@@ -617,6 +617,8 @@ test('measured energy: least-squares line through the weigh-ins, an uncertainty,
   const e = computeEnergy(profile, weights, [], [], food, [], now)
   const m = e.measured
   assert.equal(m.avgKcal, 2000)
+  // 4 weeks of weigh-ins: under 10, so the straight line through them.
+  assert.equal(m.weightMethod, 'line')
   assert.equal(m.kgPerWeek, -0.7)
   assert.ok(Math.abs(m.value - 2770) <= 2, String(m.value))
   // Uncertainty: √(intake² + weight² + logging²); a straight line still scatters 0.3 kg.
@@ -636,8 +638,8 @@ test('measured energy: least-squares line through the weigh-ins, an uncertainty,
   assert.deepEqual(explainTargets(profile, few).measured.need, { days: 21, weighIns: 8, spanDays: 21 })
   // Fewer than 21 complete days: not measured either.
   assert.equal(computeEnergy(profile, weights, [], [], food.slice(0, 20), [], now).measured, null)
-  // Food from more than 5 weeks ago does not count.
-  const old = Array.from({ length: 30 }, (_, i) => ({ eaten_at: day(i + 36, 13), kcal: 5000 }))
+  // Food from more than 10 weeks ago does not count.
+  const old = Array.from({ length: 30 }, (_, i) => ({ eaten_at: day(i + 71, 13), kcal: 5000 }))
   assert.equal(computeEnergy(profile, weights, [], [], [...old, ...food], [], now).measured.avgKcal, 2000)
   // Below the energy at rest (days not all logged): not plausible, the starting estimate stays.
   const lowFood = food.map((f) => ({ ...f, kcal: 1000 }))
@@ -682,8 +684,20 @@ test('energy used, measured in several ways to compare with Build With Science+:
   const vs = tdeeVariants(profile, weights, food, [], now)
   assert.equal(vs.length, 32)
   const mine = vs.find((v) => v.forza)
-  assert.equal(mine.window, 35)
-  assert.equal(mine.kcal, computeEnergy(profile, weights, [], [], food, [], now).measured.value)
+  // 12 weeks of weigh-ins: 10 weeks, complete days, the smoothed trend.
+  assert.equal(mine.window, 70)
+  assert.equal(mine.weight, 'trend')
+  const measured = computeEnergy(profile, weights, [], [], food, [], now).measured
+  assert.equal(measured.weightMethod, 'trend')
+  assert.equal(mine.kcal, measured.value)
+  // Under 10 weeks of weigh-ins (the last 6 here): the straight line through them, in the app and in the panel.
+  const short = weights.slice(0, 21)
+  const shortMine = tdeeVariants(profile, short, food, [], now).find((v) => v.forza)
+  const shortMeasured = computeEnergy(profile, short, [], [], food, [], now).measured
+  assert.equal(shortMine.weight, 'line')
+  assert.equal(shortMeasured.weightMethod, 'line')
+  assert.equal(shortMine.kcal, shortMeasured.value)
+  assert.ok(Math.abs(shortMeasured.value - 2785) <= 3, String(shortMeasured.value))
   for (const v of vs.filter((x) => x.weight === 'line')) assert.ok(Math.abs(v.kcal - 2785) <= 3, `${v.window} ${v.days}: ${v.kcal}`)
   // The smoothed trend lags behind a steady loss at first, then follows it.
   const trend84 = vs.find((v) => v.window === 84 && v.weight === 'trend' && v.days === 'all')
@@ -745,4 +759,32 @@ test('home page: hidden sections by default, the person’s own choice, and new 
   const order = homeOrder(['log', 'tip', 'checklist', 'workout', 'lesson', 'weight', 'food', 'family', 'points', 'strength', 'week'])
   assert.deepEqual(order.slice(0, 5), ['weighin', 'anomaly', 'checkin', 'summary', 'log'])
   assert.equal(order.length, HOME_SECTIONS.length)
+})
+
+test('the target weight sets the plan: Enzo recomposes from 65 to 63 kg', async () => {
+  const { weightPlan, paceKcal, tuningOf } = await import('../../shared/energy.mjs')
+  const enzo = { goal: 'recomp', goal_pace: 'normal', target_weight_kg: 63 }
+  const now = new Date('2026-12-19T12:00:00Z')
+  // Half the fat-loss pace: 0.25% of 65 kg a week = 0.16 kg, so 2 kg take 13 weeks; 0.1625 × 7,700 ÷ 7 = 179 kcal a day.
+  const plan = weightPlan(enzo, 65, now)
+  assert.equal(plan.state, 'on_way')
+  assert.equal(plan.kgPerWeek, -0.16)
+  assert.equal(plan.weeks, 13)
+  assert.equal(plan.by, '2027-03-20')
+  assert.equal(paceKcal(enzo, 65), -180)
+  assert.equal(tuningOf({ goal: 'recomp', birth_year: 1990 }).proteinPerKg, 2)
+  // Within 0.3 kg of the target (by the trend): reached, maintenance.
+  assert.equal(weightPlan(enzo, 63.2, now).state, 'reached')
+  assert.equal(paceKcal(enzo, 63.2), 0)
+  // Past the target in the goal's direction: maintenance too; a target on the other side never asks for a surplus.
+  assert.equal(paceKcal({ goal: 'fat_loss', goal_pace: 'normal', target_weight_kg: 70 }, 65), 0)
+  // No target: the goal's pace, as before.
+  assert.equal(weightPlan({ goal: 'recomp', goal_pace: 'normal' }, 65).state, 'none')
+  assert.equal(paceKcal({ goal: 'fat_loss', goal_pace: 'normal' }, 80), -440)
+  // Gaining: 250 kcal a day is 0.23 kg a week, so 5 kg take 22 weeks.
+  const gain = weightPlan({ goal: 'muscle_gain', goal_pace: 'normal', target_weight_kg: 70 }, 65, now)
+  assert.equal(gain.kgPerWeek, 0.23)
+  assert.equal(gain.weeks, 22)
+  // Keeping the weight: a target is only drawn on the chart.
+  assert.equal(weightPlan({ goal: 'maintain', target_weight_kg: 60 }, 65).state, 'none')
 })

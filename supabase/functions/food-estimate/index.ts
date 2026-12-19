@@ -153,6 +153,7 @@ const SCHEMAS: Record<Mode, Schema> = {
 
 const GOAL_TEXT: Record<string, string> = {
   fat_loss: 'lose fat while keeping muscle',
+  recomp: 'lose fat and build muscle at the same time',
   muscle_gain: 'build muscle',
   maintain: 'stay healthy and keep their weight',
 }

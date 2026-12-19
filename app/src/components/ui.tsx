@@ -195,14 +195,17 @@ export function Segmented<T extends string | number>({
   value,
   onChange,
   className,
+  columns,
 }: {
   options: { value: T; label: ReactNode }[]
   value: T | null
   onChange: (v: T) => void
   className?: string
+  /** Buttons a row (all in one row when not given). */
+  columns?: number
 }) {
   return (
-    <div className={cx('grid gap-1 rounded-2xl bg-card-2 p-1', className)} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div className={cx('grid gap-1 rounded-2xl bg-card-2 p-1', className)} style={{ gridTemplateColumns: `repeat(${columns ?? options.length}, minmax(0, 1fr))` }}>
       {options.map((o) => (
         <button
           key={String(o.value)}

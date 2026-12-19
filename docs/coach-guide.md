@@ -289,7 +289,13 @@ Open Forza! Coach whenever you like:
   dashboard**.
 - **Profile → Pace towards the goal**: how fast to lose fat (slow, normal or fast: 0.25%, 0.5% or 0.75% of their
   weight a week, never more than a quarter of what their body uses) or to gain muscle (150, 250 or 400 kcal a day
-  above). Changing the goal or the pace changes the targets at once: the save message says from what to what.
+  above). **Recompose** (lose fat and build muscle together) runs at half the fat-loss pace (0.125%, 0.25% or 0.375%
+  of their weight a week) with 2.0 g of protein per kg; it needs strength training 2–4 times a week.
+  Changing the goal or the pace changes the targets at once: the save message says from what to what.
+- **Profile → Target weight** sets the plan: the goal's pace runs from their weight trend until it is within 0.3 kg
+  of the target, then the calories go to maintenance (protein stays). The Overview's Target tile and the targets
+  breakdown show the way: kg a week, weeks, and the date, worked out again at every weigh-in. Example: 65 → 63 kg
+  recomposing at a normal pace is −0.16 kg a week, about 13 weeks, 180 kcal a day below what the body uses.
   **Fine-tune the targets**: protein in g per kg, the fat share of the calories, and how wide the calorie range
   is (empty keeps Forza!'s default). **Overview → Daily targets** shows each target as a range with its middle,
   the amount to aim for, and **How these targets are worked out** gives every step with their numbers. **Calorie adjustment** adds or
@@ -303,7 +309,7 @@ Open Forza! Coach whenever you like:
   they logged, with the app's own rules, as each card was in the morning: they may have closed a card unread.
   On your phone, as the family coach: **Family → Alerts** under each person's name shows the same.
 - **People → Daily targets → Recalibrate to maintenance**: everyone's calories and macros worked out again for
-  keeping their weight, from the food they log against their weight over the last 5 weeks (the formula from the
+  keeping their weight, from the food they log against their weight over the last 10 weeks (the formula from the
   activity level stands in until the log has 3 weeks of complete days). For each person you see the targets now and at maintenance, and
   why: what they ate on complete days, how their weight moved, the formula, and what is removed (the goal, the
   weekly check-ins, your adjustment, a number set by hand). Tick who to change and save. People who follow
@@ -334,9 +340,10 @@ Open Forza! Coach whenever you like:
   do the same in the app: Settings → Arrange the Home page.
 - **Profile → Energy and weight in detail (in the app)**: turns on a page in their app with the energy their body
   uses and their weight trend week by week, and what they say together. You always see the same on their overview:
-  **Energy and weight, week by week** (16 weeks: eaten, used, target, weight trend, and the considerations).
+  **Energy and weight, week by week** (16 weeks at first: eaten, used, target, weight trend, and the considerations).
   Point at (or tap) a week on either chart to read all its numbers; tap a series in the legend to hide or show it,
-  and choose 4, 8 or 16 weeks.
+  and choose the time range: 4, 8 or 16 weeks, 6 months or 1 year, or type a From and To date (up to a year
+  back; each week counts from its Monday). A preset clears the dates typed.
 - **Compare with Build With Science+** (each person's overview): Build With Science+ does not publish how it works
   out the energy used, so Coach measures it from the same food log and weigh-ins in 32 ordinary ways (2 to 12
   weeks; complete days only or every logged day; a straight line through the weigh-ins or the smoothed trend).
@@ -345,7 +352,7 @@ Open Forza! Coach whenever you like:
 - **How the energy used (TDEE) is worked out**, in one rule: **energy at rest × activity factor**. The energy at
   rest comes from weight, height, age and sex (Mifflin-St Jeor). The activity factor says how many times that a
   day with everything they do uses; adults living ordinary lives are between 1.4 and 2.4 (FAO/WHO/UNU). Their own
-  factor is measured from 5 weeks of food log and weigh-ins and used when it is in that range. Under 1.4 food is
+  factor is measured from 10 weeks of food log and weigh-ins (the smoothed weight trend; a straight line through the weigh-ins while there are fewer than 10 weeks, from 3 on) and used when it is in that range. Under 1.4 food is
   missing from the log (an adult cannot live on that for weeks), so the factor of their activity level in the
   profile is used instead: mostly sitting 1.4, lightly active 1.55, moderately active 1.7, active 1.85, very
   active 2.1. If someone's energy looks too low, check that level in their profile, and ask them to log whole

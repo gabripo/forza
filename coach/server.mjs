@@ -238,6 +238,9 @@ function targetsOverTime(db, id, profile, energy, data) {
   }
 }
 
+/** Weeks of "Energy and weight, week by week" worked out: the year of logs loaded. */
+const TREND_WEEKS = 52
+
 /** Days of alerts shown in the Alerts tab (8 weeks). */
 const ALERT_DAYS = 56
 
@@ -247,8 +250,8 @@ const ALERT_DAYS = 56
  */
 async function alertsOf(id) {
   const db = need()
-  // The checks look back a week (and the targets 5 weeks for the energy estimate).
-  const since = new Date(Date.now() - (ALERT_DAYS + 35) * 86_400_000)
+  // The checks look back a week (and the targets 10 weeks for the energy estimate, with the weigh-ins before them).
+  const since = new Date(Date.now() - (ALERT_DAYS + 130) * 86_400_000)
   const [profile, weights, steps, sessions, food, notes, kept] = await Promise.all([
     db.from('profiles').select('*').eq('id', id).maybeSingle(),
     fetchAll((a, b) => db.from('body_weights').select('measured_at, weight_kg, body_fat_pct').eq('user_id', id).gte('measured_at', since.toISOString()).order('measured_at').order('id').range(a, b)),
@@ -337,8 +340,9 @@ async function userData(id) {
     foodDays: dailyFood(foodDays.data ?? []).filter((d) => !partial.has(d.day)),
     partialDays: [...partial],
     targetHistory: targetsOverTime(db, id, profile.data, energy, { kept: kept.data ?? [], weights: weights.data ?? [], steps: steps.data ?? [], sessions: sessions.data ?? [], food: foodDays.data ?? [], notes: notes.data ?? [] }),
-    // The energy used and the weight trend week by week over 16 weeks, and what they say together (lib/energyTrend.ts).
-    energyTrend: profile.data ? energyTrend(profile.data, weights.data ?? [], steps.data ?? [], sessions.data ?? [], foodDays.data ?? [], notes.data ?? [], 16) : null,
+    // The energy used and the weight trend week by week over the year loaded (weeks before the first log are left
+    // out), and what they say together (lib/energyTrend.ts); the page shows the range the coach picks.
+    energyTrend: profile.data ? energyTrend(profile.data, weights.data ?? [], steps.data ?? [], sessions.data ?? [], foodDays.data ?? [], notes.data ?? [], TREND_WEEKS) : null,
     // The energy used measured in several ordinary ways, to compare with what Build With Science+ shows (lib/tdeeVariants.ts).
     tdeeVariants: profile.data ? tdeeVariants(profile.data, weights.data ?? [], foodDays.data ?? [], notes.data ?? []) : null,
     homeSections: HOME_SECTIONS,

@@ -309,8 +309,15 @@ Apri Forza! Coach quando vuoi:
   Nell'app: Cibo → I tuoi obiettivi nel tempo, e il Cruscotto dei progressi.
 - **Profile → Pace towards the goal**: quanto in fretta perdere grasso (lento, normale o veloce: lo 0,25%, 0,5%
   o 0,75% del peso a settimana, mai più di un quarto di quello che il corpo consuma) o mettere muscolo (150, 250 o
-  400 kcal al giorno sopra). Cambiando l'obiettivo o il ritmo gli obiettivi cambiano subito: il messaggio di
-  salvataggio dice da quanto a quanto. **Fine-tune the targets**: proteine in g per kg, la quota di grassi delle
+  400 kcal al giorno sopra). **Recompose** (perdere grasso e mettere muscolo insieme) va a metà del ritmo per
+  perdere grasso (lo 0,125%, 0,25% o 0,375% del peso a settimana) con 2,0 g di proteine per kg; serve allenarsi
+  con i pesi 2–4 volte a settimana. Cambiando l'obiettivo o il ritmo gli obiettivi cambiano subito: il messaggio di
+  salvataggio dice da quanto a quanto.
+- **Profile → Target weight** imposta il piano: il ritmo dell'obiettivo vale dall'andamento del peso finché è a
+  0,3 kg dal peso obiettivo, poi le calorie passano al mantenimento (le proteine restano). Il riquadro Target
+  dell'Overview e il dettaglio degli obiettivi mostrano la strada: kg a settimana, settimane e data, ricalcolati a
+  ogni pesata. Esempio: da 65 a 63 kg in ricomposizione a ritmo normale sono −0,16 kg a settimana, circa 13
+  settimane, 180 kcal al giorno sotto quello che il corpo consuma. **Fine-tune the targets**: proteine in g per kg, la quota di grassi delle
   calorie e quanto è ampio l'intervallo delle calorie (vuoto = il valore di Forza!). **Overview → Daily targets**
   mostra ogni obiettivo come intervallo con il suo centro, la quantità a cui mirare, e **How these targets are
   worked out** spiega ogni passaggio con i suoi numeri.
@@ -326,7 +333,7 @@ Apri Forza! Coach quando vuoi:
   aver chiuso una scheda senza leggerla.
   Sul telefono, come coach di famiglia: **Famiglia → Avvisi** sotto il nome di ognuno mostra lo stesso.
 - **People → Daily targets → Recalibrate to maintenance**: calorie e macronutrienti di tutti ricalcolati per
-  mantenere il peso, dal cibo che registrano rispetto al peso delle ultime 5 settimane (la formula dal livello
+  mantenere il peso, dal cibo che registrano rispetto al peso delle ultime 10 settimane (la formula dal livello
   di attività fa da stima finché il diario non ha 3 settimane di giornate complete). Per ognuno vedi gli obiettivi di ora e quelli di mantenimento, e
   il perché: quanto ha mangiato nei giorni completi, come si è mosso il peso, la formula e cosa viene tolto
   (l'obiettivo, i check-in settimanali, la tua correzione, un numero impostato a mano). Spunta chi cambiare e
@@ -360,9 +367,11 @@ Apri Forza! Coach quando vuoi:
   oggi e (per te) la tua famiglia. Si può fare anche dall'app: Impostazioni → Sistema la Home.
 - **Profile → Energy and weight in detail (in the app)**: attiva nella sua app una pagina con l'energia che usa il
   corpo e l'andamento del peso settimana per settimana, e cosa dicono insieme. Tu vedi sempre lo stesso nella sua
-  panoramica: **Energy and weight, week by week** (16 settimane: mangiato, usato, obiettivo, andamento del peso e
+  panoramica: **Energy and weight, week by week** (16 settimane all'inizio: mangiato, usato, obiettivo, andamento del peso e
   le considerazioni). Punta (o tocca) una settimana su uno dei grafici per leggerne tutti i numeri; tocca una serie
-  nella legenda per nasconderla o mostrarla, e scegli 4, 8 o 16 settimane.
+  nella legenda per nasconderla o mostrarla, e scegli il periodo: 4, 8 o 16 settimane, 6 mesi o 1 anno, oppure
+  scrivi una data From e To (fino a un anno fa; ogni settimana conta dal lunedì). Un periodo predefinito
+  cancella le date scritte.
 - **Compare with Build With Science+** (panoramica di ognuno): Build With Science+ non pubblica come calcola
   l'energia usata, quindi Coach la misura dallo stesso diario e dalle stesse pesate in 32 modi comuni (da 2 a 12
   settimane; solo giornate complete o ogni giorno registrato; una retta attraverso le pesate o l'andamento
@@ -371,7 +380,7 @@ Apri Forza! Coach quando vuoi:
 - **Come si calcola l'energia usata (TDEE)**, in una regola: **energia a riposo × fattore di attività**. L'energia
   a riposo viene da peso, altezza, età e sesso (Mifflin-St Jeor). Il fattore di attività dice quante volte tanto
   consuma una giornata con tutto ciò che si fa; gli adulti con una vita ordinaria stanno tra 1,4 e 2,4
-  (FAO/OMS/UNU). Il fattore di ognuno si misura da 5 settimane di diario e pesate e si usa quando è in quel
+  (FAO/OMS/UNU). Il fattore di ognuno si misura da 10 settimane di diario e pesate (l'andamento smussato del peso; una retta attraverso le pesate finché ci sono meno di 10 settimane, da 3 in su) e si usa quando è in quel
   intervallo. Sotto 1,4 manca del cibo nel diario (un adulto non può vivere così per settimane), quindi si usa il
   fattore del livello di attività del profilo: per lo più seduti 1,4, poco attivi 1,55, moderatamente attivi
   1,7, attivi 1,85, molto attivi 2,1. Se l'energia di qualcuno sembra troppo bassa, controlla quel livello nel

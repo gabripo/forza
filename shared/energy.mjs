@@ -118,10 +118,12 @@ function adaptiveTdee(avgIntakeKcal, trendChangeKg, days) {
 /** Protein either side of the target, in g per kg of (reference) body weight. */
 const PROTEIN_BAND = .2;
 const FAT_PCT_BAND = 5;
-/** Protein a day, in g per kg of (reference) body weight, per goal. */
+/** Protein a day, in g per kg of (reference) body weight, per goal. Recomposition: 2.0, as muscle is built in a
+* small deficit (Barakat et al. 2020; Longland et al. 2016; Morton et al. 2018). */
 const PROTEIN_PER_KG = {
 	maintain: 1.4,
 	fat_loss: 1.8,
+	recomp: 2,
 	muscle_gain: 1.6
 };
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -164,6 +166,11 @@ const PACE_KCAL = {
 		normal: -500,
 		fast: -750
 	},
+	recomp: {
+		slow: -120,
+		normal: -250,
+		fast: -370
+	},
 	muscle_gain: {
 		slow: 150,
 		normal: 250,
@@ -184,6 +191,62 @@ const LOSS_PCT_PER_WEEK = {
 	normal: .5,
 	fast: .75
 };
+/**
+* Body recomposition: half the fat-loss pace (0.125%, 0.25% or 0.375% of the weight a week). Muscle is built at the
+* same time, so a small deficit is enough; a large one would take muscle too (Barakat et al. 2020).
+*/
+const RECOMP_PCT_PER_WEEK = {
+	slow: .125,
+	normal: .25,
+	fast: .375
+};
+/** The share of the weight lost a week for the goal and pace, in % (0 for the goals that do not lose). */
+const lossPctPerWeek = (goal, pace) => goal === "fat_loss" ? LOSS_PCT_PER_WEEK[pace] : goal === "recomp" ? RECOMP_PCT_PER_WEEK[pace] : 0;
+/** The goals that go down on the scale. */
+const losesWeight = (goal) => goal === "fat_loss" || goal === "recomp";
+/** The change a week the goal and pace plan for, in kg, without a target (negative: losing). */
+function paceKgPerWeek(goal, pace, weightKg) {
+	if (losesWeight(goal)) return -Math.round(lossPctPerWeek(goal, pace) / 100 * weightKg * 100) / 100;
+	if (goal === "muscle_gain") return Math.round(PACE_KCAL.muscle_gain[pace] * 7 / KCAL_PER_KG * 100) / 100;
+	return 0;
+}
+/**
+* The way to the target weight, from the trend weight: the pace of the goal until the trend is within 0.3 kg of
+* the target (or past it), then maintenance. Worked out again with every weigh-in, so the date moves with the scale.
+* A target on the other side of the goal (losing fat, target above the weight) counts as reached.
+*/
+function weightPlan(p, weightKg, now = /* @__PURE__ */ new Date()) {
+	const goal = p.goal ?? "maintain";
+	const rate = paceKgPerWeek(goal, p.goal_pace ?? "normal", weightKg);
+	const target = p.target_weight_kg != null && Number(p.target_weight_kg) > 0 && goal !== "maintain" ? Number(p.target_weight_kg) : null;
+	if (target === null) return {
+		target: null,
+		state: "none",
+		kgToGo: 0,
+		kgPerWeek: rate,
+		weeks: null,
+		by: null
+	};
+	const toGo = target - weightKg;
+	if ((losesWeight(goal) ? -toGo : toGo) <= .3 || rate === 0) return {
+		target,
+		state: "reached",
+		kgToGo: 0,
+		kgPerWeek: 0,
+		weeks: 0,
+		by: null
+	};
+	const weeks = Math.ceil(Math.abs(toGo) / Math.abs(rate));
+	const by = new Date(now.getTime() + weeks * 7 * DAY$1).toISOString().slice(0, 10);
+	return {
+		target,
+		state: "on_way",
+		kgToGo: Math.round(toGo * 10) / 10,
+		kgPerWeek: rate,
+		weeks,
+		by
+	};
+}
 /** At most a quarter of the energy the body uses comes off, whatever the pace. */
 const MAX_DEFICIT_SHARE = .25;
 /** kcal in a kilo of body weight lost or gained. */
@@ -191,13 +254,15 @@ const KCAL_PER_KG = 7700;
 /**
 * kcal a day added to (or taken from) the energy the body uses, for the goal and pace. Fat loss: the weekly
 * share of the body weight × 7,700 kcal ÷ 7 (normal, 80 kg: 0.4 kg a week, 440 kcal a day), at most 25% of the
-* energy used. Without the weight, 70 kg.
+* energy used; recomposition the same with half the share. Without the weight, 70 kg. Once the target weight is
+* reached (weightPlan), 0: maintenance.
 */
 function paceKcal(p, weightKg = 70, tdee) {
 	const goal = p.goal ?? "maintain";
 	const pace = p.goal_pace ?? "normal";
-	if (goal !== "fat_loss") return PACE_KCAL[goal][pace] ?? 0;
-	const deficit = LOSS_PCT_PER_WEEK[pace] / 100 * weightKg * KCAL_PER_KG / 7;
+	if (weightPlan(p, weightKg).state === "reached") return 0;
+	if (!losesWeight(goal)) return PACE_KCAL[goal]?.[pace] ?? 0;
+	const deficit = lossPctPerWeek(goal, pace) / 100 * weightKg * KCAL_PER_KG / 7;
 	const capped = tdee ? Math.min(deficit, tdee * MAX_DEFICIT_SHARE) : deficit;
 	return -Math.round(capped / 10) * 10;
 }
@@ -477,7 +542,7 @@ function computeEnergy(profile, weights, steps, _sessions, food, notes = [], now
 	const avgSteps = recentSteps.length >= 4 ? Math.round(avg(recentSteps.map((s) => s.steps))) : null;
 	const fatPct = recentFatPct(weights, now);
 	const { start, skip } = leftOutDays(profile, weightKg, fatPct, food, notes, now);
-	const since = before(now, 35);
+	const since = before(now, 70);
 	const kcalByDay = /* @__PURE__ */ new Map();
 	for (const f of food) {
 		const when = new Date(f.eaten_at);
@@ -489,26 +554,37 @@ function computeEnergy(profile, weights, steps, _sessions, food, notes = [], now
 	let measured = null;
 	const window = trend.filter((p) => new Date(p.day) >= since);
 	const line = weightLine(window);
+	const before0 = [...trend].reverse().find((p) => new Date(p.day) < since && since.getTime() - new Date(p.day).getTime() <= 14 * DAY_MS);
+	const last = trend.at(-1);
+	const useTrend = !!before0 && !!last && last.day > before0.day;
+	const trendSpan = useTrend ? (new Date(last.day).getTime() - new Date(before0.day).getTime()) / DAY_MS : 0;
 	if (goodDays.length >= 21 && window.length >= 8 && line && line.spanDays >= 21) {
 		const kcals = goodDays.map(([, k]) => k);
 		const mean = avg(kcals);
 		const sdKcal = Math.sqrt(kcals.reduce((a, k) => a + (k - mean) ** 2, 0) / Math.max(1, kcals.length - 1));
+		const perDay = useTrend ? (last.trend - before0.trend) / trendSpan : line.slopePerDay;
+		const spanDays = useTrend ? trendSpan : line.spanDays;
 		const parts = {
 			intake: sdKcal / Math.sqrt(kcals.length),
 			weight: line.se * KCAL_PER_KG,
 			logging: mean * LOGGING_SD
 		};
 		const sd = Math.sqrt(parts.intake ** 2 + parts.weight ** 2 + parts.logging ** 2);
-		const value = adaptiveTdee(mean, line.slopePerDay * line.spanDays, line.spanDays);
+		const value = adaptiveTdee(mean, perDay * spanDays, spanDays);
 		measured = {
 			avgKcal: Math.round(mean),
 			sdKcal: Math.round(sdKcal),
 			days: kcals.length,
-			kgPerWeek: Math.round(line.slopePerDay * 7 * 100) / 100,
-			weightChangeKg: Math.round(line.slopePerDay * line.spanDays * 100) / 100,
-			spanDays: Math.round(line.spanDays),
+			weightMethod: useTrend ? "trend" : "line",
+			kgPerWeek: Math.round(perDay * 7 * 100) / 100,
+			weightChangeKg: Math.round(perDay * spanDays * 100) / 100,
+			spanDays: Math.round(spanDays),
 			weighIns: window.length,
 			scatterKg: Math.round(line.scatter * 100) / 100,
+			...useTrend ? {
+				trendFrom: before0.trend,
+				trendTo: last.trend
+			} : {},
 			value: Math.round(value),
 			sd: Math.round(sd),
 			parts: {
@@ -591,7 +667,9 @@ function explainTargets(profile, energy) {
 	const pace = profile.goal_pace ?? "normal";
 	const tune = tuningOf(profile);
 	const offset = paceKcal(profile, energy.weightKg, tdee.tdee);
-	const uncapped = goal === "fat_loss" ? -Math.round(LOSS_PCT_PER_WEEK[pace] / 100 * energy.weightKg * KCAL_PER_KG / 7 / 10) * 10 : offset;
+	const plan = weightPlan(profile, energy.weightKg);
+	const losing = losesWeight(goal) && plan.state !== "reached";
+	const uncapped = losing ? -Math.round(lossPctPerWeek(goal, pace) / 100 * energy.weightKg * KCAL_PER_KG / 7 / 10) * 10 : offset;
 	const floor = kcalFloor(profile);
 	const source = profile.kcal_source === "manual" && profile.kcal_target ? "manual" : profile.kcal_source === "bws" && profile.bws_targets?.kcal ? "bws" : "forza";
 	const middle = (r) => Math.round((r[0] + r[1]) / 2);
@@ -637,7 +715,7 @@ function explainTargets(profile, energy) {
 		method: tdee.method,
 		measured: {
 			value: tdee.adaptive,
-			windowDays: 35,
+			windowDays: 70,
 			days: energy.loggedFoodDays,
 			weighIns: energy.weighIns,
 			detail: energy.measured,
@@ -652,8 +730,9 @@ function explainTargets(profile, energy) {
 			goal,
 			pace,
 			kcal: offset,
-			lossPctPerWeek: goal === "fat_loss" ? LOSS_PCT_PER_WEEK[pace] : null,
-			capped: goal === "fat_loss" && offset !== uncapped,
+			lossPctPerWeek: losing ? lossPctPerWeek(goal, pace) : null,
+			capped: losing && offset !== uncapped,
+			plan,
 			kgPerWeek: Math.round(offset * 7 / KCAL_PER_KG * 100) / 100
 		},
 		checkins: profile.kcal_adjust ?? 0,
@@ -4928,7 +5007,7 @@ function catchUp(food, notes, targets, goal, now = /* @__PURE__ */ new Date()) {
 	const [pLow] = targets.ranges.protein_g;
 	return {
 		protein: shortfall((t) => t.protein_g, (p) => p <= pLow - 10, targets.protein_g, today.protein_g >= pLow),
-		kcal: goal === "fat_loss" ? null : shortfall((t) => t.kcal, (k) => k < targets.kcal * .9 && targets.kcal - k >= 150, targets.kcal, today.kcal >= targets.ranges.kcal[0])
+		kcal: losesWeight(goal) ? null : shortfall((t) => t.kcal, (k) => k < targets.kcal * .9 && targets.kcal - k >= 150, targets.kcal, today.kcal >= targets.ranges.kcal[0])
 	};
 }
 const pad = (n) => String(n).padStart(2, "0");
@@ -5193,13 +5272,9 @@ function slope(points) {
 	}
 	return den ? num / den * 7 : null;
 }
-/** The change a week the goal and pace plan for, in kg (negative: losing). */
+/** The change a week the goal, pace and target weight plan for, in kg (negative: losing; 0 once the target is reached). */
 function plannedKgPerWeek(profile, weightKg) {
-	const goal = profile.goal ?? "maintain";
-	const pace = profile.goal_pace ?? "normal";
-	if (goal === "fat_loss") return round(-LOSS_PCT_PER_WEEK[pace] / 100 * weightKg, 2);
-	if (goal === "muscle_gain") return round(PACE_KCAL.muscle_gain[pace] * 7 / KCAL_PER_KG, 2);
-	return 0;
+	return weightPlan(profile, weightKg).kgPerWeek;
 }
 /**
 * The last `weeks` weeks (this one included), and what the food log and the scale say together. `now` is today
@@ -5242,7 +5317,7 @@ function energyTrend(profile, weights, steps, sessions, food, notes = [], weeks 
 			weighIns: trend.filter((p) => p.day >= from && p.day < to).length
 		});
 	}
-	const since = localDay(/* @__PURE__ */ new Date(now.getTime() - 35 * DAY));
+	const since = localDay(/* @__PURE__ */ new Date(now.getTime() - 70 * DAY));
 	const windowDays = [...kcalByDay].filter(([d]) => d >= since).map(([, k]) => k);
 	const windowWeights = dailyWeights(weights).filter((p) => p.day >= since && p.day <= today);
 	const kgPerWeek = energy.measured?.kgPerWeek ?? (() => {
@@ -5264,11 +5339,11 @@ function energyTrend(profile, weights, steps, sessions, food, notes = [], weeks 
 		weeks: out,
 		window,
 		energy,
-		insights: insights(profile, energy, window, out)
+		insights: insights(energy, window, out)
 	};
 }
 /** What the food log and the scale say together, most important first. */
-function insights(profile, energy, w, weeks) {
+function insights(energy, w, weeks) {
 	const out = [];
 	if (w.kcal === null || w.kgPerWeek === null || w.days < 7 || w.weighIns < 4) {
 		out.push({
@@ -5297,9 +5372,8 @@ function insights(profile, energy, w, weeks) {
 			dir: w.kcal < used ? "less" : "more"
 		}
 	});
-	const goal = profile.goal ?? "maintain";
 	const plan = w.plannedKgPerWeek;
-	if (goal === "fat_loss") {
+	if (plan < 0) {
 		if (kg >= -.05) out.push({
 			key: "notMoving",
 			tone: "warn",
@@ -5332,7 +5406,7 @@ function insights(profile, energy, w, weeks) {
 				plan
 			}
 		});
-	} else if (goal === "muscle_gain") {
+	} else if (plan > 0) {
 		if (kg <= .02) out.push({
 			key: "notGaining",
 			tone: "warn",
@@ -5427,7 +5501,8 @@ function tdeeVariants(profile, weights, food, notes = [], now = /* @__PURE__ */ 
 		const from = localDay(since);
 		const inWindow = daily.filter((p) => p.day >= from);
 		const line = weightLine(inWindow);
-		const t0 = [...trend].reverse().find((p) => p.day < from) ?? trend.find((p) => p.day >= from);
+		const lead = [...trend].reverse().find((p) => new Date(p.day) < since && since.getTime() - new Date(p.day).getTime() <= 12096e5);
+		const t0 = lead ?? trend.find((p) => p.day >= from);
 		const t1 = trend.at(-1);
 		const trendPerDay = t0 && t1 && t1.day > t0.day ? (t1.trend - t0.trend) / ((new Date(t1.day).getTime() - new Date(t0.day).getTime()) / DAY$1) : null;
 		for (const days of ["complete", "all"]) {
@@ -5446,11 +5521,11 @@ function tdeeVariants(profile, weights, food, notes = [], now = /* @__PURE__ */ 
 					weighIns: inWindow.length,
 					kgPerWeek: perDay === null ? null : Math.round(perDay * 7 * 100) / 100,
 					pal: kcal === null ? null : palOf(kcal, start.bmr),
-					forza: window === 35 && days === "complete" && weight === "line"
+					forza: window === 70 && days === "complete" && weight === (lead ? "trend" : "line")
 				});
 			}
 		}
 	}
 	return out;
 }
-export { PACE_KCAL, PROTEIN_PER_KG, RUN_FROM, SALT_LIMIT_G, TUNING_DEFAULTS, VARIANT_WINDOWS, alertHistory, computeEnergy, energyTrend, explainTargets, incompleteDays, kcalFloor, paceKcal, pastTargets, plannedKgPerWeek, scorePlate, sodiumMg, sumItems, targetSeries, tdeeVariants, tuningOf };
+export { PACE_KCAL, PROTEIN_PER_KG, RUN_FROM, SALT_LIMIT_G, TUNING_DEFAULTS, VARIANT_WINDOWS, alertHistory, computeEnergy, energyTrend, explainTargets, incompleteDays, kcalFloor, paceKcal, pastTargets, plannedKgPerWeek, scorePlate, sodiumMg, sumItems, targetSeries, tdeeVariants, tuningOf, weightPlan };

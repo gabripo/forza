@@ -228,10 +228,12 @@ The calorie target is built in five explainable steps, shown in the app with the
    added: they are already inside the measured energy below, and a formula for them added error without making
    the estimate personal. It is only used until the energy is measured (or while the measured factor is out of
    range). Onboarding uses the same.
-3. **Measured from the food log and the scale**: from the last 5 whole weeks (`WINDOW_DAYS = 35`; never
-   today, never a day not all logged), `measured = average intake − slope × 7,700 kcal` (Hall, *Int J Obes*
-   2008), where the slope (kg a day) is the least-squares line through the day's first weigh-ins (not the first
-   and last trend values: one salty dinner moves an end point, hardly a line). It is used **as it is**, with no
+3. **Measured from the food log and the scale**: from the last 10 whole weeks (`WINDOW_DAYS = 70`; never
+   today, never a day not all logged), `measured = average intake − weight change a day × 7,700 kcal` (Hall,
+   *Int J Obes* 2008). The weight change is the **smoothed trend** (15% a day) from its last value before the
+   window (a weigh-in at most `TREND_LEAD_DAYS = 14` days before it) to the last weigh-in. With a shorter history,
+   or after a long pause, it is the least-squares line through the day's first weigh-ins in the window instead:
+   a trend that has only just started follows its first weigh-in too closely. It is used **as it is**, with no
    blend with the formula, once there are 21 complete days and weigh-ins on 8 days spanning at least 21 days,
    and only when its activity factor (`measured ÷ BMR`) is between `PAL_MIN = 1.4` and `PAL_MAX = 2.4`.
    Under 1.4 an adult cannot live on that intake for weeks: the Goldberg cut-off for under-recording
@@ -244,19 +246,39 @@ The calorie target is built in five explainable steps, shown in the app with the
    a food log usually misses or miscounts. Reliability: high up to ±200 kcal, medium up to ±350, low beyond.
    The explainer (app and Coach) shows every number: average eaten and its spread, the line in kg a week, the
    measured value ± uncertainty with its three parts, and the sources (with DOI links).
-   **Why 5 weeks**: with daily weigh-ins, more than 28 days are needed to measure the energy balance within
-   about ±300 kcal a day (Hall & Chow, *Am J Clin Nutr* 2011); about 31 days of food records are needed to know
-   someone's usual intake within 10% (Basiotis et al., *J Nutr* 1987); and weight and intake follow a weekly
-   rhythm, up at the weekend (Orsama et al., *Obes Facts* 2014; Racette et al., *Obesity* 2008), so the window is
-   whole weeks: 5 is the first whole number of weeks over 28 days. A 0.5 kg water swing on the last weigh-in
-   moves a 1-week measurement by 550 kcal a day, a 5-week one by 110; a line through all the weigh-ins is
-   steadier still. The 3-week minimum (21 complete days, three weekends) keeps a few scattered days from
+   **Why 10 weeks and the trend**: in December 2026 the family compared Forza! with Build With Science+, which
+   does not publish its method, on Gabriele's data (Coach → *Compare with Build With Science+*, 32 ways). The
+   closest of them was 10 weeks, complete days, smoothed trend: 2,609 against BWS+'s 2,689 kcal, 80 kcal (3%)
+   apart, inside the measurement's own uncertainty. So Forza! now measures that way. One person and one day
+   are not proof that it is BWS+'s method; the panel stays to check again. The science agrees with a long
+   window: with daily weigh-ins, more than 28 days are needed to measure the energy balance within about ±300
+   kcal a day (Hall & Chow, *Am J Clin Nutr* 2011); about 31 days of food records are needed to know someone's
+   usual intake within 10% (Basiotis et al., *J Nutr* 1987); and weight and intake follow a weekly rhythm, up at
+   the weekend (Orsama et al., *Obes Facts* 2014; Racette et al., *Obesity* 2008), so the window is whole weeks.
+   A 0.5 kg water swing on the last weigh-in moves a 1-week measurement by 550 kcal a day, a 10-week one by 55,
+   and the smoothed trend takes only 15% of it. The price: a change of habits shows fully only after 10 weeks.
+   The 3-week minimum (21 complete days, three weekends) keeps a few scattered days from
    replacing the estimate. The explainer links to the two lessons that tell this with examples (below).
 4. **Goal and pace**: a daily difference from TDEE, chosen as a pace (*Food → Adjust*, Settings, or
    the coach). Fat loss is a share of the body weight a week: 0.25 / **0.5** / 0.75% (slow / **normal** / fast),
    `deficit = share × trend weight × 7,700 kcal ÷ 7` (normal at 80 kg: 0.4 kg a week, 440 kcal a day), at most
    25% of TDEE; 0.5–1% a week keeps lean mass best (Helms et al. 2014), and a fixed 500 kcal was too much for a
    light person and too little for a heavy one. Muscle gain +150 / **+250** / +400 kcal, maintain = TDEE.
+   **Body recomposition** (`recomp`: lose fat and build muscle together) takes half the fat-loss share,
+   0.125 / **0.25** / 0.375% a week, with protein at 2.0 g/kg instead of 1.8: trained people can add muscle in a
+   small deficit when protein is high and they lift (Barakat et al. 2020; Longland et al. 2016: 2.4 g/kg in a 40%
+   deficit gained 1.2 kg of lean mass in 4 weeks), and a larger deficit would cost muscle. The scale moves slowly
+   by design, since muscle replaces part of the fat; the Progress verdict calls steady to −0.6% a week right.
+   **Target weight → plan** (`weightPlan` in calc.ts): with a target set and a goal other than maintain, the goal
+   pace runs from the trend weight until the trend is within **0.3 kg** of the target (or past it in the goal's
+   direction), then the offset is 0: maintenance, the protein of the goal kept. ETA = kg to go ÷ the weekly rate
+   (rate as a share of the current trend weight, so it is worked out again at every weigh-in and the date moves
+   with the scale). The weekly check-in and the Energy-trend insights follow the plan's rate, not the goal's name,
+   so after the target they hold the weight. Example: 65 → 63 kg, recomposition, normal pace: 0.25% × 65 =
+   −0.16 kg a week, 13 weeks, 179 → 180 kcal a day below TDEE, 2.0 g/kg protein. A target on the other side of the
+   goal (losing fat, target above the weight) counts as reached: Forza! never turns a loss goal into a surplus.
+   Shown in Settings and Weight (under the target), in the targets explainer (step 4), and in Forza! Coach
+   (Overview → Target tile and the targets breakdown).
    Without a measured energy (step 3), the weekly check-in (below) also compares the trend with that pace
    and nudges the target by ±100–150 kcal, never more than ±600 in total; once the energy is measured, what
    the scale does is in it already, so the check-in sets that correction back to 0. On top, a **manual adjustment** (±1,500 kcal, in 50 kcal steps in the app); never below
@@ -755,8 +777,8 @@ Two tracks of infographics, in English and Italian:
   (protein at breakfast, vegetables first, the "carbs as a side" plate, a protein snack instead of a sweet
   one), moving more, sleep, ten small habits.
 - **Expert lessons** (8): glycogen, meal timing, creatine, progressive overload, protein timing, recovery,
-  **why measuring your energy takes 5 weeks** (four weeks of weigh-ins against their trend, how far a salty
-  dinner moves the result after 1–5 weeks, what Forza! does each week) and **same weight, different energy**
+  **why measuring your energy takes weeks** (four weeks of weigh-ins against their trend, how far a salty
+  dinner moves the result after 1–10 weeks, what Forza! does each week) and **same weight, different energy**
   (two people of 70 kg using 2,390 and 1,645 kcal: rest from fat-free mass, daily movement, training,
   digestion; then muscle, NEAT, age, long diets and what stays unexplained).
 

@@ -3,6 +3,7 @@
 // part of the plan, and only protein is asked for (it keeps the muscles while the weight goes down).
 import { FOODS, PROCESSED_FOODS, foodAt, type Food } from '../data/foods'
 import { dbFoodAt, frequentFoods, type FoodDbState, type LoggedItem } from './foodDb'
+import { losesWeight } from './calc'
 import type { Goal, Locale } from './types'
 
 export { CATCH_UP_DAYS, catchUp, type CatchUp, type Shortfall } from './shortfall'
@@ -58,8 +59,8 @@ function choose(own: CatchUpPick[], list: string[], locale: Locale, count: numbe
  * share of their calories, lean ones while losing fat; 400 kcal at most), then easy additions.
  */
 export function proteinPicks(goal: Goal, db: FoodDbState, locale: Locale, count = 3): CatchUpPick[] {
-  const list = PROTEIN_ADDS[goal === 'fat_loss' ? 'lean' : 'any']
-  const share = goal === 'fat_loss' ? 0.4 : 0.25
+  const list = PROTEIN_ADDS[losesWeight(goal) ? 'lean' : 'any']
+  const share = losesWeight(goal) ? 0.4 : 0.25
   const rich = (i: { kcal: number; protein_g: number }) => i.protein_g >= 12 && i.kcal > 0 && i.kcal <= 400 && (i.protein_g * 4) / i.kcal >= share
   const own: CatchUpPick[] = []
   for (const p of frequentFoods(db, 30)) {

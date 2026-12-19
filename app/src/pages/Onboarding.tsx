@@ -160,6 +160,7 @@ export function Onboarding() {
               onChange={(v) => set('goal', v)}
               options={[
                 { value: 'fat_loss', icon: '🔥', label: t('goal.fat_loss'), description: t('goal.fat_loss_d') },
+                { value: 'recomp', icon: '⚖️', label: t('goal.recomp'), description: t('goal.recomp_d') },
                 { value: 'muscle_gain', icon: '💪', label: t('goal.muscle_gain'), description: t('goal.muscle_gain_d') },
                 { value: 'maintain', icon: '🌿', label: t('goal.maintain'), description: t('goal.maintain_d') },
               ]}

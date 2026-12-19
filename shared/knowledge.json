@@ -3499,8 +3499,8 @@
    "emoji": "📅",
    "tone": "blue",
    "title": {
-    "en": "Why measuring your energy takes 5 weeks",
-    "it": "Perché misurare la tua energia richiede 5 settimane"
+    "en": "Why measuring your energy takes weeks",
+    "it": "Perché misurare la tua energia richiede settimane"
    },
    "subtitle": {
     "en": "Food log + scale reveal your real need, with a little patience",
@@ -3510,8 +3510,8 @@
     {
      "type": "intro",
      "text": {
-      "en": "The energy your body uses in a day (TDEE) can be measured at home: what you eat, minus what your weight stores or loses (about 7,700 kcal per kg). Simple, but only with good data: about 5 weeks of complete food logs and regular weigh-ins.",
-      "it": "L’energia che il tuo corpo usa in un giorno (TDEE) si può misurare a casa: quello che mangi, meno quello che il peso accumula o perde (circa 7.700 kcal per kg). Semplice, ma solo con buoni dati: circa 5 settimane di diario completo e pesate regolari."
+      "en": "The energy your body uses in a day (TDEE) can be measured at home: what you eat, minus what your weight stores or loses (about 7,700 kcal per kg). Simple, but only with good data: weeks of complete food logs and regular weigh-ins (Forza! uses the last 10, from 3 on).",
+      "it": "L’energia che il tuo corpo usa in un giorno (TDEE) si può misurare a casa: quello che mangi, meno quello che il peso accumula o perde (circa 7.700 kcal per kg). Semplice, ma solo con buoni dati: settimane di diario completo e pesate regolari (Forza! usa le ultime 10, da 3 in su)."
      }
     },
     {
@@ -3537,8 +3537,8 @@
         "it": "Cosa ha fatto la tendenza del peso"
        },
        "text": {
-        "en": "−1 kg in 5 weeks = 7,700 kcal taken from the body’s stores: 220 kcal a day.",
-        "it": "−1 kg in 5 settimane = 7.700 kcal prese dalle riserve del corpo: 220 kcal al giorno."
+        "en": "−2 kg in 10 weeks = 15,400 kcal taken from the body’s stores: 220 kcal a day.",
+        "it": "−2 kg in 10 settimane = 15.400 kcal prese dalle riserve del corpo: 220 kcal al giorno."
        }
       },
       {
@@ -3598,14 +3598,21 @@
         "it": "Dopo 5 settimane"
        },
        "value": 110
+      },
+      {
+       "label": {
+        "en": "After 10 weeks",
+        "it": "Dopo 10 settimane"
+       },
+       "value": 55
       }
      ]
     },
     {
      "type": "cards",
      "title": {
-      "en": "Why 5 weeks",
-      "it": "Perché 5 settimane"
+      "en": "Why weeks, not days",
+      "it": "Perché settimane, non giorni"
      },
      "cols": 2,
      "items": [
@@ -3691,12 +3698,12 @@
       {
        "emoji": "🎯",
        "time": {
-        "en": "After 5 weeks",
-        "it": "Dopo 5 settimane"
+        "en": "After 10 weeks",
+        "it": "Dopo 10 settimane"
        },
        "text": {
-        "en": "The whole window: with complete days and frequent weigh-ins, usually within ±150 kcal. Always on the last 5 weeks, so it follows you as you change.",
-        "it": "La finestra intera: con giornate complete e pesate frequenti, di solito entro ±150 kcal. Sempre sulle ultime 5 settimane, così ti segue mentre cambi."
+        "en": "The whole window, read from the smoothed weight trend: with complete days and frequent weigh-ins, usually within ±150 kcal. Always on the last 10 weeks, so it follows you as you change.",
+        "it": "La finestra intera, letta dall’andamento smussato del peso: con giornate complete e pesate frequenti, di solito entro ±150 kcal. Sempre sulle ultime 10 settimane, così ti segue mentre cambi."
        }
       }
      ]
@@ -3761,8 +3768,8 @@
      },
      "options": [
       {
-       "en": "About 5 weeks of complete logs and weigh-ins",
-       "it": "Circa 5 settimane di diario completo e pesate"
+       "en": "Several weeks of complete logs and weigh-ins",
+       "it": "Diverse settimane di diario completo e pesate"
       },
       {
        "en": "3 days",
@@ -4340,6 +4347,30 @@
    "title": "The effects of traditional, superset, and tri-set resistance training structures on perceived intensity and physiological responses",
    "journal": "European Journal of Applied Physiology 117(9):1877–1889",
    "url": "https://doi.org/10.1007/s00421-017-3680-3"
+  },
+  {
+   "id": "helms2014",
+   "authors": "Helms ER et al.",
+   "year": 2014,
+   "title": "Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation",
+   "journal": "Journal of the International Society of Sports Nutrition 11:20",
+   "url": "https://doi.org/10.1186/1550-2783-11-20"
+  },
+  {
+   "id": "barakat2020",
+   "authors": "Barakat C et al.",
+   "year": 2020,
+   "title": "Body Recomposition: Can Trained Individuals Build Muscle and Lose Fat at the Same Time?",
+   "journal": "Strength and Conditioning Journal 42(5):7–21",
+   "url": "https://doi.org/10.1519/SSC.0000000000000584"
+  },
+  {
+   "id": "longland2016",
+   "authors": "Longland TM et al.",
+   "year": 2016,
+   "title": "Higher compared with lower dietary protein during an energy deficit combined with intense exercise promotes greater lean mass gain and fat mass loss: a randomized trial",
+   "journal": "American Journal of Clinical Nutrition 103(3):738–746",
+   "url": "https://doi.org/10.3945/ajcn.115.119339"
   },
   {
    "id": "morton2018",
