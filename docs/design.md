@@ -264,6 +264,21 @@ The calorie target is built in five explainable steps, shown in the app with the
    `deficit = share × trend weight × 7,700 kcal ÷ 7` (normal at 80 kg: 0.4 kg a week, 440 kcal a day), at most
    25% of TDEE; 0.5–1% a week keeps lean mass best (Helms et al. 2014), and a fixed 500 kcal was too much for a
    light person and too little for a heavy one. Muscle gain +150 / **+250** / +400 kcal, maintain = TDEE.
+   **Body recomposition** (`recomp`: lose fat and build muscle together) takes half the fat-loss share,
+   0.125 / **0.25** / 0.375% a week, with protein at 2.0 g/kg instead of 1.8: trained people can add muscle in a
+   small deficit when protein is high and they lift (Barakat et al. 2020; Longland et al. 2016: 2.4 g/kg in a 40%
+   deficit gained 1.2 kg of lean mass in 4 weeks), and a larger deficit would cost muscle. The scale moves slowly
+   by design, since muscle replaces part of the fat; the Progress verdict calls steady to −0.6% a week right.
+   **Target weight → plan** (`weightPlan` in calc.ts): with a target set and a goal other than maintain, the goal
+   pace runs from the trend weight until the trend is within **0.3 kg** of the target (or past it in the goal's
+   direction), then the offset is 0: maintenance, the protein of the goal kept. ETA = kg to go ÷ the weekly rate
+   (rate as a share of the current trend weight, so it is worked out again at every weigh-in and the date moves
+   with the scale). The weekly check-in and the Energy-trend insights follow the plan's rate, not the goal's name,
+   so after the target they hold the weight. Example: 65 → 63 kg, recomposition, normal pace: 0.25% × 65 =
+   −0.16 kg a week, 13 weeks, 179 → 180 kcal a day below TDEE, 2.0 g/kg protein. A target on the other side of the
+   goal (losing fat, target above the weight) counts as reached: Forza! never turns a loss goal into a surplus.
+   Shown in Settings and Weight (under the target), in the targets explainer (step 4), and in Forza! Coach
+   (Overview → Target tile and the targets breakdown).
    Without a measured energy (step 3), the weekly check-in (below) also compares the trend with that pace
    and nudges the target by ±100–150 kcal, never more than ±600 in total; once the energy is measured, what
    the scale does is in it already, so the check-in sets that correction back to 0. On top, a **manual adjustment** (±1,500 kcal, in 50 kcal steps in the app); never below

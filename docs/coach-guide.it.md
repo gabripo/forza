@@ -309,8 +309,15 @@ Apri Forza! Coach quando vuoi:
   Nell'app: Cibo → I tuoi obiettivi nel tempo, e il Cruscotto dei progressi.
 - **Profile → Pace towards the goal**: quanto in fretta perdere grasso (lento, normale o veloce: lo 0,25%, 0,5%
   o 0,75% del peso a settimana, mai più di un quarto di quello che il corpo consuma) o mettere muscolo (150, 250 o
-  400 kcal al giorno sopra). Cambiando l'obiettivo o il ritmo gli obiettivi cambiano subito: il messaggio di
-  salvataggio dice da quanto a quanto. **Fine-tune the targets**: proteine in g per kg, la quota di grassi delle
+  400 kcal al giorno sopra). **Recompose** (perdere grasso e mettere muscolo insieme) va a metà del ritmo per
+  perdere grasso (lo 0,125%, 0,25% o 0,375% del peso a settimana) con 2,0 g di proteine per kg; serve allenarsi
+  con i pesi 2–4 volte a settimana. Cambiando l'obiettivo o il ritmo gli obiettivi cambiano subito: il messaggio di
+  salvataggio dice da quanto a quanto.
+- **Profile → Target weight** imposta il piano: il ritmo dell'obiettivo vale dall'andamento del peso finché è a
+  0,3 kg dal peso obiettivo, poi le calorie passano al mantenimento (le proteine restano). Il riquadro Target
+  dell'Overview e il dettaglio degli obiettivi mostrano la strada: kg a settimana, settimane e data, ricalcolati a
+  ogni pesata. Esempio: da 65 a 63 kg in ricomposizione a ritmo normale sono −0,16 kg a settimana, circa 13
+  settimane, 180 kcal al giorno sotto quello che il corpo consuma. **Fine-tune the targets**: proteine in g per kg, la quota di grassi delle
   calorie e quanto è ampio l'intervallo delle calorie (vuoto = il valore di Forza!). **Overview → Daily targets**
   mostra ogni obiettivo come intervallo con il suo centro, la quantità a cui mirare, e **How these targets are
   worked out** spiega ogni passaggio con i suoi numeri.

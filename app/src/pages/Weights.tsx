@@ -3,6 +3,8 @@ import { useRef, useState } from 'react'
 import { LogWeightSheet } from '../components/LogWeightSheet'
 import { Button, Card, Empty, Loading, PageHeader, Segmented } from '../components/ui'
 import { WeightHistory } from '../components/WeightHistory'
+import { WeightPlanCard } from '../components/WeightPlanCard'
+import { planWeight } from '../lib/calc'
 import { rangeWindow } from '../lib/weightHistory'
 import { useApp } from '../lib/auth'
 import { memberFor, parseWeightCsv, type ParsedWeight } from '../lib/csv'
@@ -104,6 +106,7 @@ export function Weights() {
       <Card>
         <WeightHistory weights={weights} target={profile?.target_weight_kg} onWindow={setShown} />
       </Card>
+      {profile ? <WeightPlanCard profile={profile} weightKg={planWeight(profile, weights)} /> : null}
       <Card title={t('weights.inWindow', { n: listed.length })}>
         {listed.length === 0 ? (
           <Empty icon="⚖️" title={weights.length ? t('weights.history.none') : t('weight.empty')} />

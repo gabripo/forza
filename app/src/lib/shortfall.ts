@@ -1,6 +1,6 @@
 // What a few past days were short of (protein, or calories when not losing fat): the check behind the catch-up card,
 // on its own so that Forza! Coach can replay it (lib/alerts.ts) without the app's food database.
-import { localDay, type Targets } from './calc'
+import { localDay, losesWeight, type Targets } from './calc'
 import { logsOfDay, totalsOf } from './dayCheck'
 import { incompleteDays } from './energy'
 import type { FoodDay, FoodLog, Goal } from './types'
@@ -53,7 +53,7 @@ export function catchUp(food: FoodLog[], notes: FoodDay[], targets: Targets, goa
   const [pLow] = targets.ranges.protein_g
   const protein = shortfall((t) => t.protein_g, (p) => p <= pLow - 10, targets.protein_g, today.protein_g >= pLow)
   const kcal =
-    goal === 'fat_loss'
+    losesWeight(goal)
       ? null
       : shortfall((t) => t.kcal, (k) => k < targets.kcal * 0.9 && targets.kcal - k >= 150, targets.kcal, today.kcal >= targets.ranges.kcal[0])
   return { protein, kcal }

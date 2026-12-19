@@ -1,7 +1,8 @@
 import type { TargetTuning } from './calc'
 import type { RecipeStep } from './recipeSteps'
 export type Locale = 'en' | 'it'
-export type Goal = 'fat_loss' | 'muscle_gain' | 'maintain'
+/** recomp: body recomposition (lose fat and build muscle together: a small deficit, more protein, strength training). */
+export type Goal = 'fat_loss' | 'recomp' | 'muscle_gain' | 'maintain'
 /** How fast to go towards the goal. */
 export type Pace = 'slow' | 'normal' | 'fast'
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active'

@@ -50,7 +50,12 @@ export function Check() {
       const pct = (slope / energy.weightKg) * 100
       let status: Status
       let key: string
-      if (goal === 'fat_loss') {
+      if (goal === 'recomp') {
+        // Half the fat-loss pace: steady or slowly down is right (muscle replaces part of the fat).
+        if (pct <= 0.1 && pct >= -0.6) [status, key] = ['good', 'rc_good']
+        else if (pct < -0.6) [status, key] = ['ok', 'rc_fast']
+        else [status, key] = ['warn', 'fl_up']
+      } else if (goal === 'fat_loss') {
         if (pct <= -0.25 && pct >= -1) [status, key] = ['good', 'fl_good']
         else if (pct < -1) [status, key] = ['ok', 'fl_fast']
         else if (pct <= 0.1) [status, key] = ['ok', 'fl_slow']

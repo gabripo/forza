@@ -99,6 +99,8 @@ export const en = {
   goal: {
     fat_loss: 'Lose fat',
     fat_loss_d: 'Lose weight while keeping (and building) muscle',
+    recomp: 'Recompose',
+    recomp_d: 'Lose fat and build muscle together, slowly: a small calorie gap, more protein, strength training',
     muscle_gain: 'Build muscle',
     muscle_gain_d: 'Get stronger and gain muscle',
     maintain: 'Stay healthy',
@@ -434,7 +436,7 @@ export const en = {
     weightWeek: 'Weight trend a week ({n} weigh-ins)',
     usedMeasured: 'Energy your body uses (measured)',
     usedStart: 'Energy your body uses (starting estimate)',
-    plan: { fat_loss: 'Planned a week, to lose fat', muscle_gain: 'Planned a week, to build muscle', maintain: 'Planned a week, to keep your weight' },
+    plan: { fat_loss: 'Planned a week, to lose fat', recomp: 'Planned a week, to recompose', muscle_gain: 'Planned a week, to build muscle', maintain: 'Planned a week, to keep your weight' },
     together: 'Food and weight together',
     energyChart: 'Calories a day, week by week',
     weightChart: 'Weight trend, week by week',
@@ -885,6 +887,7 @@ export const en = {
     weightEveryone: 'Everyone in the family sees this shape, never anyone’s weight.',
     wt: {
       fat_loss: { down: 'Going down, as planned', steady: 'Steady: not going down yet', up: 'Going up, against the goal' },
+      recomp: { down: 'Going down slowly, as planned', steady: 'Steady: muscle may be replacing fat', up: 'Going up, against the goal' },
       muscle_gain: { down: 'Going down, against the goal', steady: 'Steady: not going up yet', up: 'Going up, as planned' },
       maintain: { down: 'Going down a little', steady: 'Steady, as planned', up: 'Going up a little' },
     },
@@ -1065,6 +1068,8 @@ export const en = {
     perWeek: '{kg} kg / week',
     w: {
       fl_good: 'Perfect pace for losing fat while keeping muscle. Keep it up!',
+      rc_good: 'A slow, steady pace: right for losing fat while building muscle. Keep training with weights.',
+      rc_fast: 'Going down faster than a recomposition needs: eat a little more and keep protein high, so the muscle stays and grows.',
       fl_fast: 'You are losing weight fast. Eat a little more and keep protein high to protect your muscles.',
       fl_slow: 'Weight is stable or dropping slowly. Check portions and evening snacks, and walk a bit more.',
       fl_up: 'Weight is going up. Look at the food log: drinks, snacks and oil add up quickly.',
@@ -1248,6 +1253,7 @@ export const en = {
       s4: 'Your goal: {goal}',
       goal: {
         fat_loss: 'To lose fat we aim below your daily energy, by a share of your weight a week: 0.25%, 0.5% or 0.75% for a slow, normal or fast pace. That keeps your muscles, and fits a light person as well as a heavy one. Never more than a quarter of your daily energy.',
+        recomp: 'To recompose (lose fat and build muscle together) we aim a little below your daily energy: half the fat-loss pace, 0.125%, 0.25% or 0.375% of your weight a week. A small gap lets the training build muscle while fat goes; with a target weight, the gap closes when you reach it.',
         muscle_gain: 'To build muscle we add 150, 250 or 400 kcal a day for a slow, normal or fast pace: enough to grow, little enough to limit fat gain.',
         maintain: 'To keep your weight we aim at your daily energy.',
       },
@@ -1273,6 +1279,7 @@ export const en = {
       tuned: 'Your coach fine-tuned some of these numbers for you.',
       s5note: {
         fat_loss: 'Why: 1.8 g of protein per kg keeps your muscles while you lose fat (when a coach has not set another amount); people with a lot of body fat count from the weight of a BMI of 27, so protein does not grow with fat.',
+        recomp: 'Why: 2.0 g of protein per kg builds muscle even with fewer calories than you use (when a coach has not set another amount); people with a lot of body fat count from the weight of a BMI of 27.',
         muscle_gain: 'Why: 1.6 g of protein per kg is the amount that supports muscle growth (when a coach has not set another amount); carbohydrates fuel the training.',
         maintain: 'Why: 1.4 g of protein per kg keeps your muscles (at least that much after 60); people with a lot of body fat count from the weight of a BMI of 27.',
       },
@@ -1486,6 +1493,17 @@ export const en = {
   },
   pace: { slow: 'slow', normal: 'normal', fast: 'fast' },
   paceName: { slow: 'Slow', normal: 'Normal', fast: 'Fast' },
+  plan: {
+    title: 'Your way to the target weight',
+    none: 'Set a target weight to see how fast and by when you would reach it.',
+    onWay: 'From {from} kg (your trend) to {target} kg: about {kg} kg a week, so about {weeks} weeks, around {date}. Calories: {kcal} kcal a day {dir} what your body uses. Protein: {protein} g per kg.',
+    below: 'below',
+    above: 'above',
+    reached: 'Target reached ({target} kg): the calories are now at what your body uses, to keep it. Keep the protein ({protein} g per kg) and the training.',
+    past: 'At {weight} kg you are already past your target of {target} kg for “{goal}”: Forza! aims at what your body uses, to keep the weight. Change the target or the goal to go on.',
+    recompNote: 'The scale moves slowly on purpose: muscle is added while fat goes, so the fat lost is more than the scale shows. Train with weights 2–4 times a week; a tape round the waist shows the change better than the scale.',
+    how: 'Worked out again with every weigh-in: the weekly check-in keeps the pace, and the date moves with your trend. Once within 0.3 kg of the target, the calorie gap closes.',
+  },
   target: {
     aim: 'Aim for {n} {unit}, the middle',
     rangesHow: 'Each target is a range: any day inside it is fine, aim for the middle (the dark mark on each bar).',
@@ -1498,6 +1516,7 @@ export const en = {
     pace: 'Pace',
     paceHint: {
       fat_loss: '{kcal} kcal a day below what your body uses: about {kg} kg less a week.',
+      recomp: '{kcal} kcal a day below what your body uses: about {kg} kg less a week, while muscle is built.',
       muscle_gain: '{kcal} kcal a day above what your body uses: about {kg} kg more a week.',
     },
     manual: 'Adjust by hand',

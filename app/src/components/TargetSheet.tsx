@@ -99,8 +99,8 @@ export function TargetSheet({ open, onClose, onChanged, current }: { open: boole
             />
             <p className="mt-1 text-sm text-ink-3">
               {t(`target.paceHint.${goal}`, {
-                kcal: num(Math.abs(paceKcal(profile, Number(profile.start_weight_kg ?? 70)))),
-                kg: num(Math.abs((paceKcal(profile, Number(profile.start_weight_kg ?? 70)) * 7) / KCAL_PER_KG), 2),
+                kcal: num(Math.abs(paceKcal({ goal: profile.goal, goal_pace: profile.goal_pace }, Number(profile.start_weight_kg ?? 70)))),
+                kg: num(Math.abs((paceKcal({ goal: profile.goal, goal_pace: profile.goal_pace }, Number(profile.start_weight_kg ?? 70)) * 7) / KCAL_PER_KG), 2),
               })}
             </p>
           </section>

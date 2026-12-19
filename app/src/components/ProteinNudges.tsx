@@ -2,7 +2,7 @@ import { Beaker, Check, Plus, Sparkles, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../lib/auth'
-import { localDay, scorePlate, sumItems, type Targets } from '../lib/calc'
+import { localDay, losesWeight, scorePlate, sumItems, type Targets } from '../lib/calc'
 import { catchUp } from '../lib/catchUp'
 import { changeFood } from '../lib/data'
 import { checkDay, endExperiment, experimentResult, experimentState, seenDone, snoozeOffer, startExperiment, EXPERIMENT_DAYS } from '../lib/experiment'
@@ -106,7 +106,7 @@ export function ProteinTodayCard({ food, notes, targets }: { food: FoodLog[]; no
       </section>
     )
   }
-  const foods = gapAsFood(gap, locale, profile?.goal === 'fat_loss')
+  const foods = gapAsFood(gap, locale, losesWeight(profile?.goal))
   const close = pct >= 75
   // A different push each day.
   const line = close ? 'nudge.almost' : (['nudge.push1', 'nudge.push2', 'nudge.push3'] as const)[new Date().getDate() % 3]

@@ -1,6 +1,6 @@
 // The energy used and the weight trend, week by week, and what they say together: what Forza! Coach's dashboard
 // and the app's "Energy and weight in detail" page show (the same numbers, from the same functions).
-import { dailyWeights, KCAL_PER_KG, localDay, LOSS_PCT_PER_WEEK, PACE_KCAL, weightTrend, weekStart } from './calc'
+import { dailyWeights, KCAL_PER_KG, localDay, weightPlan, weightTrend, weekStart } from './calc'
 import { computeEnergy, incompleteDays, WINDOW_DAYS, type Energy } from './energy'
 import type { SessionWithSets } from './data'
 import type { BodyWeight, DailySteps, FoodDay, FoodLog, Profile } from './types'
@@ -56,7 +56,7 @@ export interface EnergyTrend {
     kgPerWeek: number | null
     /** What the body used: eaten minus what the weight stored (or plus what it gave back). */
     used: number | null
-    /** The change a week the goal and pace plan for, in kg. */
+    /** The change a week the goal, pace and target weight plan for, in kg. */
     plannedKgPerWeek: number
   }
   energy: Energy
@@ -83,13 +83,9 @@ function slope(points: { day: string; kg: number }[]): number | null {
   return den ? (num / den) * 7 : null
 }
 
-/** The change a week the goal and pace plan for, in kg (negative: losing). */
-export function plannedKgPerWeek(profile: Pick<Profile, 'goal' | 'goal_pace'>, weightKg: number): number {
-  const goal = profile.goal ?? 'maintain'
-  const pace = profile.goal_pace ?? 'normal'
-  if (goal === 'fat_loss') return round((-LOSS_PCT_PER_WEEK[pace] / 100) * weightKg, 2)
-  if (goal === 'muscle_gain') return round((PACE_KCAL.muscle_gain[pace] * 7) / KCAL_PER_KG, 2)
-  return 0
+/** The change a week the goal, pace and target weight plan for, in kg (negative: losing; 0 once the target is reached). */
+export function plannedKgPerWeek(profile: Pick<Profile, 'goal' | 'goal_pace'> & Partial<Pick<Profile, 'target_weight_kg'>>, weightKg: number): number {
+  return weightPlan(profile, weightKg).kgPerWeek
 }
 
 /**
@@ -160,11 +156,11 @@ export function energyTrend(
   const used = kcal !== null && kgPerWeek !== null ? round(kcal - (kgPerWeek * KCAL_PER_KG) / 7) : null
   const planned = plannedKgPerWeek(profile, energy.weightKg)
   const window = { days: windowDays.length, weighIns: windowWeights.length, kcal, kgPerWeek, used, plannedKgPerWeek: planned }
-  return { weeks: out, window, energy, insights: insights(profile, energy, window, out) }
+  return { weeks: out, window, energy, insights: insights(energy, window, out) }
 }
 
 /** What the food log and the scale say together, most important first. */
-function insights(profile: Profile, energy: Energy, w: EnergyTrend['window'], weeks: TrendWeek[]): Insight[] {
+function insights(energy: Energy, w: EnergyTrend['window'], weeks: TrendWeek[]): Insight[] {
   const out: Insight[] = []
   if (w.kcal === null || w.kgPerWeek === null || w.days < 7 || w.weighIns < 4) {
     out.push({ key: 'needData', tone: 'info', params: { days: w.days, weighIns: w.weighIns, minDays: 7, minWeighIns: 4 } })
@@ -174,14 +170,14 @@ function insights(profile: Profile, energy: Energy, w: EnergyTrend['window'], we
   const used = w.used ?? energy.tdee.tdee
   out.push({ key: 'balance', tone: 'info', params: { kcal: w.kcal, days: w.days, kg, used, diff: Math.abs(round(w.kcal - used)), dir: w.kcal < used ? 'less' : 'more' } })
 
-  const goal = profile.goal ?? 'maintain'
+  // By the plan: losing (fat loss, recomposition), gaining, or keeping (also once the target weight is reached).
   const plan = w.plannedKgPerWeek
-  if (goal === 'fat_loss') {
+  if (plan < 0) {
     if (kg >= -0.05) out.push({ key: 'notMoving', tone: 'warn', params: { kg, plan } })
     else if (kg < plan * 1.6 && kg < plan - 0.2) out.push({ key: 'fasterThanPlanned', tone: 'warn', params: { kg, plan } })
     else if (kg > plan * 0.5) out.push({ key: 'slowerThanPlanned', tone: 'info', params: { kg, plan } })
     else out.push({ key: 'onTrack', tone: 'good', params: { kg, plan } })
-  } else if (goal === 'muscle_gain') {
+  } else if (plan > 0) {
     if (kg <= 0.02) out.push({ key: 'notGaining', tone: 'warn', params: { kg, plan } })
     else if (kg > plan * 2 + 0.1) out.push({ key: 'gainingFast', tone: 'warn', params: { kg, plan } })
     else out.push({ key: 'onTrack', tone: 'good', params: { kg, plan } })

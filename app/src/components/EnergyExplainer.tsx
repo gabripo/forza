@@ -5,10 +5,13 @@ import { ACTIVITY_FACTOR, ageFrom } from '../lib/calc'
 import { SOURCES } from '../data/sources'
 import { CHECKIN_DAYS, type Energy } from '../lib/energy'
 import { useI18n } from '../lib/i18n'
+import { WeightPlanCard } from './WeightPlanCard'
 import { explainTargets } from '../lib/targetsExplain'
 import type { Profile } from '../lib/types'
 
 /** The research behind step 3: how long to measure, and what one kilogram is worth. */
+/** Behind the goal's pace and protein (step 4): fat loss, recomposition. */
+const GOAL_SOURCES = ['helms2014', 'barakat2020', 'longland2016', 'morton2018']
 const TDEE_SOURCES = ['fao2004', 'goldberg1991', 'hall2011', 'basiotis1987', 'orsama2014', 'racette2008', 'hall2008', 'mifflin1990']
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
@@ -240,7 +243,7 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
             <ul className="grid gap-2 rounded-2xl bg-card-2 p-3 text-sm">
               <Row label={t('food.explain.tdee')} value={kcal(tdee.tdee)} />
               {goal !== 'maintain' ? <Row label={t('food.explain.paceRow', { goal: t(`goal.${goal}`), pace: t(`pace.${pace}`) })} value={signed(offset)} /> : null}
-              {goal === 'fat_loss' ? (
+              {x.goal.lossPctPerWeek != null ? (
                 <li className="text-xs text-ink-3">
                   {t(x.goal.capped ? 'food.explain.lossCapped' : 'food.explain.lossCalc', { pct: num(x.goal.lossPctPerWeek ?? 0, 2), weight: kg(energy.weightKg), kg: num(Math.abs(x.goal.kgPerWeek), 2) })}
                 </li>
@@ -251,7 +254,23 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
               <Row label={t('food.explain.target', { goal: t(`goal.${goal}`) })} value={kcal(targets.kcal)} strong />
               <Row label={t('food.explain.range')} value={`${range(targets.ranges.kcal)} kcal`} />
             </ul>
+            <WeightPlanCard profile={profile} weightKg={energy.weightKg} />
             <p className="text-sm text-ink-3">{t('food.explain.s4note')}</p>
+            {goal !== 'maintain' ? (
+              <div className="grid gap-1 text-sm">
+                <p className="font-semibold">{t('food.explain.sources')}</p>
+                <ul className="grid gap-1 text-ink-3">
+                  {GOAL_SOURCES.map((id) => SOURCES[id]).map((s) => (
+                    <li key={s.id}>
+                      <a href={s.url} target="_blank" rel="noreferrer" className="underline">
+                        {s.authors} ({s.year})
+                      </a>
+                      . {s.title}. <i>{s.journal}</i>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </>
         )}
       </Step>

@@ -113,9 +113,10 @@ function sessionId(name, label, date) {
 
 function goalOf(text) {
   const t = (text ?? '').toLowerCase()
+  if (/recomp/.test(t)) return 'recomp'
   if (/lose|fat|cut/.test(t)) return 'fat_loss'
   if (/build|gain|muscle|bulk/.test(t)) return 'muscle_gain'
-  if (/maintain|recomp/.test(t)) return 'maintain'
+  if (/maintain/.test(t)) return 'maintain'
   return null
 }
 

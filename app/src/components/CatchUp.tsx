@@ -2,7 +2,7 @@ import { Lightbulb, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../lib/auth'
-import { localDay, type Targets } from '../lib/calc'
+import { localDay, losesWeight, type Targets } from '../lib/calc'
 import { catchUp, kcalPicks, proteinPicks, type CatchUpPick, type Shortfall } from '../lib/catchUp'
 import { useFoodDb } from '../lib/foodDb'
 import { useI18n } from '../lib/i18n'
@@ -54,7 +54,7 @@ export function CatchUpCard({ food, notes, targets }: { food: FoodLog[]; notes: 
       {found.protein ? (
         <div className="mt-1">
           <p className="text-lg leading-snug font-bold">{said(found.protein, 'protein')}</p>
-          {goal === 'fat_loss' ? <p className="mt-1 text-ink-2">{t('catchUp.deficit')}</p> : null}
+          {losesWeight(goal) ? <p className="mt-1 text-ink-2">{t('catchUp.deficit')}</p> : null}
           <p className="mt-2 font-semibold">{t('catchUp.proteinHow', { g: num(found.protein.target - found.protein.eaten) })}</p>
           <Picks picks={proteinPicks(goal, db, locale)} show="protein" />
         </div>

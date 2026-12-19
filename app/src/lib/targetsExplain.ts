@@ -1,6 +1,6 @@
 // The daily targets taken apart, step by step, with the person's own numbers: what the app's explanation and
 // Forza! Coach show, so every figure can be traced back to its formula in calc.ts.
-import { ACTIVITY_FACTOR, PAL_MAX, PAL_MIN, dailyTargets, estimateTdee, FAT_PCT, KCAL_BAND, KCAL_PER_KG, kcalFloor, LOSS_PCT_PER_WEEK, paceKcal, PROTEIN_BAND, proteinWeight, tuningOf, type Range } from './calc'
+import { ACTIVITY_FACTOR, PAL_MAX, PAL_MIN, dailyTargets, estimateTdee, FAT_PCT, KCAL_BAND, KCAL_PER_KG, kcalFloor, losesWeight, lossPctPerWeek, paceKcal, PROTEIN_BAND, proteinWeight, tuningOf, weightPlan, type Range, type WeightPlan } from './calc'
 import { MIN_DAYS, MIN_SPAN, MIN_WEIGH_INS, WINDOW_DAYS, type Energy, type Measured } from './energy'
 import type { Goal, Pace, Profile } from './types'
 
@@ -28,7 +28,7 @@ export interface TargetsBreakdown {
   measured: { value: number | null; windowDays: number; days: number; weighIns: number; detail: Measured | null; need: { days: number; weighIns: number; spanDays: number } }
   method: Energy['tdee']['method']
   tdee: number
-  goal: { goal: Goal; pace: Pace; kcal: number; lossPctPerWeek: number | null; capped: boolean; kgPerWeek: number }
+  goal: { goal: Goal; pace: Pace; kcal: number; lossPctPerWeek: number | null; capped: boolean; kgPerWeek: number; plan: WeightPlan }
   checkins: number
   adjustment: number
   floor: { kcal: number; applied: boolean }
@@ -51,7 +51,9 @@ export function explainTargets(profile: Profile, energy: Energy): TargetsBreakdo
   const pace: Pace = profile.goal_pace ?? 'normal'
   const tune = tuningOf(profile)
   const offset = paceKcal(profile, energy.weightKg, tdee.tdee)
-  const uncapped = goal === 'fat_loss' ? -Math.round(((LOSS_PCT_PER_WEEK[pace] / 100) * energy.weightKg * KCAL_PER_KG) / 7 / 10) * 10 : offset
+  const plan = weightPlan(profile, energy.weightKg)
+  const losing = losesWeight(goal) && plan.state !== 'reached'
+  const uncapped = losing ? -Math.round(((lossPctPerWeek(goal, pace) / 100) * energy.weightKg * KCAL_PER_KG) / 7 / 10) * 10 : offset
   const floor = kcalFloor(profile)
   const source = profile.kcal_source === 'manual' && profile.kcal_target ? 'manual' : profile.kcal_source === 'bws' && profile.bws_targets?.kcal ? 'bws' : 'forza'
   const middle = (r: Range) => Math.round((r[0] + r[1]) / 2)
@@ -91,8 +93,9 @@ export function explainTargets(profile: Profile, energy: Energy): TargetsBreakdo
       goal,
       pace,
       kcal: offset,
-      lossPctPerWeek: goal === 'fat_loss' ? LOSS_PCT_PER_WEEK[pace] : null,
-      capped: goal === 'fat_loss' && offset !== uncapped,
+      lossPctPerWeek: losing ? lossPctPerWeek(goal, pace) : null,
+      capped: losing && offset !== uncapped,
+      plan,
       kgPerWeek: Math.round(((offset * 7) / KCAL_PER_KG) * 100) / 100,
     },
     checkins: profile.kcal_adjust ?? 0,

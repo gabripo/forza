@@ -101,6 +101,8 @@ export const it: Dict = {
   goal: {
     fat_loss: 'Perdere grasso',
     fat_loss_d: 'Dimagrire mantenendo (e costruendo) muscolo',
+    recomp: 'Ricomposizione',
+    recomp_d: 'Perdere grasso e mettere muscolo insieme, piano: poche calorie in meno, più proteine, allenamento con i pesi',
     muscle_gain: 'Aumentare i muscoli',
     muscle_gain_d: 'Diventare più forte e mettere su muscolo',
     maintain: 'Stare in salute',
@@ -436,7 +438,7 @@ export const it: Dict = {
     weightWeek: 'Andamento del peso a settimana ({n} pesate)',
     usedMeasured: 'Energia che usa il corpo (misurata)',
     usedStart: 'Energia che usa il corpo (stima di partenza)',
-    plan: { fat_loss: 'Previsto a settimana, per perdere grasso', muscle_gain: 'Previsto a settimana, per mettere muscolo', maintain: 'Previsto a settimana, per mantenere il peso' },
+    plan: { fat_loss: 'Previsto a settimana, per perdere grasso', recomp: 'Previsto a settimana, per la ricomposizione', muscle_gain: 'Previsto a settimana, per mettere muscolo', maintain: 'Previsto a settimana, per mantenere il peso' },
     together: 'Cibo e peso insieme',
     energyChart: 'Calorie al giorno, settimana per settimana',
     weightChart: 'Andamento del peso, settimana per settimana',
@@ -887,6 +889,7 @@ export const it: Dict = {
     weightEveryone: 'Tutta la famiglia vede questa forma, mai il peso di nessuno.',
     wt: {
       fat_loss: { down: 'In discesa, come previsto', steady: 'Stabile: non scende ancora', up: 'In salita, contro l’obiettivo' },
+      recomp: { down: 'In lenta discesa, come previsto', steady: 'Stabile: il muscolo può prendere il posto del grasso', up: 'In salita, contro l’obiettivo' },
       muscle_gain: { down: 'In discesa, contro l’obiettivo', steady: 'Stabile: non sale ancora', up: 'In salita, come previsto' },
       maintain: { down: 'Scende un poco', steady: 'Stabile, come previsto', up: 'Sale un poco' },
     },
@@ -1067,6 +1070,8 @@ export const it: Dict = {
     perWeek: '{kg} kg / settimana',
     w: {
       fl_good: 'Ritmo perfetto per perdere grasso mantenendo i muscoli. Continua così!',
+      rc_good: 'Un ritmo lento e costante: giusto per perdere grasso mettendo muscolo. Continua ad allenarti con i pesi.',
+      rc_fast: 'Scendi più in fretta di quanto serva per la ricomposizione: mangia un po’ di più e tieni alte le proteine, così il muscolo resta e cresce.',
       fl_fast: 'Stai dimagrendo in fretta. Mangia un po’ di più e tieni alte le proteine per proteggere i muscoli.',
       fl_slow: 'Il peso è stabile o scende piano. Controlla porzioni e spuntini serali, e cammina un po’ di più.',
       fl_up: 'Il peso sta salendo. Guarda il diario del cibo: bevande, spuntini e olio si sommano in fretta.',
@@ -1250,6 +1255,7 @@ export const it: Dict = {
       s4: 'Il tuo obiettivo: {goal}',
       goal: {
         fat_loss: 'Per perdere grasso puntiamo sotto l\'energia giornaliera, di una quota del tuo peso a settimana: 0,25%, 0,5% o 0,75% per un ritmo lento, normale o veloce. Così si conservano i muscoli, e va bene per una persona leggera come per una pesante. Mai più di un quarto dell\'energia giornaliera.',
+        recomp: 'Per la ricomposizione (perdere grasso e mettere muscolo insieme) puntiamo poco sotto l’energia giornaliera: metà del ritmo per perdere grasso, lo 0,125%, 0,25% o 0,375% del tuo peso a settimana. Con poche calorie in meno l’allenamento costruisce muscolo mentre il grasso scende; con un peso obiettivo, la differenza si chiude quando lo raggiungi.',
         muscle_gain: 'Per aumentare i muscoli aggiungiamo 150, 250 o 400 kcal al giorno per un ritmo lento, normale o veloce: abbastanza per crescere, poche per limitare il grasso.',
         maintain: 'Per mantenere il peso puntiamo all\'energia giornaliera.',
       },
@@ -1275,6 +1281,7 @@ export const it: Dict = {
       tuned: 'Il tuo coach ha regolato alcuni di questi numeri per te.',
       s5note: {
         fat_loss: 'Perché: 1,8 g di proteine per kg conservano i muscoli mentre perdi grasso (se il coach non ha impostato un’altra quantità); con molto grasso corporeo si conta dal peso di un BMI di 27, così le proteine non crescono con il grasso.',
+        recomp: 'Perché: 2,0 g di proteine per kg costruiscono muscolo anche con meno calorie di quelle che consumi (se il coach non ha impostato un’altra quantità); con molto grasso corporeo si conta dal peso di un IMC di 27.',
         muscle_gain: 'Perché: 1,6 g di proteine per kg sono la quantità che sostiene la crescita muscolare (se il coach non ha impostato un’altra quantità); i carboidrati danno energia per l’allenamento.',
         maintain: 'Perché: 1,4 g di proteine per kg conservano i muscoli (almeno tanti dopo i 60 anni); con molto grasso corporeo si conta dal peso di un BMI di 27.',
       },
@@ -1488,6 +1495,17 @@ export const it: Dict = {
   },
   pace: { slow: 'lento', normal: 'normale', fast: 'veloce' },
   paceName: { slow: 'Lento', normal: 'Normale', fast: 'Veloce' },
+  plan: {
+    title: 'La strada verso il peso obiettivo',
+    none: 'Imposta un peso obiettivo per vedere a che ritmo e per quando lo raggiungeresti.',
+    onWay: 'Da {from} kg (il tuo andamento) a {target} kg: circa {kg} kg a settimana, quindi circa {weeks} settimane, verso il {date}. Calorie: {kcal} kcal al giorno {dir} quello che il corpo consuma. Proteine: {protein} g per kg.',
+    below: 'sotto',
+    above: 'sopra',
+    reached: 'Obiettivo raggiunto ({target} kg): ora le calorie sono pari a quello che il corpo consuma, per mantenerlo. Continua con le proteine ({protein} g per kg) e l’allenamento.',
+    past: 'Con {weight} kg hai già superato l’obiettivo di {target} kg per “{goal}”: Forza! punta a quello che il corpo consuma, per mantenere il peso. Cambia l’obiettivo o il peso obiettivo per andare avanti.',
+    recompNote: 'La bilancia scende piano di proposito: si aggiunge muscolo mentre il grasso va via, quindi il grasso perso è più di quello che mostra la bilancia. Allenati con i pesi 2–4 volte a settimana; un metro intorno alla vita mostra il cambiamento meglio della bilancia.',
+    how: 'Ricalcolato a ogni pesata: il controllo settimanale tiene il ritmo, e la data si sposta con il tuo andamento. A 0,3 kg dall’obiettivo, la differenza di calorie si chiude.',
+  },
   target: {
     aim: 'Punta a {n} {unit}, il centro',
     rangesHow: 'Ogni obiettivo è un intervallo: qualsiasi giorno al suo interno va bene, punta al centro (il segno scuro su ogni barra).',
@@ -1500,6 +1518,7 @@ export const it: Dict = {
     pace: 'Ritmo',
     paceHint: {
       fat_loss: '{kcal} kcal al giorno sotto quello che il corpo consuma: circa {kg} kg in meno a settimana.',
+      recomp: '{kcal} kcal al giorno sotto quello che il corpo consuma: circa {kg} kg in meno a settimana, mentre si costruisce muscolo.',
       muscle_gain: '{kcal} kcal al giorno sopra quello che il corpo consuma: circa {kg} kg in più a settimana.',
     },
     manual: 'Aggiusta a mano',

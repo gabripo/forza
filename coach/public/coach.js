@@ -143,7 +143,18 @@ function peopleView() {
   </div>`
 }
 
-const GOALS = { fat_loss: 'fat loss', muscle_gain: 'muscle gain', maintain: 'maintenance' }
+const GOALS = { fat_loss: 'fat loss', recomp: 'body recomposition', muscle_gain: 'muscle gain', maintain: 'maintenance' }
+
+/** The way to the target weight (shared/energy.mjs weightPlan, from the trend weight), in one line; '' without a target. */
+function planText(plan, weightKg) {
+  if (!plan || plan.state === 'none') return ''
+  if (plan.state === 'reached')
+    return Math.abs(weightKg - plan.target) > 0.3
+      ? `Already past the target of ${fmtKg(plan.target)} kg for this goal: calories at maintenance until the target or the goal changes.`
+      : `Target of ${fmtKg(plan.target)} kg reached: calories at maintenance, protein stays.`
+  const by = new Date(`${plan.by}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  return `From ${fmtKg(weightKg)} kg (trend) to ${fmtKg(plan.target)} kg: ${plan.kgPerWeek > 0 ? '+' : '−'}${fmtNum(Math.abs(plan.kgPerWeek), 2)} kg a week, about ${plan.weeks} weeks, around ${by}. Worked out again with every weigh-in; at 0.3 kg from the target the calorie gap closes.`
+}
 const macrosText = (t) => `${fmtNum(t.protein_g)} g protein · ${fmtNum(t.carbs_g)} g carbs · ${fmtNum(t.fat_g)} g fat`
 
 /** Where one person's maintenance comes from, in words. */
@@ -551,17 +562,19 @@ function howView(d) {
           ? "Build With Science's own range, read on their phone; its middle is the target."
           : [
               `Energy used ${kcal(b.tdee)}`,
-              b.goal.goal === 'fat_loss'
-                ? `lose fat, ${b.goal.pace} pace: ${b.goal.lossPctPerWeek}% of ${fmtNum(w, 1)} kg a week × 7,700 ÷ 7 ${b.goal.capped ? '(capped at 25% of the energy used) ' : ''}${signed(b.goal.kcal)} (about ${fmtNum(Math.abs(b.goal.kgPerWeek), 2)} kg a week)`
+              b.goal.lossPctPerWeek != null
+                ? `${b.goal.goal === 'recomp' ? 'recompose' : 'lose fat'}, ${b.goal.pace} pace: ${b.goal.lossPctPerWeek}% of ${fmtNum(w, 1)} kg a week × 7,700 ÷ 7 ${b.goal.capped ? '(capped at 25% of the energy used) ' : ''}${signed(b.goal.kcal)} (about ${fmtNum(Math.abs(b.goal.kgPerWeek), 2)} kg a week)`
                 : b.goal.goal === 'muscle_gain'
                   ? `build muscle, ${b.goal.pace} pace ${signed(b.goal.kcal)}`
-                  : 'maintenance: no change',
+                  : b.goal.plan?.state === 'reached'
+                    ? 'target weight reached: maintenance'
+                    : 'maintenance: no change',
               b.checkins ? `weekly check-ins ${signed(b.checkins)}` : '',
               b.adjustment ? `your adjustment ${signed(b.adjustment)}` : '',
               b.floor.applied ? `never below ${kcal(b.floor.kcal)}` : '',
             ]
               .filter(Boolean)
-              .join('; ') + `, rounded to 10. Range: ± ${fmtNum(b.kcal.band)} kcal.`,
+              .join('; ') + `, rounded to 10. Range: ± ${fmtNum(b.kcal.band)} kcal.` + (planText(b.goal.plan, w) ? ` ${planText(b.goal.plan, w)}` : ''),
     ),
     step(
       5,
@@ -673,7 +686,7 @@ function overview(d) {
 
   return `<div class="card"><div class="tiles">
       <div class="tile"><div class="label">Weight now</div><div class="value">${fmtKg(last)} kg</div><div class="small muted">${first != null ? `${last - first >= 0 ? '+' : ''}${fmtKg(last - first)} kg in 12 months` : ''}</div></div>
-      <div class="tile"><div class="label">Target</div><div class="value">${fmtKg(p(d).target_weight_kg)} kg</div></div>
+      <div class="tile"><div class="label">Target</div><div class="value">${fmtKg(p(d).target_weight_kg)} kg</div><div class="small muted">${esc(planText(d.breakdown?.goal?.plan, d.energy?.weightKg))}</div></div>
       <div class="tile"><div class="label">Workouts, last 4 weeks</div><div class="value">${recentSessions.length}</div><div class="small muted">goal ${p(d).workouts_per_week * 4}</div></div>
       <div class="tile"><div class="label">Avg steps (14 d)</div><div class="value">${fmtNum(avgSteps)}</div><div class="small muted">goal ${fmtNum(p(d).steps_goal)}</div></div>
       <div class="tile"><div class="label">Strength change</div><div class="value">${avgPct == null ? '—' : `${avgPct >= 0 ? '+' : ''}${fmtNum(avgPct)}%`}</div></div>
@@ -2138,7 +2151,7 @@ function profileView(d) {
         <label class="field">Height (cm)<input name="height_cm" inputmode="decimal" value="${esc(p.height_cm ?? '')}"></label>
         <label class="field">Weight at start (kg)<input name="start_weight_kg" inputmode="decimal" value="${esc(p.start_weight_kg ?? '')}"></label>
         <label class="field">Target weight (kg)<input name="target_weight_kg" inputmode="decimal" value="${esc(p.target_weight_kg ?? '')}"></label>
-        <label class="field">Goal${opt('goal', ['fat_loss', 'muscle_gain', 'maintain'], ['Lose fat', 'Build muscle', 'Stay healthy'])}</label>
+        <label class="field">Goal${opt('goal', ['fat_loss', 'recomp', 'muscle_gain', 'maintain'], ['Lose fat', 'Recompose (lose fat, build muscle)', 'Build muscle', 'Stay healthy'])}</label>
         <label class="field">Activity${opt('activity_level', ['sedentary', 'light', 'moderate', 'active', 'very_active'], ['Sedentary (× 1.4)', 'Light (× 1.55)', 'Moderate (× 1.7)', 'Active (× 1.85)', 'Very active (× 2.1)'])}</label>
         <label class="field">Experience${opt('experience', ['beginner', 'intermediate'], ['Beginner', 'Some experience'])}</label>
         <label class="field">Workouts a week<input name="workouts_per_week" inputmode="numeric" value="${esc(p.workouts_per_week ?? 3)}"></label>
