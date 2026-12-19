@@ -1,6 +1,6 @@
 // The daily targets taken apart, step by step, with the person's own numbers: what the app's explanation and
 // Forza! Coach show, so every figure can be traced back to its formula in calc.ts.
-import { ACTIVITY_FACTOR, dailyTargets, estimateTdee, FAT_PCT, KCAL_BAND, KCAL_PER_KG, kcalFloor, LOSS_PCT_PER_WEEK, paceKcal, PROTEIN_BAND, proteinWeight, tuningOf, type Range } from './calc'
+import { ACTIVITY_FACTOR, PAL_MAX, PAL_MIN, dailyTargets, estimateTdee, FAT_PCT, KCAL_BAND, KCAL_PER_KG, kcalFloor, LOSS_PCT_PER_WEEK, paceKcal, PROTEIN_BAND, proteinWeight, tuningOf, type Range } from './calc'
 import { MIN_DAYS, MIN_SPAN, MIN_WEIGH_INS, WINDOW_DAYS, type Energy, type Measured } from './energy'
 import type { Goal, Pace, Profile } from './types'
 
@@ -19,6 +19,9 @@ export interface TargetsBreakdown {
   rest: { mifflin: number; lean: number | null; fatPct: number | null; used: number }
   /** The starting estimate, used until the energy is measured: at rest × the activity level of the profile. */
   start: { factor: number; formula: number }
+  /** The rule: energy used = at rest × activity factor. The factor in use, the one measured (null: not yet), where it
+   * falls (`low`/`high`: outside `range`, not used) and the range a measurement must fall in. */
+  pal: { used: number; measured: number | null; check: 'ok' | 'low' | 'high' | null; range: [number, number] }
   /** The energy measured from the food log and the scale over the last `windowDays`: `value` is what is used (null:
    * not enough data yet, or not plausible), `detail` how it was worked out and how reliable it is, `need` what it
    * takes to be used. */
@@ -73,6 +76,7 @@ export function explainTargets(profile: Profile, energy: Energy): TargetsBreakdo
     },
     rest: { mifflin: tdee.bmrMifflin, lean: tdee.bmrLean, fatPct: tdee.fatPct, used: tdee.bmr },
     start: { factor: ACTIVITY_FACTOR[profile.activity_level ?? 'light'], formula: tdee.formula },
+    pal: { used: tdee.pal, measured: tdee.measuredPal, check: tdee.check, range: [PAL_MIN, PAL_MAX] },
     method: tdee.method,
     measured: {
       value: tdee.adaptive,

@@ -632,7 +632,7 @@ test('measured energy: least-squares line through the weigh-ins, an uncertainty,
   const few = computeEnergy(profile, weights.slice(0, 7), [], [], food, [], now)
   assert.equal(few.measured, null)
   assert.equal(few.tdee.method, 'activity_level')
-  assert.equal(few.tdee.tdee, Math.round(few.tdee.bmr * 1.375))
+  assert.equal(few.tdee.tdee, Math.round(few.tdee.bmr * 1.55))
   assert.deepEqual(explainTargets(profile, few).measured.need, { days: 21, weighIns: 8, spanDays: 21 })
   // Fewer than 21 complete days: not measured either.
   assert.equal(computeEnergy(profile, weights, [], [], food.slice(0, 20), [], now).measured, null)
@@ -647,6 +647,21 @@ test('measured energy: least-squares line through the weigh-ins, an uncertainty,
   assert.equal(low.measured.plausible, false)
   assert.equal(low.tdee.method, 'activity_level')
   assert.equal(low.tdee.tdee, low.tdee.formula)
+  assert.equal(low.tdee.check, 'low')
+  // Above the energy at rest but under 1.4 times it: an adult cannot live on that for weeks (Goldberg cut-off),
+  // so food is missing from the log and the starting estimate (at rest × the activity factor) stays.
+  const steady = weights.map((w) => ({ ...w, weight_kg: 90 }))
+  const under = computeEnergy(profile, steady, [], [], food, allLogged, now)
+  assert.ok(under.measured.value > under.tdee.bmr && under.measured.pal < 1.4, String(under.measured.pal))
+  assert.equal(under.tdee.check, 'low')
+  assert.equal(under.tdee.method, 'activity_level')
+  assert.equal(under.tdee.pal, 1.55)
+  // In the range: used, and its activity factor shown.
+  assert.equal(e.tdee.check, 'ok')
+  assert.equal(e.tdee.pal, Math.round((e.tdee.tdee / e.tdee.bmr) * 100) / 100)
+  // Over 2.4 times the energy at rest: food counted twice, not used.
+  const lots = food.map((f) => ({ ...f, kcal: 6000 }))
+  assert.equal(computeEnergy(profile, steady, [], [], lots, [], now).tdee.check, 'high')
   // Protein never drops as the weight rises (above a BMI of 27 it stays at the weight of BMI 27).
   assert.ok(b.weight.perKg.protein >= 0)
 })

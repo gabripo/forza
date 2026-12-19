@@ -1,4 +1,4 @@
-import { adaptiveTdee, bwsTargets, dailyTargets, dailyWeights, estimateTdee, KCAL_PER_KG, localDay, recentFatPct, weightLine, weightTrend, type Targets, type TdeeEstimate } from './calc'
+import { adaptiveTdee, bwsTargets, PAL_MAX, PAL_MIN, palOf, dailyTargets, dailyWeights, estimateTdee, KCAL_PER_KG, localDay, recentFatPct, weightLine, weightTrend, type Targets, type TdeeEstimate } from './calc'
 import type { SessionWithSets } from './data'
 import { calorieCheckin, type CalorieCheckin } from './calc'
 import type { BodyWeight, DailySteps, FoodDay, FoodLog, Profile, TargetBasis } from './types'
@@ -51,7 +51,10 @@ export interface Measured {
   sd: number
   parts: { intake: number; weight: number; logging: number }
   reliability: 'high' | 'medium' | 'low'
-  /** Below the energy at rest or far above it: the food log is likely missing food, and the starting estimate stays. */
+  /** The activity factor it gives: value ÷ the energy at rest. */
+  pal: number
+  /** Its activity factor (÷ the energy at rest) between PAL_MIN and PAL_MAX. Below, the food log is missing food;
+   * above, food is counted twice: the starting estimate stays. */
   plausible: boolean
 }
 
@@ -191,7 +194,8 @@ export function computeEnergy(
       sd: Math.round(sd),
       parts: { intake: Math.round(parts.intake), weight: Math.round(parts.weight), logging: Math.round(parts.logging) },
       reliability: sd <= 200 ? 'high' : sd <= 350 ? 'medium' : 'low',
-      plausible: value >= start.bmr && value <= start.bmr * 2.6,
+      pal: palOf(value, start.bmr),
+      plausible: palOf(value, start.bmr) >= PAL_MIN && palOf(value, start.bmr) <= PAL_MAX,
     }
   }
 

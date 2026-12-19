@@ -9,7 +9,7 @@ import { explainTargets } from '../lib/targetsExplain'
 import type { Profile } from '../lib/types'
 
 /** The research behind step 3: how long to measure, and what one kilogram is worth. */
-const TDEE_SOURCES = ['hall2011', 'basiotis1987', 'orsama2014', 'racette2008', 'hall2008', 'mifflin1990']
+const TDEE_SOURCES = ['fao2004', 'goldberg1991', 'hall2011', 'basiotis1987', 'orsama2014', 'racette2008', 'hall2008', 'mifflin1990']
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
@@ -137,6 +137,19 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
       </Step>
 
       <Step n={3} title={t('food.explain.s3')}>
+        {/* The whole step in one rule, so the numbers below read as its two parts. */}
+        <div className="grid gap-2 rounded-2xl border border-line p-3 text-sm">
+          <p className="font-semibold">{t('food.explain.rule')}</p>
+          <p className="text-ink-2">{t('food.explain.ruleText')}</p>
+          <ul className="grid gap-1 tabular">
+            {(Object.keys(ACTIVITY_FACTOR) as (keyof typeof ACTIVITY_FACTOR)[]).map((l) => (
+              <Row key={l} label={l === level ? <b>{t(`activity.${l}`)}</b> : t(`activity.${l}`)} value={`× ${num(ACTIVITY_FACTOR[l], 2)}`} />
+            ))}
+          </ul>
+          <p className="text-ink-2">
+            {t('food.explain.ruleYou', { rest: num(tdee.bmr), pal: num(tdee.pal, 2), kcal: num(tdee.tdee) })}
+          </p>
+        </div>
         {m ? (
           <>
             <p className="text-ink-2">{t('food.explain.s3done', { days: m.days, weighIns: m.weighIns })}</p>
@@ -146,7 +159,11 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
               {/* From the measured value itself, so the rows add up exactly (the kg a week above is rounded). */}
               <Row label={t(m.value >= m.avgKcal ? 'food.explain.mFromBody' : 'food.explain.mStored', { kg: num(Math.abs(m.value - m.avgKcal) / 7700, 3) })} value={signed(m.value - m.avgKcal)} />
               <Row label={<>{t('food.explain.mValue')}<br /><span className="text-ink-3">{t('food.explain.mRange', { lo: num(m.value - m.sd), hi: num(m.value + m.sd) })}</span></>} value={`${kcal(m.value)} ± ${num(m.sd)}`} strong />
+              <Row label={t('food.explain.mPal', { kcal: num(m.value), rest: num(tdee.bmr) })} value={`× ${num(tdee.measuredPal ?? 0, 2)}`} strong />
             </ul>
+            <p className={`rounded-2xl p-3 text-sm ${tdee.check === 'ok' ? 'bg-card-2' : 'bg-sky-soft'}`}>
+              {t(`food.explain.pal.${tdee.check ?? 'ok'}`, { kcal: num(m.value), pal: num(tdee.measuredPal ?? 0, 2), start: num(tdee.formula) })}
+            </p>
             <div className="grid gap-2 rounded-2xl border border-line p-3 text-sm">
               <p className="font-semibold">{t('food.explain.relTitle', { level: t(`food.explain.rel.${m.reliability}`) })}</p>
               <p className="text-ink-2">{t('food.explain.relText', { sd: num(m.sd) })}</p>
@@ -157,7 +174,6 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
               </ul>
               <p className="text-ink-3">{t('food.explain.relHow')}</p>
             </div>
-            {tdee.method === 'measured' ? null : <p className="rounded-2xl bg-sky-soft p-3 text-sm">{t('food.explain.implausible', { kcal: num(m.value), start: num(tdee.formula) })}</p>}
           </>
         ) : (
           <p className="text-ink-2">{t('food.explain.s3todo', { min: x.measured.need.days, minW: x.measured.need.weighIns, span: x.measured.need.spanDays, days: energy.loggedFoodDays, weighIns: energy.weighIns })}</p>
@@ -166,7 +182,7 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
           <>
             <ul className="grid gap-2 rounded-2xl bg-card-2 p-3 text-sm">
               <Row label={t('food.explain.s3start', { level: t(`activity.${level}`) })} value="" />
-              <Row label={`${kcal(tdee.bmr)} × ${num(ACTIVITY_FACTOR[level], 3)}`} value={kcal(tdee.formula)} strong />
+              <Row label={`${kcal(tdee.bmr)} × ${num(ACTIVITY_FACTOR[level], 2)}`} value={kcal(tdee.formula)} strong />
             </ul>
             <p className="text-sm text-ink-3">{t('food.explain.s3startNote')}</p>
           </>
@@ -175,7 +191,9 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
         <details className="rounded-2xl bg-card-2 p-3 text-sm">
           <summary className="cursor-pointer font-semibold">{t('food.explain.formulas')}</summary>
           <div className="mt-2 grid gap-2 font-mono text-xs leading-relaxed">
+            <p>{t('food.explain.fRule')}</p>
             <p>{t('food.explain.fMeasured')}</p>
+            <p>{t('food.explain.fPal')}</p>
             <p>{t('food.explain.fWeight')}</p>
           </div>
           <p className="mt-2 text-ink-2">{t('food.explain.fWhy')}</p>

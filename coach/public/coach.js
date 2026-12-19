@@ -153,14 +153,14 @@ function recalWhy(r) {
   if (w.measured) {
     const m = w.measured
     const ch = m.weightChangeKg
-    lines.push(`Food log: ${fmtNum(m.avgKcal)} kcal a day on ${w.loggedFoodDays} complete days; weight ${ch > 0 ? '+' : ''}${fmtKg(ch)} kg in ${m.spanDays} days (line through ${m.weighIns ?? w.weighIns} weigh-ins) → the body uses about <b>${fmtNum(w.adaptive ?? m.value ?? 0)}</b>${m.sd != null ? ` ± ${fmtNum(m.sd)}` : ''} kcal${m.reliability ? `, reliability ${m.reliability}` : ''}${w.adaptive == null ? ' (not plausible, left out)' : ''}.`)
+    lines.push(`Food log: ${fmtNum(m.avgKcal)} kcal a day on ${w.loggedFoodDays} complete days; weight ${ch > 0 ? '+' : ''}${fmtKg(ch)} kg in ${m.spanDays} days (line through ${m.weighIns ?? w.weighIns} weigh-ins) → the body uses about <b>${fmtNum(w.adaptive ?? m.value ?? 0)}</b>${m.sd != null ? ` ± ${fmtNum(m.sd)}` : ''} kcal${m.reliability ? `, reliability ${m.reliability}` : ''}${w.measuredPal != null ? `, activity factor × ${fmtNum(w.measuredPal, 2)}` : ''}${w.check === 'low' ? ' (under 1.4: food missing from the log, left out)' : w.check === 'high' ? ' (over 2.4: food counted twice, left out)' : ''}.`)
   } else {
     lines.push(`Food log: not enough yet (${w.loggedFoodDays} complete days of the 21 needed, ${w.weighIns} weigh-in days of the 8 needed, over at least 21 days, in the last 5 weeks).`)
   }
   lines.push(
     w.method === 'measured'
-      ? `Used: the measurement, <b>${fmtNum(w.tdee)}</b> kcal a day (steps and workouts are already in it).`
-      : `Used: the starting estimate, resting ${fmtNum(w.bmr)} × activity "${esc(w.activity ?? 'light')}" = <b>${fmtNum(w.formula)}</b> kcal, until the food log and the scale measure it.`,
+      ? `Used: the measurement, resting ${fmtNum(w.bmr)} × ${fmtNum(w.pal, 2)} = <b>${fmtNum(w.tdee)}</b> kcal a day (steps and workouts are already in it).`
+      : `Used: the starting estimate, resting ${fmtNum(w.bmr)} × ${fmtNum(w.pal, 2)} for activity "${esc(w.activity ?? 'light')}" = <b>${fmtNum(w.formula)}</b> kcal, until the food log and the scale measure a factor between 1.4 and 2.4.`,
   )
   if (w.leftOutDays) lines.push(`${w.leftOutDays} day${w.leftOutDays === 1 ? '' : 's'} of the last 5 weeks left out: under 70% of the target and not marked "all logged".`)
   const b = r.before
@@ -323,37 +323,61 @@ const INSIGHT = {
 }
 const kgSigned = (n) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmtNum(Math.abs(n), 2)}`
 
-/** Several lines on one chart, week by week (no pointer reading: the table below has every number). */
-function multiLine(series, fmt) {
-  const pts = series.flatMap((s) => s.points)
-  if (pts.length < 2) return '<p class="muted">Not enough data yet.</p>'
+/**
+ * Several lines on one chart, week by week, read with the pointer or a finger like the other charts (`readChart`):
+ * the week nearest to it, with every series' value. series: [{ key, label, color, dash, value: (week) => number|null }];
+ * a series in `hidden` is left out (its legend button stays, to show it again).
+ */
+function multiLine(weeks, series, { fmt, tip, hidden = [] }) {
+  const shown = series.filter((s) => !hidden.includes(s.key))
+  const legend = `<div class="legend">${series
+    .map(
+      (s) =>
+        `<button type="button" class="key ${hidden.includes(s.key) ? 'off' : ''}" data-action="trend-series" data-key="${s.key}" aria-pressed="${!hidden.includes(s.key)}"><span class="swatch ${s.dash ? 'dash' : ''}" style="--c:${s.color}"></span>${esc(s.label)}</button>`,
+    )
+    .join('')}</div>`
+  const vs = weeks.flatMap((w) => shown.map((s) => s.value(w)).filter((v) => v != null))
+  if (weeks.length < 2 || vs.length < 2) return `${legend}<p class="muted">${shown.length ? 'Not enough data yet.' : 'Every line is hidden: tap one above to show it.'}</p>`
   const W = 720
   const H = 220
   const pad = { l: 68, r: 14, t: 14, b: 26 }
-  const ts = pts.map((p) => p.t)
-  const vs = pts.map((p) => p.v)
-  const t0 = Math.min(...ts)
-  const t1 = Math.max(...ts)
   let lo = Math.min(...vs)
   let hi = Math.max(...vs)
   const m = Math.max((hi - lo) * 0.08, 1)
   lo -= m
   hi += m
-  const x = (t) => pad.l + ((t - t0) / (t1 - t0 || 1)) * (W - pad.l - pad.r)
+  const x = (i) => pad.l + (i / (weeks.length - 1)) * (W - pad.l - pad.r)
   const y = (v) => pad.t + (1 - (v - lo) / (hi - lo)) * (H - pad.t - pad.b)
   const ticks = [lo, (lo + hi) / 2, hi]
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(series.map((s) => s.label).join(', '))}">
+  const lines = shown
+    .map((s) => {
+      // A line through the weeks with a value; a week without one (nothing logged) breaks it.
+      let d = ''
+      let open = false
+      weeks.forEach((w, i) => {
+        const v = s.value(w)
+        if (v == null) return (open = false)
+        d += `${open ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`
+        open = true
+      })
+      const dots = weeks.map((w, i) => (s.value(w) == null ? '' : `<circle cx="${x(i).toFixed(1)}" cy="${y(s.value(w)).toFixed(1)}" r="3" fill="${s.color}"/>`)).join('')
+      return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/>${dots}`
+    })
+    .join('')
+  // [x, y of the first shown value, the reading, the y of every shown series (null: none that week)]
+  const points = weeks.map((w, i) => {
+    const ys = shown.map((s) => (s.value(w) == null ? null : Math.round(y(s.value(w)))))
+    return [Math.round(x(i)), ys.find((v) => v != null) ?? Math.round(y(lo)), tip(w), ys]
+  })
+  const label = (w) => fmtDate(`${w.start}T12:00:00`, { day: 'numeric', month: 'short' })
+  return `${legend}<div class="ichart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(shown.map((s) => s.label).join(', '))}">
     ${ticks.map((v) => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${pad.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#898781">${fmt(v)}</text>`).join('')}
-    ${series
-      .map(
-        (s) => `<path d="${s.points.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join('')}" fill="none" stroke="${s.color}" stroke-width="2" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/>
-        ${s.points.map((p) => `<circle cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3" fill="${s.color}"/>`).join('')}`,
-      )
-      .join('')}
-    <text x="${pad.l}" y="${H - 6}" font-size="11" fill="#898781">${fmtDate(t0, { day: 'numeric', month: 'short' })}</text>
-    <text x="${W - pad.r}" y="${H - 6}" font-size="11" fill="#898781" text-anchor="end">${fmtDate(t1, { day: 'numeric', month: 'short' })}</text>
-  </svg>
-  <p class="small">${series.map((s) => `<span style="color:${s.color}">${s.dash ? '- -' : '●'}</span> ${esc(s.label)}`).join(' &nbsp; ')}</p>`
+    ${lines}
+    <text x="${pad.l}" y="${H - 6}" font-size="11" fill="#898781">${label(weeks[0])}</text>
+    <text x="${W - pad.r}" y="${H - 6}" font-size="11" fill="#898781" text-anchor="end">${label(weeks.at(-1))}</text>
+    <line class="cross" x1="0" x2="0" y1="${pad.t}" y2="${H - pad.b}" stroke="var(--ink-3)" visibility="hidden"/>
+    ${shown.map((s) => `<circle class="hot" r="5" fill="${s.color}" stroke="#fff" stroke-width="2" visibility="hidden"/>`).join('')}
+  </svg><div class="tip" hidden></div><script type="application/json">${JSON.stringify(points).replace(/</g, '\\u003c')}</script></div>`
 }
 
 /** The energy used and the weight trend, week by week, and what they say together (as "Energy and weight in detail" in the app). */
@@ -361,33 +385,50 @@ function energyTrendView(d) {
   const tr = d.energyTrend
   if (!tr) return ''
   const w = tr.window
-  const noonOf = (day) => new Date(`${day}T12:00:00`).getTime()
+  const view = (state.trendView ??= { weeks: 16, hidden: [] })
+  const weeks = tr.weeks.slice(-view.weeks)
   const tone = { good: 'good', info: 'info', warn: 'warn' }
-  const rows = [...tr.weeks]
+  const day = (x) => fmtDate(`${x.start}T12:00:00`, { day: 'numeric', month: 'short' })
+  const rows = [...weeks]
     .reverse()
     .map(
-      (x) => `<tr><td>${fmtDate(`${x.start}T12:00:00`, { day: 'numeric', month: 'short' })}</td><td class="num">${x.days}</td><td class="num">${x.kcal == null ? '—' : fmtNum(x.kcal)}</td><td class="num">${fmtNum(x.tdee)}${x.method === 'measured' ? '' : ' <span class="muted small">est.</span>'}</td><td class="num">${fmtNum(x.target)}</td><td class="num">${x.weighIns}</td><td class="num">${x.trendKg == null ? '—' : fmtNum(x.trendKg, 1)}</td><td class="num">${x.changeKg == null ? '' : kgSigned(x.changeKg)}</td></tr>`,
+      (x) => `<tr><td>${day(x)}</td><td class="num">${x.days}</td><td class="num">${x.kcal == null ? '—' : fmtNum(x.kcal)}</td><td class="num">${fmtNum(x.tdee)}${x.method === 'measured' ? '' : ' <span class="muted small">est.</span>'}</td><td class="num">${fmtNum(x.target)}</td><td class="num">${x.weighIns}</td><td class="num">${x.trendKg == null ? '—' : fmtNum(x.trendKg, 1)}</td><td class="num">${x.changeKg == null ? '' : kgSigned(x.changeKg)}</td></tr>`,
     )
     .join('')
+  const t = tr.energy.tdee
+  const kcalTip = (x) =>
+    [
+      `Week from ${day(x)}`,
+      `Eaten: ${x.kcal == null ? 'no complete day' : `${fmtNum(x.kcal)} kcal (${x.days} complete day${x.days === 1 ? '' : 's'})`}`,
+      `Used: ${fmtNum(x.tdee)} kcal (${x.method === 'measured' ? 'measured' : 'starting estimate'})`,
+      `Target: ${fmtNum(x.target)} kcal`,
+      x.kcal == null ? null : `Balance: ${x.kcal - x.tdee > 0 ? '+' : '−'}${fmtNum(Math.abs(x.kcal - x.tdee))} kcal a day`,
+    ]
+      .filter(Boolean)
+      .join('\n')
+  const kgTip = (x) =>
+    [`Week from ${day(x)}`, `Trend: ${x.trendKg == null ? '—' : `${fmtNum(x.trendKg, 1)} kg`}${x.changeKg == null ? '' : ` (${kgSigned(x.changeKg)} kg)`}`, `${x.weighIns} weigh-in${x.weighIns === 1 ? '' : 's'}`].join('\n')
   return `<div class="card"><h2>Energy and weight, week by week</h2>
-    <p class="muted small">The last 16 weeks: the average eaten on complete days, the energy the body used (measured from food and weight over the 5 weeks before, or the starting estimate), the calorie target, and the weight trend. ${p(d).show_energy_trend ? 'They see the same in the app (Energy and weight in detail).' : 'They can see the same in the app if "Energy and weight in detail" is turned on in Profile.'}</p>
+    <p class="muted small">The average eaten on complete days, the energy the body used (measured from food and weight over the 5 weeks before, or the starting estimate), the calorie target, and the weight trend. Point at a week (or tap it) to read it; tap a line in the legend to hide it. ${p(d).show_energy_trend ? 'They see the same in the app (Energy and weight in detail).' : 'They can see the same in the app if "Energy and weight in detail" is turned on in Profile.'}</p>
+    <div class="row" style="margin-bottom:8px">${[4, 8, 16].map((n) => `<button class="btn small ${view.weeks === n ? '' : 'secondary'}" data-action="trend-weeks" data-n="${n}">${n} weeks</button>`).join('')}</div>
     <div class="tiles">
       <div class="tile"><div class="label">Eaten, last 5 weeks</div><div class="value">${w.kcal == null ? '—' : `${fmtNum(w.kcal)} kcal`}</div><div class="small muted">${w.days} complete days</div></div>
       <div class="tile"><div class="label">Weight trend</div><div class="value">${w.kgPerWeek == null ? '—' : `${kgSigned(w.kgPerWeek)} kg/wk`}</div><div class="small muted">${w.weighIns} weigh-ins · planned ${kgSigned(w.plannedKgPerWeek)}</div></div>
-      <div class="tile"><div class="label">Energy used</div><div class="value">${fmtNum(tr.energy.tdee.tdee)} kcal</div><div class="small muted">${tr.energy.tdee.method === 'measured' ? 'measured' : 'starting estimate'}${w.used != null ? ` · food − weight: ${fmtNum(w.used)}` : ''}</div></div>
+      <div class="tile"><div class="label">Energy used</div><div class="value">${fmtNum(t.tdee)} kcal</div><div class="small muted">${fmtNum(t.bmr)} at rest × ${fmtNum(t.pal, 2)} · ${t.method === 'measured' ? 'measured' : 'starting estimate'}${t.check === 'low' ? ` (measured × ${fmtNum(t.measuredPal, 2)}: under 1.4, food missing)` : t.check === 'high' ? ` (measured × ${fmtNum(t.measuredPal, 2)}: over 2.4)` : ''}</div></div>
     </div>
     <ul class="tight">${tr.insights.map((i) => `<li><span class="pill ${tone[i.tone]}">${i.tone === 'good' ? 'good' : i.tone === 'warn' ? 'look' : 'note'}</span> ${INSIGHT[i.key]?.(i.params) ?? esc(i.key)}</li>`).join('')}</ul>
     <h3>Calories a day</h3>
     ${multiLine(
+      weeks,
       [
-        { label: 'Eaten (complete days)', color: 'var(--series)', points: tr.weeks.filter((x) => x.kcal != null).map((x) => ({ t: noonOf(x.start), v: x.kcal })) },
-        { label: 'Energy used', color: '#eb6834', points: tr.weeks.map((x) => ({ t: noonOf(x.start), v: x.tdee })) },
-        { label: 'Target', color: '#3a9b5c', dash: true, points: tr.weeks.map((x) => ({ t: noonOf(x.start), v: x.target })) },
+        { key: 'eaten', label: 'Eaten (complete days)', color: 'var(--series)', value: (x) => x.kcal },
+        { key: 'used', label: 'Energy used', color: '#eb6834', value: (x) => x.tdee },
+        { key: 'target', label: 'Target', color: '#3a9b5c', dash: true, value: (x) => x.target },
       ],
-      (v) => `${fmtNum(v)} kcal`,
+      { fmt: (v) => `${fmtNum(v)} kcal`, tip: kcalTip, hidden: view.hidden },
     )}
     <h3>Weight trend</h3>
-    ${multiLine([{ label: 'Weight trend (end of week)', color: 'var(--series)', points: tr.weeks.filter((x) => x.trendKg != null).map((x) => ({ t: noonOf(x.start), v: x.trendKg })) }], (v) => `${fmtNum(v, 1)} kg`)}
+    ${multiLine(weeks, [{ key: 'weight', label: 'Weight trend (end of week)', color: 'var(--series)', value: (x) => x.trendKg }], { fmt: (v) => `${fmtNum(v, 1)} kg`, tip: kgTip, hidden: view.hidden })}
     <details><summary>Week by week</summary>
       <table><thead><tr><th>Week from</th><th class="num">Complete days</th><th class="num">Eaten</th><th class="num">Used</th><th class="num">Target</th><th class="num">Weigh-ins</th><th class="num">Trend kg</th><th class="num">Change</th></tr></thead><tbody>${rows}</tbody></table>
     </details>
@@ -418,12 +459,19 @@ function weightBody(b, w) {
   )
 }
 
+/** The rule in one line: energy used = at rest × activity factor (FAO/WHO/UNU 2004: 1.4–2.4 for adults). */
+const rule = (b) =>
+  b.pal
+    ? `<b>The rule:</b> energy used = energy at rest × activity factor; now ${fmtNum(b.rest.used)} × ${fmtNum(b.pal.used, 2)} = ${fmtNum(b.tdee)} kcal. ` +
+      `The factor is measured from the food log and the scale and used when it is between 1.4 and 2.4 (the range of adults living ordinary lives, FAO/WHO/UNU 2004); otherwise that of the activity level they chose (× ${fmtNum(b.start.factor, 2)}). `
+    : ''
+
 /** The energy measured from the food log and the scale, step by step, and how reliable it is. */
 function measuredBody(b, kcal) {
   const m = b.measured.detail
   const need = b.measured.need
-  const start = `the starting estimate, at rest × ${b.start.factor} for the activity level they chose = ${kcal(b.start.formula)}`
-  if (!m) return `Not measured yet: it takes ${need.days} complete days and weigh-ins on ${need.weighIns} days over at least ${need.spanDays} days, in the last ${b.measured.windowDays / 7} weeks (now ${b.measured.days} days and ${b.measured.weighIns} weigh-ins). Until then, ${start}.`
+  const start = `the starting estimate, at rest × ${fmtNum(b.start.factor, 2)} for the activity level they chose = ${kcal(b.start.formula)}`
+  if (!m) return rule(b) + `Not measured yet: it takes ${need.days} complete days and weigh-ins on ${need.weighIns} days over at least ${need.spanDays} days, in the last ${b.measured.windowDays / 7} weeks (now ${b.measured.days} days and ${b.measured.weighIns} weigh-ins). Until then, ${start}.`
   const sign = (n, d = 2) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtNum(Math.abs(n), d)}`
   const measured =
     `<b>Measured</b> from the last ${b.measured.windowDays / 7} weeks: eaten ${kcal(m.avgKcal)} a day on average over ${m.days} complete days (± ${fmtNum(m.sdKcal)} from day to day); ` +
@@ -434,9 +482,11 @@ function measuredBody(b, kcal) {
     `weigh-ins scattering ± ${fmtNum(m.scatterKg, 2)} kg around the line ± ${fmtNum(m.parts.weight)}, what a food log misses or miscounts (5%) ± ${fmtNum(m.parts.logging)}; combined as √(a² + b² + c²).`
   const used =
     b.method === 'measured'
-      ? ' Used as it is: steps, workouts and everything else they did are already in it.'
-      : ` Not plausible (below the energy at rest or far above it, probably days not all logged): ${start} is used.`
-  return measured + rel + used
+      ? ` Activity factor ${fmtNum(m.value)} ÷ ${fmtNum(b.rest.used)} at rest = × ${fmtNum(b.pal?.measured ?? 0, 2)}, between 1.4 and 2.4: used as it is (steps, workouts and everything else they did are already in it).`
+      : b.pal?.check === 'high'
+        ? ` Activity factor ${fmtNum(m.value)} ÷ ${fmtNum(b.rest.used)} at rest = × ${fmtNum(b.pal.measured, 2)}: over 2.4, more than almost anyone keeps up for weeks, so food was probably logged twice; ${start} is used.`
+        : ` Activity factor ${fmtNum(m.value)} ÷ ${fmtNum(b.rest.used)} at rest = × ${fmtNum(b.pal?.measured ?? 0, 2)}: under 1.4, less than an adult can live on for weeks (Goldberg cut-off), so food is missing from the log (days not all logged, snacks, drinks, oil); ${start} is used.`
+  return rule(b) + measured + rel + used
 }
 
 function howView(d) {
@@ -701,17 +751,21 @@ function readChart(e) {
   const px = (((e.touches?.[0] ?? e).clientX - rect.left) / rect.width) * 720
   const p = points.reduce((best, q) => (Math.abs(q[0] - px) < Math.abs(best[0] - px) ? q : best), points[0])
   const cross = svg.querySelector('.cross')
-  const hot = svg.querySelector('.hot')
   cross.setAttribute('x1', p[0])
   cross.setAttribute('x2', p[0])
   cross.setAttribute('visibility', 'visible')
-  hot.setAttribute('cx', p[0])
-  hot.setAttribute('cy', p[1])
-  hot.setAttribute('visibility', 'visible')
+  // One dot, or one on each line (p[3]: the y of every line that week, null where it has none).
+  const ys = p[3] ?? [p[1]]
+  svg.querySelectorAll('.hot').forEach((hot, i) => {
+    hot.setAttribute('cx', p[0])
+    hot.setAttribute('cy', ys[i] ?? 0)
+    hot.setAttribute('visibility', ys[i] == null ? 'hidden' : 'visible')
+  })
   const tip = box.querySelector('.tip')
   tip.textContent = p[2]
   tip.hidden = false
-  tip.style.left = `${Math.min(rect.width - 160, Math.max(0, (p[0] / 720) * rect.width - 70))}px`
+  const tw = tip.offsetWidth || 160
+  tip.style.left = `${Math.max(0, Math.min(rect.width - tw, (p[0] / 720) * rect.width - tw / 2))}px`
 }
 
 const DASH_METRICS = [
@@ -2060,7 +2114,7 @@ function profileView(d) {
         <label class="field">Weight at start (kg)<input name="start_weight_kg" inputmode="decimal" value="${esc(p.start_weight_kg ?? '')}"></label>
         <label class="field">Target weight (kg)<input name="target_weight_kg" inputmode="decimal" value="${esc(p.target_weight_kg ?? '')}"></label>
         <label class="field">Goal${opt('goal', ['fat_loss', 'muscle_gain', 'maintain'], ['Lose fat', 'Build muscle', 'Stay healthy'])}</label>
-        <label class="field">Activity${opt('activity_level', ['sedentary', 'light', 'moderate', 'active', 'very_active'], ['Sedentary', 'Light', 'Moderate', 'Active', 'Very active'])}</label>
+        <label class="field">Activity${opt('activity_level', ['sedentary', 'light', 'moderate', 'active', 'very_active'], ['Sedentary (× 1.4)', 'Light (× 1.55)', 'Moderate (× 1.7)', 'Active (× 1.85)', 'Very active (× 2.1)'])}</label>
         <label class="field">Experience${opt('experience', ['beginner', 'intermediate'], ['Beginner', 'Some experience'])}</label>
         <label class="field">Workouts a week<input name="workouts_per_week" inputmode="numeric" value="${esc(p.workouts_per_week ?? 3)}"></label>
         <label class="field">Daily steps goal<input name="steps_goal" inputmode="numeric" value="${esc(p.steps_goal ?? 7000)}"></label>
@@ -2794,6 +2848,12 @@ app.addEventListener('click', async (e) => {
     }
     if (action === 'split-nutrient') {
       state.mealSplit = btn.dataset.k
+      return render()
+    }
+    if (action === 'trend-weeks' || action === 'trend-series') {
+      const view = (state.trendView ??= { weeks: 16, hidden: [] })
+      if (action === 'trend-weeks') view.weeks = Number(btn.dataset.n)
+      else view.hidden = view.hidden.includes(btn.dataset.key) ? view.hidden.filter((k) => k !== btn.dataset.key) : [...view.hidden, btn.dataset.key]
       return render()
     }
     if (action === 'dash-metric' || action === 'dash-range') {

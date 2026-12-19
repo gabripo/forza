@@ -335,6 +335,16 @@ Open Forza! Coach whenever you like:
 - **Profile → Energy and weight in detail (in the app)**: turns on a page in their app with the energy their body
   uses and their weight trend week by week, and what they say together. You always see the same on their overview:
   **Energy and weight, week by week** (16 weeks: eaten, used, target, weight trend, and the considerations).
+  Point at (or tap) a week on either chart to read all its numbers; tap a series in the legend to hide or show it,
+  and choose 4, 8 or 16 weeks.
+- **How the energy used (TDEE) is worked out**, in one rule: **energy at rest × activity factor**. The energy at
+  rest comes from weight, height, age and sex (Mifflin-St Jeor). The activity factor says how many times that a
+  day with everything they do uses; adults living ordinary lives are between 1.4 and 2.4 (FAO/WHO/UNU). Their own
+  factor is measured from 5 weeks of food log and weigh-ins and used when it is in that range. Under 1.4 food is
+  missing from the log (an adult cannot live on that for weeks), so the factor of their activity level in the
+  profile is used instead: mostly sitting 1.4, lightly active 1.55, moderately active 1.7, active 1.85, very
+  active 2.1. If someone's energy looks too low, check that level in their profile, and ask them to log whole
+  days (drinks, oil and snacks too) or mark the days that are not.
 
 **What needs your computer?** Nothing they use every day. The app, their data, food photos, steps, weight,
 meals and, with the helper, Build With Science workouts all work without it, so your computer can be off.

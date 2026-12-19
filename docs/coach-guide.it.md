@@ -361,7 +361,17 @@ Apri Forza! Coach quando vuoi:
 - **Profile → Energy and weight in detail (in the app)**: attiva nella sua app una pagina con l'energia che usa il
   corpo e l'andamento del peso settimana per settimana, e cosa dicono insieme. Tu vedi sempre lo stesso nella sua
   panoramica: **Energy and weight, week by week** (16 settimane: mangiato, usato, obiettivo, andamento del peso e
-  le considerazioni).
+  le considerazioni). Punta (o tocca) una settimana su uno dei grafici per leggerne tutti i numeri; tocca una serie
+  nella legenda per nasconderla o mostrarla, e scegli 4, 8 o 16 settimane.
+- **Come si calcola l'energia usata (TDEE)**, in una regola: **energia a riposo × fattore di attività**. L'energia
+  a riposo viene da peso, altezza, età e sesso (Mifflin-St Jeor). Il fattore di attività dice quante volte tanto
+  consuma una giornata con tutto ciò che si fa; gli adulti con una vita ordinaria stanno tra 1,4 e 2,4
+  (FAO/OMS/UNU). Il fattore di ognuno si misura da 5 settimane di diario e pesate e si usa quando è in quel
+  intervallo. Sotto 1,4 manca del cibo nel diario (un adulto non può vivere così per settimane), quindi si usa il
+  fattore del livello di attività del profilo: per lo più seduti 1,4, poco attivi 1,55, moderatamente attivi
+  1,7, attivi 1,85, molto attivi 2,1. Se l'energia di qualcuno sembra troppo bassa, controlla quel livello nel
+  profilo e chiedi di registrare giornate intere (anche bevande, olio e spuntini) o di segnalare quelle che non lo
+  sono.
 
 **Cosa ha bisogno del tuo computer?** Niente di quello che si usa ogni giorno. L'app, i dati, le foto del
 cibo, passi, peso, pasti e, con l'app di supporto, gli allenamenti di Build With Science funzionano senza, quindi
