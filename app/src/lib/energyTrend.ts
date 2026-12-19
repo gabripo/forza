@@ -48,7 +48,7 @@ export interface Insight {
 
 export interface EnergyTrend {
   weeks: TrendWeek[]
-  /** Over the measuring window (the last 5 weeks): what was eaten, what the weight did, what the body used. */
+  /** Over the measuring window (the last 10 weeks): what was eaten, what the weight did, what the body used. */
   window: {
     days: number
     weighIns: number

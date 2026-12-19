@@ -477,7 +477,7 @@ function computeEnergy(profile, weights, steps, _sessions, food, notes = [], now
 	const avgSteps = recentSteps.length >= 4 ? Math.round(avg(recentSteps.map((s) => s.steps))) : null;
 	const fatPct = recentFatPct(weights, now);
 	const { start, skip } = leftOutDays(profile, weightKg, fatPct, food, notes, now);
-	const since = before(now, 35);
+	const since = before(now, 70);
 	const kcalByDay = /* @__PURE__ */ new Map();
 	for (const f of food) {
 		const when = new Date(f.eaten_at);
@@ -489,26 +489,37 @@ function computeEnergy(profile, weights, steps, _sessions, food, notes = [], now
 	let measured = null;
 	const window = trend.filter((p) => new Date(p.day) >= since);
 	const line = weightLine(window);
+	const before0 = [...trend].reverse().find((p) => new Date(p.day) < since && since.getTime() - new Date(p.day).getTime() <= 14 * DAY_MS);
+	const last = trend.at(-1);
+	const useTrend = !!before0 && !!last && last.day > before0.day;
+	const trendSpan = useTrend ? (new Date(last.day).getTime() - new Date(before0.day).getTime()) / DAY_MS : 0;
 	if (goodDays.length >= 21 && window.length >= 8 && line && line.spanDays >= 21) {
 		const kcals = goodDays.map(([, k]) => k);
 		const mean = avg(kcals);
 		const sdKcal = Math.sqrt(kcals.reduce((a, k) => a + (k - mean) ** 2, 0) / Math.max(1, kcals.length - 1));
+		const perDay = useTrend ? (last.trend - before0.trend) / trendSpan : line.slopePerDay;
+		const spanDays = useTrend ? trendSpan : line.spanDays;
 		const parts = {
 			intake: sdKcal / Math.sqrt(kcals.length),
 			weight: line.se * KCAL_PER_KG,
 			logging: mean * LOGGING_SD
 		};
 		const sd = Math.sqrt(parts.intake ** 2 + parts.weight ** 2 + parts.logging ** 2);
-		const value = adaptiveTdee(mean, line.slopePerDay * line.spanDays, line.spanDays);
+		const value = adaptiveTdee(mean, perDay * spanDays, spanDays);
 		measured = {
 			avgKcal: Math.round(mean),
 			sdKcal: Math.round(sdKcal),
 			days: kcals.length,
-			kgPerWeek: Math.round(line.slopePerDay * 7 * 100) / 100,
-			weightChangeKg: Math.round(line.slopePerDay * line.spanDays * 100) / 100,
-			spanDays: Math.round(line.spanDays),
+			weightMethod: useTrend ? "trend" : "line",
+			kgPerWeek: Math.round(perDay * 7 * 100) / 100,
+			weightChangeKg: Math.round(perDay * spanDays * 100) / 100,
+			spanDays: Math.round(spanDays),
 			weighIns: window.length,
 			scatterKg: Math.round(line.scatter * 100) / 100,
+			...useTrend ? {
+				trendFrom: before0.trend,
+				trendTo: last.trend
+			} : {},
 			value: Math.round(value),
 			sd: Math.round(sd),
 			parts: {
@@ -637,7 +648,7 @@ function explainTargets(profile, energy) {
 		method: tdee.method,
 		measured: {
 			value: tdee.adaptive,
-			windowDays: 35,
+			windowDays: 70,
 			days: energy.loggedFoodDays,
 			weighIns: energy.weighIns,
 			detail: energy.measured,
@@ -5242,7 +5253,7 @@ function energyTrend(profile, weights, steps, sessions, food, notes = [], weeks 
 			weighIns: trend.filter((p) => p.day >= from && p.day < to).length
 		});
 	}
-	const since = localDay(/* @__PURE__ */ new Date(now.getTime() - 35 * DAY));
+	const since = localDay(/* @__PURE__ */ new Date(now.getTime() - 70 * DAY));
 	const windowDays = [...kcalByDay].filter(([d]) => d >= since).map(([, k]) => k);
 	const windowWeights = dailyWeights(weights).filter((p) => p.day >= since && p.day <= today);
 	const kgPerWeek = energy.measured?.kgPerWeek ?? (() => {
@@ -5427,7 +5438,8 @@ function tdeeVariants(profile, weights, food, notes = [], now = /* @__PURE__ */ 
 		const from = localDay(since);
 		const inWindow = daily.filter((p) => p.day >= from);
 		const line = weightLine(inWindow);
-		const t0 = [...trend].reverse().find((p) => p.day < from) ?? trend.find((p) => p.day >= from);
+		const lead = [...trend].reverse().find((p) => new Date(p.day) < since && since.getTime() - new Date(p.day).getTime() <= 12096e5);
+		const t0 = lead ?? trend.find((p) => p.day >= from);
 		const t1 = trend.at(-1);
 		const trendPerDay = t0 && t1 && t1.day > t0.day ? (t1.trend - t0.trend) / ((new Date(t1.day).getTime() - new Date(t0.day).getTime()) / DAY$1) : null;
 		for (const days of ["complete", "all"]) {
@@ -5446,7 +5458,7 @@ function tdeeVariants(profile, weights, food, notes = [], now = /* @__PURE__ */ 
 					weighIns: inWindow.length,
 					kgPerWeek: perDay === null ? null : Math.round(perDay * 7 * 100) / 100,
 					pal: kcal === null ? null : palOf(kcal, start.bmr),
-					forza: window === 35 && days === "complete" && weight === "line"
+					forza: window === 70 && days === "complete" && weight === (lead ? "trend" : "line")
 				});
 			}
 		}

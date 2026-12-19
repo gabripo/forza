@@ -303,7 +303,7 @@ Open Forza! Coach whenever you like:
   they logged, with the app's own rules, as each card was in the morning: they may have closed a card unread.
   On your phone, as the family coach: **Family → Alerts** under each person's name shows the same.
 - **People → Daily targets → Recalibrate to maintenance**: everyone's calories and macros worked out again for
-  keeping their weight, from the food they log against their weight over the last 5 weeks (the formula from the
+  keeping their weight, from the food they log against their weight over the last 10 weeks (the formula from the
   activity level stands in until the log has 3 weeks of complete days). For each person you see the targets now and at maintenance, and
   why: what they ate on complete days, how their weight moved, the formula, and what is removed (the goal, the
   weekly check-ins, your adjustment, a number set by hand). Tick who to change and save. People who follow
@@ -345,7 +345,7 @@ Open Forza! Coach whenever you like:
 - **How the energy used (TDEE) is worked out**, in one rule: **energy at rest × activity factor**. The energy at
   rest comes from weight, height, age and sex (Mifflin-St Jeor). The activity factor says how many times that a
   day with everything they do uses; adults living ordinary lives are between 1.4 and 2.4 (FAO/WHO/UNU). Their own
-  factor is measured from 5 weeks of food log and weigh-ins and used when it is in that range. Under 1.4 food is
+  factor is measured from 10 weeks of food log and weigh-ins (the smoothed weight trend; a straight line through the weigh-ins while there are fewer than 10 weeks, from 3 on) and used when it is in that range. Under 1.4 food is
   missing from the log (an adult cannot live on that for weeks), so the factor of their activity level in the
   profile is used instead: mostly sitting 1.4, lightly active 1.55, moderately active 1.7, active 1.85, very
   active 2.1. If someone's energy looks too low, check that level in their profile, and ask them to log whole

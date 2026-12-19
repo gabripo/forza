@@ -47,7 +47,7 @@ export function Dashboard() {
   const [logOpen, setLogOpen] = useState(false)
   const knowledge = useKnowledge()
   const { data, loading, reload } = useAsync(
-    () => Promise.all([getWeights(180), getSessions(120), getSteps(60), getFood(WINDOW_DAYS + 8), getTemplates(), getActivities(3), getLessonProgress(), getQuizAnswers(), getMoves(), getFoodDays(60).catch(() => [])]),
+    () => Promise.all([getWeights(180), getSessions(120), getSteps(60), getFood(WINDOW_DAYS + 8), getTemplates(), getActivities(3), getLessonProgress(), getQuizAnswers(), getMoves(), getFoodDays(WINDOW_DAYS + 7).catch(() => [])]),
     [],
   )
 

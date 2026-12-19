@@ -247,8 +247,8 @@ const ALERT_DAYS = 56
  */
 async function alertsOf(id) {
   const db = need()
-  // The checks look back a week (and the targets 5 weeks for the energy estimate).
-  const since = new Date(Date.now() - (ALERT_DAYS + 35) * 86_400_000)
+  // The checks look back a week (and the targets 10 weeks for the energy estimate, with the weigh-ins before them).
+  const since = new Date(Date.now() - (ALERT_DAYS + 130) * 86_400_000)
   const [profile, weights, steps, sessions, food, notes, kept] = await Promise.all([
     db.from('profiles').select('*').eq('id', id).maybeSingle(),
     fetchAll((a, b) => db.from('body_weights').select('measured_at, weight_kg, body_fat_pct').eq('user_id', id).gte('measured_at', since.toISOString()).order('measured_at').order('id').range(a, b)),

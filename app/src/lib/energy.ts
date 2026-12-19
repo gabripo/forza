@@ -38,12 +38,18 @@ export interface Measured {
   avgKcal: number
   sdKcal: number
   days: number
-  /** The line through the weigh-ins: kg a week (least squares), the change over the span, its uncertainty. */
+  /** How the weight change is read: `trend`, the smoothed trend from just before the window to the last weigh-in
+   * (with 10 weeks of weigh-ins); `line`, the least-squares line through the weigh-ins (a shorter history). */
+  weightMethod: 'trend' | 'line'
+  /** kg a week, the change over the span, the span in days. */
   kgPerWeek: number
   weightChangeKg: number
   spanDays: number
   weighIns: number
   scatterKg: number
+  /** The trend at both ends (`trend` only). */
+  trendFrom?: number
+  trendTo?: number
   /** measured = avgKcal − kg a day × 7,700 */
   value: number
   /** Uncertainty (one standard deviation, kcal) and where it comes from: food varying from day to day, the weigh-ins
@@ -59,13 +65,16 @@ export interface Measured {
 }
 
 /**
- * The window the energy is measured over: the last 5 whole weeks. With daily weigh-ins, more than 28 days are needed
- * to measure the energy balance within about ±300 kcal a day (Hall & Chow 2011); a person's usual intake takes about
- * 31 days of food records to know within 10% (Basiotis et al. 1987); and whole weeks even out the weekend swing of
- * weight and food (Orsama et al. 2014; Racette et al. 2008). Five weeks cover all three and still follow a change
- * within a month or so.
+ * The window the energy is measured over: the last 10 whole weeks. With 10 weeks of weigh-ins the weight change is
+ * read from the smoothed trend, the way that came closest to Build With Science+ on the family's own data (December
+ * 2026); a longer window also measures more precisely (Hall & Chow 2011: more than 28 days for about ±300 kcal a
+ * day with daily weigh-ins; Basiotis et al. 1987: about 31 days of food records to know the usual intake within
+ * 10%), and whole weeks even out the weekend swing of weight and food (Orsama et al. 2014; Racette et al. 2008).
+ * Until there are 10 weeks, what there is counts, from 3 weeks on (MIN_DAYS, MIN_SPAN), with a straight line.
  */
-export const WINDOW_DAYS = 35
+export const WINDOW_DAYS = 70
+/** The trend is read from a weigh-in at most this many days before the window. */
+export const TREND_LEAD_DAYS = 14
 /** Before the measurement is used: complete food days, weigh-in days, and the days between the first and last of them. */
 export const MIN_DAYS = 21
 export const MIN_WEIGH_INS = 8
@@ -181,26 +190,39 @@ export function computeEnergy(
   let measured: Measured | null = null
   const window = trend.filter((p) => new Date(p.day) >= since)
   const line = weightLine(window)
+  // How the weight moved: with weigh-ins from before the window (10 weeks of history), the change of the smoothed
+  // trend from its last value before the window to its last one; with a shorter history, the straight line through
+  // the weigh-ins there are (a trend that has only just started follows the first weigh-in too closely).
+  // (The weigh-in before the window must be close to it: after a long pause the history starts again.)
+  const before0 = [...trend].reverse().find((p) => new Date(p.day) < since && since.getTime() - new Date(p.day).getTime() <= TREND_LEAD_DAYS * DAY_MS)
+  const last = trend.at(-1)
+  const useTrend = !!before0 && !!last && last.day > before0.day
+  const trendSpan = useTrend ? (new Date(last!.day).getTime() - new Date(before0!.day).getTime()) / DAY_MS : 0
   if (goodDays.length >= MIN_DAYS && window.length >= MIN_WEIGH_INS && line && line.spanDays >= MIN_SPAN) {
     const kcals = goodDays.map(([, k]) => k)
     const mean = avg(kcals)
     const sdKcal = Math.sqrt(kcals.reduce((a, k) => a + (k - mean) ** 2, 0) / Math.max(1, kcals.length - 1))
+    const perDay = useTrend ? (last!.trend - before0!.trend) / trendSpan : line.slopePerDay
+    const spanDays = useTrend ? trendSpan : line.spanDays
     const parts = {
       intake: sdKcal / Math.sqrt(kcals.length),
+      // The line's standard error stands for either way: both read the same weigh-ins over the same weeks.
       weight: line.se * KCAL_PER_KG,
       logging: mean * LOGGING_SD,
     }
     const sd = Math.sqrt(parts.intake ** 2 + parts.weight ** 2 + parts.logging ** 2)
-    const value = adaptiveTdee(mean, line.slopePerDay * line.spanDays, line.spanDays)
+    const value = adaptiveTdee(mean, perDay * spanDays, spanDays)
     measured = {
       avgKcal: Math.round(mean),
       sdKcal: Math.round(sdKcal),
       days: kcals.length,
-      kgPerWeek: Math.round(line.slopePerDay * 7 * 100) / 100,
-      weightChangeKg: Math.round(line.slopePerDay * line.spanDays * 100) / 100,
-      spanDays: Math.round(line.spanDays),
+      weightMethod: useTrend ? 'trend' : 'line',
+      kgPerWeek: Math.round(perDay * 7 * 100) / 100,
+      weightChangeKg: Math.round(perDay * spanDays * 100) / 100,
+      spanDays: Math.round(spanDays),
       weighIns: window.length,
       scatterKg: Math.round(line.scatter * 100) / 100,
+      ...(useTrend ? { trendFrom: before0!.trend, trendTo: last!.trend } : {}),
       value: Math.round(value),
       sd: Math.round(sd),
       parts: { intake: Math.round(parts.intake), weight: Math.round(parts.weight), logging: Math.round(parts.logging) },

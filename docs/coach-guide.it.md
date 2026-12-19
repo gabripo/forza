@@ -326,7 +326,7 @@ Apri Forza! Coach quando vuoi:
   aver chiuso una scheda senza leggerla.
   Sul telefono, come coach di famiglia: **Famiglia → Avvisi** sotto il nome di ognuno mostra lo stesso.
 - **People → Daily targets → Recalibrate to maintenance**: calorie e macronutrienti di tutti ricalcolati per
-  mantenere il peso, dal cibo che registrano rispetto al peso delle ultime 5 settimane (la formula dal livello
+  mantenere il peso, dal cibo che registrano rispetto al peso delle ultime 10 settimane (la formula dal livello
   di attività fa da stima finché il diario non ha 3 settimane di giornate complete). Per ognuno vedi gli obiettivi di ora e quelli di mantenimento, e
   il perché: quanto ha mangiato nei giorni completi, come si è mosso il peso, la formula e cosa viene tolto
   (l'obiettivo, i check-in settimanali, la tua correzione, un numero impostato a mano). Spunta chi cambiare e
@@ -371,7 +371,7 @@ Apri Forza! Coach quando vuoi:
 - **Come si calcola l'energia usata (TDEE)**, in una regola: **energia a riposo × fattore di attività**. L'energia
   a riposo viene da peso, altezza, età e sesso (Mifflin-St Jeor). Il fattore di attività dice quante volte tanto
   consuma una giornata con tutto ciò che si fa; gli adulti con una vita ordinaria stanno tra 1,4 e 2,4
-  (FAO/OMS/UNU). Il fattore di ognuno si misura da 5 settimane di diario e pesate e si usa quando è in quel
+  (FAO/OMS/UNU). Il fattore di ognuno si misura da 10 settimane di diario e pesate (l'andamento smussato del peso; una retta attraverso le pesate finché ci sono meno di 10 settimane, da 3 in su) e si usa quando è in quel
   intervallo. Sotto 1,4 manca del cibo nel diario (un adulto non può vivere così per settimane), quindi si usa il
   fattore del livello di attività del profilo: per lo più seduti 1,4, poco attivi 1,55, moderatamente attivi
   1,7, attivi 1,85, molto attivi 2,1. Se l'energia di qualcuno sembra troppo bassa, controlla quel livello nel

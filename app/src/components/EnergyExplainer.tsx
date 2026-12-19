@@ -155,7 +155,7 @@ export function EnergyExplainer({ energy, profile }: { energy: Energy; profile: 
             <p className="text-ink-2">{t('food.explain.s3done', { days: m.days, weighIns: m.weighIns })}</p>
             <ul className="grid gap-2 rounded-2xl bg-card-2 p-3 text-sm">
               <Row label={<>{t('food.explain.mEaten', { days: m.days })}<br /><span className="text-ink-3">{t('food.explain.mSpread', { sd: num(m.sdKcal) })}</span></>} value={kcal(m.avgKcal)} />
-              <Row label={t('food.explain.mWeight', { n: m.weighIns })} value={t('food.explain.mWeightValue', { kg: `${m.kgPerWeek > 0 ? '+' : m.kgPerWeek < 0 ? '−' : ''}${num(Math.abs(m.kgPerWeek), 2)}` })} />
+              <Row label={m.weightMethod === 'trend' && m.trendFrom != null && m.trendTo != null ? t('food.explain.mWeightTrend', { from: kg(m.trendFrom), to: kg(m.trendTo), days: m.spanDays }) : t('food.explain.mWeight', { n: m.weighIns })} value={t('food.explain.mWeightValue', { kg: `${m.kgPerWeek > 0 ? '+' : m.kgPerWeek < 0 ? '−' : ''}${num(Math.abs(m.kgPerWeek), 2)}` })} />
               {/* From the measured value itself, so the rows add up exactly (the kg a week above is rounded). */}
               <Row label={t(m.value >= m.avgKcal ? 'food.explain.mFromBody' : 'food.explain.mStored', { kg: num(Math.abs(m.value - m.avgKcal) / 7700, 3) })} value={signed(m.value - m.avgKcal)} />
               <Row label={<>{t('food.explain.mValue')}<br /><span className="text-ink-3">{t('food.explain.mRange', { lo: num(m.value - m.sd), hi: num(m.value + m.sd) })}</span></>} value={`${kcal(m.value)} ± ${num(m.sd)}`} strong />

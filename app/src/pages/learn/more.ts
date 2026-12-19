@@ -241,16 +241,16 @@ export const EXPERT_TOPICS: Topic[] = [
     id: 'tdee_weeks',
     emoji: '📅',
     tone: 'blue',
-    title: L('Why measuring your energy takes 5 weeks', 'Perché misurare la tua energia richiede 5 settimane'),
+    title: L('Why measuring your energy takes weeks', 'Perché misurare la tua energia richiede settimane'),
     subtitle: L('Food log + scale reveal your real need, with a little patience', 'Diario + bilancia rivelano il tuo fabbisogno reale, con un po’ di pazienza'),
     blocks: [
-      { type: 'intro', text: L('The energy your body uses in a day (TDEE) can be measured at home: what you eat, minus what your weight stores or loses (about 7,700 kcal per kg). Simple, but only with good data: about 5 weeks of complete food logs and regular weigh-ins.', 'L’energia che il tuo corpo usa in un giorno (TDEE) si può misurare a casa: quello che mangi, meno quello che il peso accumula o perde (circa 7.700 kcal per kg). Semplice, ma solo con buoni dati: circa 5 settimane di diario completo e pesate regolari.') },
+      { type: 'intro', text: L('The energy your body uses in a day (TDEE) can be measured at home: what you eat, minus what your weight stores or loses (about 7,700 kcal per kg). Simple, but only with good data: weeks of complete food logs and regular weigh-ins (Forza! uses the last 10, from 3 on).', 'L’energia che il tuo corpo usa in un giorno (TDEE) si può misurare a casa: quello che mangi, meno quello che il peso accumula o perde (circa 7.700 kcal per kg). Semplice, ma solo con buoni dati: settimane di diario completo e pesate regolari (Forza! usa le ultime 10, da 3 in su).') },
       {
         type: 'steps',
         title: L('The calculation, with an example', 'Il calcolo, con un esempio'),
         items: [
           { title: L('What you ate, on average', 'Quanto hai mangiato, in media'), text: L('Only complete days count: say 1,900 kcal a day.', 'Contano solo le giornate complete: per esempio 1.900 kcal al giorno.') },
-          { title: L('What the weight trend did', 'Cosa ha fatto la tendenza del peso'), text: L('−1 kg in 5 weeks = 7,700 kcal taken from the body’s stores: 220 kcal a day.', '−1 kg in 5 settimane = 7.700 kcal prese dalle riserve del corpo: 220 kcal al giorno.') },
+          { title: L('What the weight trend did', 'Cosa ha fatto la tendenza del peso'), text: L('−2 kg in 10 weeks = 15,400 kcal taken from the body’s stores: 220 kcal a day.', '−2 kg in 10 settimane = 15.400 kcal prese dalle riserve del corpo: 220 kcal al giorno.') },
           { title: L('Your energy', 'La tua energia'), text: L('1,900 + 220 = 2,120 kcal a day: what your body really used. Steps and workouts are already in it.', '1.900 + 220 = 2.120 kcal al giorno: quello che il tuo corpo ha usato davvero. Passi e allenamenti sono già dentro.') },
         ],
       },
@@ -265,11 +265,12 @@ export const EXPERT_TOPICS: Topic[] = [
           { label: L('After 3 weeks', 'Dopo 3 settimane'), value: 183 },
           { label: L('After 4 weeks', 'Dopo 4 settimane'), value: 138 },
           { label: L('After 5 weeks', 'Dopo 5 settimane'), value: 110 },
+          { label: L('After 10 weeks', 'Dopo 10 settimane'), value: 55 },
         ],
       },
       {
         type: 'cards',
-        title: L('Why 5 weeks', 'Perché 5 settimane'),
+        title: L('Why weeks, not days', 'Perché settimane, non giorni'),
         cols: 2,
         items: [
           { emoji: '💧', title: L('Water moves fast, fat slowly', 'L’acqua si muove in fretta, il grasso piano'), text: L('Salt, carbs and digestion move the scale by about half a kilo from day to day; a real change of 0.25 kg takes a week.', 'Sale, carboidrati e digestione spostano la bilancia di circa mezzo chilo da un giorno all’altro; un cambiamento vero di 0,25 kg richiede una settimana.'), tone: 'blue' },
@@ -284,7 +285,7 @@ export const EXPERT_TOPICS: Topic[] = [
         items: [
           { emoji: '📝', time: L('Weeks 1–2', 'Settimane 1–2'), text: L('A starting estimate: energy at rest (weight, height, age) × the activity factor of your profile, from 1.4 (mostly sitting) to 2.1 (very active). Your meals and weigh-ins are collected, not used yet.', 'Una stima di partenza: energia a riposo (peso, altezza, età) × il fattore di attività del profilo, da 1,4 (per lo più seduti) a 2,1 (molto attivi). Pasti e pesate vengono raccolti, non ancora usati.') },
           { emoji: '⚖️', time: L('After 3 weeks', 'Dopo 3 settimane'), text: L('With 21 complete days and weigh-ins on 8 days, spread over 3 weeks, your own measurement replaces the estimate, as long as it is between 1.4 and 2.4 times your energy at rest. Under 1.4, food is missing from the log.', 'Con 21 giornate complete e pesate in 8 giorni, distribuite su 3 settimane, la tua misura sostituisce la stima, purché sia tra 1,4 e 2,4 volte l\'energia a riposo. Sotto 1,4 manca del cibo nel diario.') },
-          { emoji: '🎯', time: L('After 5 weeks', 'Dopo 5 settimane'), text: L('The whole window: with complete days and frequent weigh-ins, usually within ±150 kcal. Always on the last 5 weeks, so it follows you as you change.', 'La finestra intera: con giornate complete e pesate frequenti, di solito entro ±150 kcal. Sempre sulle ultime 5 settimane, così ti segue mentre cambi.') },
+          { emoji: '🎯', time: L('After 10 weeks', 'Dopo 10 settimane'), text: L('The whole window, read from the smoothed weight trend: with complete days and frequent weigh-ins, usually within ±150 kcal. Always on the last 10 weeks, so it follows you as you change.', 'La finestra intera, letta dall’andamento smussato del peso: con giornate complete e pesate frequenti, di solito entro ±150 kcal. Sempre sulle ultime 10 settimane, così ti segue mentre cambi.') },
         ],
       },
       {
@@ -435,7 +436,7 @@ export const QUIZZES: Record<string, Question[]> = {
     { q: L('A deload week means…', 'Una settimana di scarico significa…'), options: [L('Halving the sets for a week', 'Dimezzare le serie per una settimana'), L('Stopping for a month', 'Fermarsi per un mese')], answer: 0, why: L('Every 6–10 weeks, lighter training lets joints and motivation recover.', 'Ogni 6–10 settimane un allenamento più leggero fa recuperare articolazioni e motivazione.') },
   ],
   tdee_weeks: [
-    { q: L('How long does a reliable measurement of your energy take?', 'Quanto serve per una misura affidabile della tua energia?'), options: [L('About 5 weeks of complete logs and weigh-ins', 'Circa 5 settimane di diario completo e pesate'), L('3 days', '3 giorni'), L('One weigh-in', 'Una pesata')], answer: 0, why: L('Water and weekends move the scale more than a week of real change: studies need more than 28 days, and whole weeks even out the weekends.', 'Acqua e fine settimana spostano la bilancia più di una settimana di cambiamento vero: gli studi indicano più di 28 giorni, e le settimane intere compensano i fine settimana.') },
+    { q: L('How long does a reliable measurement of your energy take?', 'Quanto serve per una misura affidabile della tua energia?'), options: [L('Several weeks of complete logs and weigh-ins', 'Diverse settimane di diario completo e pesate'), L('3 days', '3 giorni'), L('One weigh-in', 'Una pesata')], answer: 0, why: L('Water and weekends move the scale more than a week of real change: studies need more than 28 days, and whole weeks even out the weekends.', 'Acqua e fine settimana spostano la bilancia più di una settimana di cambiamento vero: gli studi indicano più di 28 giorni, e le settimane intere compensano i fine settimana.') },
     { q: L('Yesterday you logged only breakfast. What do you do?', 'Ieri hai registrato solo la colazione. Cosa fai?'), options: [L('Tell Forza! the day was not all logged', 'Segnali a Forza! che la giornata non è completa'), L('Nothing: it does not matter', 'Niente: non conta')], answer: 0, why: L('A half-logged day looks like a day of fasting and would make your energy look lower: Forza! leaves it out.', 'Una giornata registrata a metà sembra un digiuno e farebbe sembrare più bassa la tua energia: Forza! la lascia fuori.') },
   ],
   tdee_people: [
