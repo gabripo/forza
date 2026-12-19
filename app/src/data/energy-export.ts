@@ -4,3 +4,4 @@ export { computeEnergy, incompleteDays, pastTargets, targetSeries } from '../lib
 export { kcalFloor, PACE_KCAL, paceKcal, PROTEIN_PER_KG, SALT_LIMIT_G, scorePlate, sodiumMg, sumItems, tuningOf } from '../lib/calc'
 export { explainTargets, TUNING_DEFAULTS } from '../lib/targetsExplain'
 export { alertHistory, RUN_FROM } from '../lib/alerts'
+export { energyTrend, plannedKgPerWeek } from '../lib/energyTrend'

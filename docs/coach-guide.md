@@ -121,7 +121,9 @@ a meal synced from another app is never pasted back into its own person's log.
 **Everyone sees the family.** The page (and **Your family today** on Home) is open to everyone in the family,
 read-only: each person's calories, macros and meals, day by day, and with **Week** everyone's week in bars (one bar
 a day, green on target, red over it; then protein, carbs and fat on average against their targets). Logging,
-changing, copying and pasting stay with the family coach. Each person also has their own week in bars on the Food
+changing, copying and pasting stay with the family coach.
+With **Weight**, everyone sees how everyone's weight is moving over 12 weeks: the shape of the line and a few words
+(going down as planned, steady, going up…), never a weight. Each person also has their own week in bars on the Food
 page. After more than two days in a row over the target (more than 5% over), their own phone, and only theirs,
 shows a cheeky nudge and three lighter days that pay it back: the calories over, spread over three days, never more
 than 20% less a day and never under the safe minimum.
@@ -326,9 +328,13 @@ Open Forza! Coach whenever you like:
 - **Profile → Training section**: choose **Hidden** for someone who will never log workouts in the app (for
   example, they only want to eat better). The Train tab and the workout items on Home disappear; they can
   change it back in Settings.
-- **Profile → Home page order**: move what matters most to them to the top (for example the food buttons
-  first and the workout last), then **Save order**. They can do the same in the app: Settings → Arrange the
-  Home page.
+- **Profile → Home page**: tick the parts to show and move what matters most to the top (for example the
+  food buttons first and the workout last), then **Save Home page**. By default only the morning weigh-in, a
+  meal that looks wrong, log food, next workout, weight, food today and (for you) your family are shown. They can
+  do the same in the app: Settings → Arrange the Home page.
+- **Profile → Energy and weight in detail (in the app)**: turns on a page in their app with the energy their body
+  uses and their weight trend week by week, and what they say together. You always see the same on their overview:
+  **Energy and weight, week by week** (16 weeks: eaten, used, target, weight trend, and the considerations).
 
 **What needs your computer?** Nothing they use every day. The app, their data, food photos, steps, weight,
 meals and, with the helper, Build With Science workouts all work without it, so your computer can be off.

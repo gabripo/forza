@@ -665,3 +665,39 @@ test('bottom tabs: found under the names and labels newer Build With Science ver
     /At the bottom of the screen: "Home", "Train", "Me"\./,
   )
 })
+
+test('energy and weight week by week: what the food log and the scale say together', async () => {
+  const { energyTrend } = await import('../../shared/energy.mjs')
+  const now = new Date('2026-12-17T09:00:00')
+  const day = (n, h) => {
+    const d = new Date(now)
+    d.setDate(d.getDate() - n)
+    d.setHours(h, 0, 0, 0)
+    return d.toISOString()
+  }
+  const profile = { goal: 'fat_loss', goal_pace: 'normal', sex: 'male', birth_year: 1980, height_cm: 180, activity_level: 'light', start_weight_kg: 90 }
+  // Eats 2,000 a day for 8 weeks; loses 0.45 kg a week, the normal pace for 90 kg (0.5%).
+  const food = Array.from({ length: 56 }, (_, i) => ({ eaten_at: day(i + 1, 13), kcal: 2000 }))
+  const weights = Array.from({ length: 28 }, (_, i) => ({ measured_at: day(i * 2, 7), weight_kg: 88 + (i * 2 * 0.45) / 7 }))
+  const tr = energyTrend(profile, weights, [], [], food, [], 8, now)
+  assert.equal(tr.weeks.length, 8)
+  assert.equal(tr.window.kcal, 2000)
+  assert.ok(Math.abs(tr.window.kgPerWeek + 0.45) < 0.02, String(tr.window.kgPerWeek))
+  assert.ok(Math.abs(tr.window.used - (2000 + (0.45 * 7700) / 7)) < 30, String(tr.window.used))
+  assert.deepEqual(tr.insights.map((i) => i.key), ['balance', 'onTrack'])
+  // The same food with a weight that does not move: not going down, and a log probably missing food.
+  const flat = energyTrend(profile, weights.map((w) => ({ ...w, weight_kg: 88 })), [], [], food.map((f) => ({ ...f, kcal: 1500 })), food.map((f) => ({ day: new Date(f.eaten_at).toLocaleDateString('sv'), status: 'complete' })), 8, now)
+  assert.ok(flat.insights.some((i) => i.key === 'notMoving'))
+  // Too little data: only that.
+  assert.deepEqual(energyTrend(profile, weights.slice(0, 2), [], [], food.slice(0, 3), [], 8, now).insights.map((i) => i.key), ['needData'])
+})
+
+test('home page: hidden sections by default, the person’s own choice, and new sections in their place', async () => {
+  const { HOME_SECTIONS, homeHidden, homeOrder } = await import('../../shared/home-sections.mjs')
+  assert.deepEqual(homeHidden(null), ['checkin', 'summary', 'tip', 'checklist', 'lesson', 'points', 'strength', 'week'])
+  assert.deepEqual(homeHidden([]), [])
+  // An order saved before the top cards were sections: they come first, as they always were.
+  const order = homeOrder(['log', 'tip', 'checklist', 'workout', 'lesson', 'weight', 'food', 'family', 'points', 'strength', 'week'])
+  assert.deepEqual(order.slice(0, 5), ['weighin', 'anomaly', 'checkin', 'summary', 'log'])
+  assert.equal(order.length, HOME_SECTIONS.length)
+})

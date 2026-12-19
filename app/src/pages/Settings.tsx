@@ -174,6 +174,25 @@ export function Settings() {
               ]}
             />
           </Field>
+          {/* A page for the curious: the energy used and the weight trend, week by week. Off unless turned on. */}
+          <Field label={t('trend.setting')} hint={t('trend.settingHint')}>
+            <Segmented<'show' | 'hide'>
+              value={draft.show_energy_trend ? 'show' : 'hide'}
+              onChange={(v) => {
+                set('show_energy_trend', v === 'show')
+                void saveProfile({ show_energy_trend: v === 'show' })
+              }}
+              options={[
+                { value: 'hide', label: t('settings.saltHide') },
+                { value: 'show', label: t('settings.saltShow') },
+              ]}
+            />
+          </Field>
+          {draft.show_energy_trend ? (
+            <Link to="/check/energy" className="flex items-center gap-2 font-semibold text-brand-ink">
+              {t('trend.open')} <ChevronRight className="size-4" aria-hidden />
+            </Link>
+          ) : null}
           {/* Meals the person usually does not have (intermittent fasting): not asked about, not suggested. */}
           <Field label={t('settings.skipMeals')} hint={t('settings.skipMealsHint')}>
             <div className="flex flex-wrap gap-2">

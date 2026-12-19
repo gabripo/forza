@@ -182,6 +182,18 @@ export function Check() {
         </span>
         <ChevronRight className="size-5 text-ink-3" aria-hidden />
       </Link>
+      {profile?.show_energy_trend ? (
+        <Link to="/check/energy" className="flex items-center gap-3 rounded-3xl bg-sky-soft p-4">
+          <span className="text-3xl" aria-hidden>
+            ⚖️
+          </span>
+          <span className="flex-1">
+            <span className="block font-bold">{t('trend.title')}</span>
+            <span className="block text-sm text-ink-2">{t('trend.homeSub')}</span>
+          </span>
+          <ChevronRight className="size-5 text-ink-3" aria-hidden />
+        </Link>
+      ) : null}
       <Link to="/challenge" className="flex items-center gap-3 rounded-3xl bg-sun-soft p-4">
         <span className="text-3xl" aria-hidden>
           🏆

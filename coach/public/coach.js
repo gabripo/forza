@@ -305,6 +305,95 @@ function targetsView(d) {
   </div>`
 }
 
+/** What the food log and the scale say together: the sentence of each consideration (app: trend.insight.*). */
+const INSIGHT = {
+  needData: (x) => `Not enough yet to compare food and weight: ${x.days} complete days and ${x.weighIns} weigh-ins in the last 5 weeks (at least ${x.minDays} and ${x.minWeighIns} needed).`,
+  balance: (x) => `Last 5 weeks: ate ${fmtNum(x.kcal)} kcal a day on ${x.days} complete days; the weight trend moved ${kgSigned(x.kg)} kg a week. So the body used about <b>${fmtNum(x.used)}</b> kcal a day: ${fmtNum(x.diff)} ${x.dir === 'less' ? 'less' : 'more'} eaten than used.`,
+  onTrack: (x) => `On track: ${kgSigned(x.kg)} kg a week, close to the ${kgSigned(x.plan)} planned.`,
+  fasterThanPlanned: (x) => `Faster than planned: ${kgSigned(x.kg)} kg a week against ${kgSigned(x.plan)}. Losing too fast costs muscle: a little more food is fine.`,
+  slowerThanPlanned: (x) => `Slower than planned: ${kgSigned(x.kg)} kg a week against ${kgSigned(x.plan)}. Give it a couple of weeks; then check portions, oil and drinks are logged.`,
+  notMoving: (x) => `The weight is not going down (${kgSigned(x.kg)} kg a week, ${kgSigned(x.plan)} planned). If the log says they eat less than they use, some food is probably not logged.`,
+  gainingFast: (x) => `Gaining faster than planned: ${kgSigned(x.kg)} kg a week against ${kgSigned(x.plan)}: mostly fat past a slow pace.`,
+  notGaining: (x) => `The weight is not going up (${kgSigned(x.kg)} kg a week, ${kgSigned(x.plan)} planned): to build muscle they need a little more food.`,
+  steady: (x) => `Steady: ${kgSigned(x.kg)} kg a week, as planned to keep the weight.`,
+  drifting: (x) => `The weight is slowly going ${x.dir} (${kgSigned(x.kg)} kg a week): intake a little ${x.dir === 'up' ? 'above' : 'below'} what the body uses.`,
+  belowRest: (x) => `Logged ${fmtNum(x.kcal)} kcal a day, under the energy at rest (${fmtNum(x.bmr)}), yet the weight is not falling that fast: food is probably missing from the log.`,
+  estimateOff: (x) => `The scale says the body uses about ${fmtNum(x.used)} kcal a day, ${x.dir} than the starting estimate (${fmtNum(x.estimate)}). After 3 weeks of complete days and weigh-ins the measurement replaces the estimate.`,
+  water: (x) => `Last week the trend moved ${kgSigned(x.kg)} kg, against the 5-week direction: mostly water (salt, carbohydrates, the weekend).`,
+}
+const kgSigned = (n) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmtNum(Math.abs(n), 2)}`
+
+/** Several lines on one chart, week by week (no pointer reading: the table below has every number). */
+function multiLine(series, fmt) {
+  const pts = series.flatMap((s) => s.points)
+  if (pts.length < 2) return '<p class="muted">Not enough data yet.</p>'
+  const W = 720
+  const H = 220
+  const pad = { l: 68, r: 14, t: 14, b: 26 }
+  const ts = pts.map((p) => p.t)
+  const vs = pts.map((p) => p.v)
+  const t0 = Math.min(...ts)
+  const t1 = Math.max(...ts)
+  let lo = Math.min(...vs)
+  let hi = Math.max(...vs)
+  const m = Math.max((hi - lo) * 0.08, 1)
+  lo -= m
+  hi += m
+  const x = (t) => pad.l + ((t - t0) / (t1 - t0 || 1)) * (W - pad.l - pad.r)
+  const y = (v) => pad.t + (1 - (v - lo) / (hi - lo)) * (H - pad.t - pad.b)
+  const ticks = [lo, (lo + hi) / 2, hi]
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(series.map((s) => s.label).join(', '))}">
+    ${ticks.map((v) => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${pad.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#898781">${fmt(v)}</text>`).join('')}
+    ${series
+      .map(
+        (s) => `<path d="${s.points.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join('')}" fill="none" stroke="${s.color}" stroke-width="2" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/>
+        ${s.points.map((p) => `<circle cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3" fill="${s.color}"/>`).join('')}`,
+      )
+      .join('')}
+    <text x="${pad.l}" y="${H - 6}" font-size="11" fill="#898781">${fmtDate(t0, { day: 'numeric', month: 'short' })}</text>
+    <text x="${W - pad.r}" y="${H - 6}" font-size="11" fill="#898781" text-anchor="end">${fmtDate(t1, { day: 'numeric', month: 'short' })}</text>
+  </svg>
+  <p class="small">${series.map((s) => `<span style="color:${s.color}">${s.dash ? '- -' : '●'}</span> ${esc(s.label)}`).join(' &nbsp; ')}</p>`
+}
+
+/** The energy used and the weight trend, week by week, and what they say together (as "Energy and weight in detail" in the app). */
+function energyTrendView(d) {
+  const tr = d.energyTrend
+  if (!tr) return ''
+  const w = tr.window
+  const noonOf = (day) => new Date(`${day}T12:00:00`).getTime()
+  const tone = { good: 'good', info: 'info', warn: 'warn' }
+  const rows = [...tr.weeks]
+    .reverse()
+    .map(
+      (x) => `<tr><td>${fmtDate(`${x.start}T12:00:00`, { day: 'numeric', month: 'short' })}</td><td class="num">${x.days}</td><td class="num">${x.kcal == null ? '—' : fmtNum(x.kcal)}</td><td class="num">${fmtNum(x.tdee)}${x.method === 'measured' ? '' : ' <span class="muted small">est.</span>'}</td><td class="num">${fmtNum(x.target)}</td><td class="num">${x.weighIns}</td><td class="num">${x.trendKg == null ? '—' : fmtNum(x.trendKg, 1)}</td><td class="num">${x.changeKg == null ? '' : kgSigned(x.changeKg)}</td></tr>`,
+    )
+    .join('')
+  return `<div class="card"><h2>Energy and weight, week by week</h2>
+    <p class="muted small">The last 16 weeks: the average eaten on complete days, the energy the body used (measured from food and weight over the 5 weeks before, or the starting estimate), the calorie target, and the weight trend. ${p(d).show_energy_trend ? 'They see the same in the app (Energy and weight in detail).' : 'They can see the same in the app if "Energy and weight in detail" is turned on in Profile.'}</p>
+    <div class="tiles">
+      <div class="tile"><div class="label">Eaten, last 5 weeks</div><div class="value">${w.kcal == null ? '—' : `${fmtNum(w.kcal)} kcal`}</div><div class="small muted">${w.days} complete days</div></div>
+      <div class="tile"><div class="label">Weight trend</div><div class="value">${w.kgPerWeek == null ? '—' : `${kgSigned(w.kgPerWeek)} kg/wk`}</div><div class="small muted">${w.weighIns} weigh-ins · planned ${kgSigned(w.plannedKgPerWeek)}</div></div>
+      <div class="tile"><div class="label">Energy used</div><div class="value">${fmtNum(tr.energy.tdee.tdee)} kcal</div><div class="small muted">${tr.energy.tdee.method === 'measured' ? 'measured' : 'starting estimate'}${w.used != null ? ` · food − weight: ${fmtNum(w.used)}` : ''}</div></div>
+    </div>
+    <ul class="tight">${tr.insights.map((i) => `<li><span class="pill ${tone[i.tone]}">${i.tone === 'good' ? 'good' : i.tone === 'warn' ? 'look' : 'note'}</span> ${INSIGHT[i.key]?.(i.params) ?? esc(i.key)}</li>`).join('')}</ul>
+    <h3>Calories a day</h3>
+    ${multiLine(
+      [
+        { label: 'Eaten (complete days)', color: 'var(--series)', points: tr.weeks.filter((x) => x.kcal != null).map((x) => ({ t: noonOf(x.start), v: x.kcal })) },
+        { label: 'Energy used', color: '#eb6834', points: tr.weeks.map((x) => ({ t: noonOf(x.start), v: x.tdee })) },
+        { label: 'Target', color: '#3a9b5c', dash: true, points: tr.weeks.map((x) => ({ t: noonOf(x.start), v: x.target })) },
+      ],
+      (v) => `${fmtNum(v)} kcal`,
+    )}
+    <h3>Weight trend</h3>
+    ${multiLine([{ label: 'Weight trend (end of week)', color: 'var(--series)', points: tr.weeks.filter((x) => x.trendKg != null).map((x) => ({ t: noonOf(x.start), v: x.trendKg })) }], (v) => `${fmtNum(v, 1)} kg`)}
+    <details><summary>Week by week</summary>
+      <table><thead><tr><th>Week from</th><th class="num">Complete days</th><th class="num">Eaten</th><th class="num">Used</th><th class="num">Target</th><th class="num">Weigh-ins</th><th class="num">Trend kg</th><th class="num">Change</th></tr></thead><tbody>${rows}</tbody></table>
+    </details>
+  </div>`
+}
+
 /** How the targets are worked out, step by step, with this person's numbers and each formula. */
 const signedNum = (n) => `${n >= 0 ? '+' : '−'}${fmtNum(Math.abs(n), 1)}`
 
@@ -521,6 +610,7 @@ function overview(d) {
       <div class="tile"><div class="label">Health sync</div><div class="value" style="font-size:15px">${d.sync?.last_used_at ? fmtDate(d.sync.last_used_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'not connected'}</div></div>
     </div></div>
     ${targetsView(d)}
+    ${energyTrendView(d)}
     ${syncReportView(d)}
     ${dashboardCard(d)}
     ${targetHistoryCard(d)}
@@ -1988,6 +2078,7 @@ function profileView(d) {
           <p class="muted small">Carbohydrates take the calories left. To move the calories themselves, use the pace, the calorie adjustment above, or a number set by hand.</p>
         </fieldset>
         <label class="field">Salt and sodium<select name="track_salt"><option value="false" ${p.track_salt ? '' : 'selected'}>Not shown</option><option value="true" ${p.track_salt ? 'selected' : ''}>Shown in the food log (limit 5 g of salt a day)</option></select></label>
+        <label class="field">Energy and weight in detail (in the app)<select name="show_energy_trend"><option value="false" ${p.show_energy_trend ? '' : 'selected'}>Hidden</option><option value="true" ${p.show_energy_trend ? 'selected' : ''}>Shown: a page with the energy used and the weight trend week by week</option></select></label>
         <label class="field">Training section<select name="hide_training"><option value="false" ${p.hide_training ? '' : 'selected'}>Shown</option><option value="true" ${p.hide_training ? 'selected' : ''}>Hidden (never logs workouts in the app)</option></select></label>
       </div>
       ${p.onboarded_at ? `<p class="muted small">Set-up done on ${fmtDate(p.onboarded_at)}.</p>` : '<label class="row small"><input type="checkbox" name="finish_setup" value="1"> Set-up done: they go straight to the home screen</label>'}
@@ -2004,14 +2095,16 @@ function homeOrderView(d) {
       const s = d.homeSections.find((x) => x.id === id)
       const hidden = s.training && p.hide_training
       const notCoach = s.coach && state.family?.coach_id !== state.selected
-      return `<tr><td>${i + 1}</td><td>${esc(s.en)}${hidden ? ' <span class="muted small">(hidden: training section is off)</span>' : notCoach ? ' <span class="muted small">(hidden: not the family coach)</span>' : ''}</td>
+      const noEnergy = s.energy && !p.show_energy_trend
+      const on = !d.homeHidden.includes(id)
+      return `<tr><td>${i + 1}</td><td><label class="row small" style="flex-wrap:nowrap"><input type="checkbox" data-home-shown="${esc(id)}" ${on ? 'checked' : ''}> ${esc(s.en)}</label>${hidden ? ' <span class="muted small">(hidden: training section is off)</span>' : notCoach ? ' <span class="muted small">(hidden: not the family coach)</span>' : noEnergy ? ' <span class="muted small">(hidden: "Energy and weight in detail" is off)</span>' : ''}</td>
         <td class="row" style="flex-wrap:nowrap"><button class="btn secondary small" data-action="home-up" data-i="${i}" ${i ? '' : 'disabled'}>↑</button><button class="btn secondary small" data-action="home-down" data-i="${i}" ${i < d.homeOrder.length - 1 ? '' : 'disabled'}>↓</button></td></tr>`
     })
     .join('')
-  return `<div class="card"><h2>Home page order</h2>
-    <p class="muted">What they see first when they open Forza!. Move a part up or down, then save: their phone shows the new order the next time the app opens. They can also change it in the app (Settings → Arrange the Home page).</p>
+  return `<div class="card"><h2>Home page</h2>
+    <p class="muted">What they see first when they open Forza!. Tick the parts to show, move them up or down, then save: their phone shows the new Home page the next time the app opens. They can also change it in the app (Settings → Arrange the Home page).</p>
     <table><tbody>${rows}</tbody></table>
-    <div class="row" style="margin-top:8px"><button class="btn" data-action="home-save">Save order</button>${p.home_order ? '<button class="btn secondary" data-action="home-reset">Back to the usual order</button>' : ''}</div>
+    <div class="row" style="margin-top:8px"><button class="btn" data-action="home-save">Save Home page</button>${p.home_order || p.home_hidden ? '<button class="btn secondary" data-action="home-reset">Back to the usual Home page</button>' : ''}</div>
   </div>`
 }
 
@@ -2342,6 +2435,12 @@ document.querySelector('.top nav').addEventListener('click', async (e) => {
 })
 
 app.addEventListener('change', async (e) => {
+  // A Home page part ticked or not: kept until saved (moving a part redraws the list).
+  if (e.target.dataset?.homeShown && state.data?.homeHidden) {
+    const id = e.target.dataset.homeShown
+    state.data.homeHidden = e.target.checked ? state.data.homeHidden.filter((x) => x !== id) : [...state.data.homeHidden, id]
+    return
+  }
   if (e.target.id === 'weights-csv') {
     const file = e.target.files?.[0]
     if (!file) return
@@ -2568,10 +2667,13 @@ app.addEventListener('click', async (e) => {
       return render()
     }
     if (action === 'home-save' || action === 'home-reset') {
-      const home_order = action === 'home-save' ? state.data.homeOrder : null
-      state.data.profile = await api(`/api/users/${state.selected}/profile`, { method: 'PUT', body: { home_order } })
+      const save = action === 'home-save'
+      const home_order = save ? state.data.homeOrder : null
+      const home_hidden = save ? state.data.homeHidden : null
+      state.data.profile = await api(`/api/users/${state.selected}/profile`, { method: 'PUT', body: { home_order, home_hidden } })
       if (!home_order) state.data.homeOrder = state.data.homeSections.map((s) => s.id)
-      toast('Home page order saved')
+      state.data.homeHidden = home_hidden ?? state.data.homeSections.filter((s) => s.hidden).map((s) => s.id)
+      toast('Home page saved')
       return render()
     }
     if (action === 'ai-order-save') {

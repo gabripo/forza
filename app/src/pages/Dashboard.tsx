@@ -1,4 +1,4 @@
-import { ArrowUpDown, Barcode, BookOpen, Camera, Check, ChevronRight, Footprints, Lightbulb, Mic, Play, Plus, RefreshCw, Scale, Settings as SettingsIcon, Trophy } from 'lucide-react'
+import { ArrowUpDown, Barcode, BookOpen, Camera, Check, ChevronRight, Footprints, Lightbulb, Mic, Play, Plus, RefreshCw, Scale, Settings as SettingsIcon, TrendingUp, Trophy } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BarChart, MacroBar, Ring } from '../components/charts'
@@ -33,7 +33,7 @@ import { activityMinutes, nextTemplate } from '../lib/plan'
 import { POINTS, weekPoints } from '../lib/rewards'
 import { quizOf, useKnowledge } from '../lib/knowledge'
 import { quizToday } from '../lib/pointsQuiz'
-import { homeOrder } from '../../../shared/home-sections.mjs'
+import { homeHidden, homeOrder } from '../../../shared/home-sections.mjs'
 import { nextMeal } from '../lib/nextMeal'
 import { useKeepTargets } from '../lib/useEnergy'
 import { lastWeekSummary } from '../lib/weekSummary'
@@ -167,7 +167,29 @@ export function Dashboard() {
   const delta = view.nowKg !== null && view.startKg ? view.nowKg - view.startKg : null
 
   // Every section of the page, shown in the order the person (or their coach) chose.
+  const hidden = homeHidden(profile.home_hidden)
   const sections: Record<string, ReactNode> = {
+    // The weigh-in of the day: in the morning, and on an iPhone one tap to bring it from Apple Health.
+    weighin: <WeighInCard weighedToday={view.weighedToday} iphoneSync={view.iphoneSync} scaleSynced={view.scaleSynced} onLog={() => setLogOpen(true)} />,
+    // A meal that looks logged by mistake: asked until it is corrected or said to be right.
+    anomaly: <MealAnomalyCards food={view.food} onChanged={() => void reload()} limit={1} moreTo="/food" />,
+    // Once a week: the targets follow the energy, worked out every day, and stay still until the next one (also in Food).
+    checkin: <WeeklyCheckinCard energy={view.energy} weights={view.weights} />,
+    // Once a week, for a week logged well enough: what happened, and how the target moved.
+    summary: view.week ? <WeekSummaryCard summary={view.week} onChanged={() => void reload()} /> : null,
+    // "Energy and weight in detail", for whoever turned it on.
+    trend: profile.show_energy_trend ? (
+      <Link to="/check/energy" className="flex items-center gap-3 rounded-3xl border border-line bg-card p-4">
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-sky-soft text-sky">
+          <TrendingUp className="size-6" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold">{t('trend.title')}</span>
+          <span className="block text-sm text-ink-2">{t('trend.homeSub')}</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-ink-3" aria-hidden />
+      </Link>
+    ) : null,
     log: (
       <>
         {/* Log food in one glance: the most frequent action, first and big. */}
@@ -473,21 +495,12 @@ export function Dashboard() {
       {/* In Safari on an iPhone: a code for the Forza! icon on the Home Screen, which keeps its own sign-in. */}
       <AppHandoffCard name={profile.display_name} />
 
-      {/* The weigh-in of the day: in the morning, and on an iPhone one tap to bring it from Apple Health. */}
-      <WeighInCard weighedToday={view.weighedToday} iphoneSync={view.iphoneSync} scaleSynced={view.scaleSynced} onLog={() => setLogOpen(true)} />
-
-      {/* A meal that looks logged by mistake: asked until it is corrected or said to be right. */}
-      <MealAnomalyCards food={view.food} onChanged={() => void reload()} limit={1} moreTo="/food" />
-
-      {/* Once a week: the targets follow the energy, worked out every day, and stay still until the next one. */}
-      <WeeklyCheckinCard energy={view.energy} weights={view.weights} />
-
-      {/* Once a week, for a week logged well enough: what happened, and how the target moved. */}
-      {view.week ? <WeekSummaryCard summary={view.week} onChanged={() => void reload()} /> : null}
-
-      {homeOrder(profile.home_order).map((id) => (
-        <Fragment key={id}>{sections[id]}</Fragment>
-      ))}
+      {/* The sections in the person's order, without the ones they hid. */}
+      {homeOrder(profile.home_order)
+        .filter((id) => !hidden.includes(id))
+        .map((id) => (
+          <Fragment key={id}>{sections[id]}</Fragment>
+        ))}
 
       <Link to="/settings/home" className="flex items-center justify-center gap-2 py-2 text-sm font-semibold text-ink-3">
         <ArrowUpDown className="size-4" aria-hidden /> {t('home.arrange')}
