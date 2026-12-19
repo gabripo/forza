@@ -472,6 +472,8 @@ details summary {
 .legend .swatch {
   width: 14px;
   height: 0;
+  margin: 0;
+  border-radius: 0;
   border-top: 3px solid var(--c);
 }
 .legend .swatch.dash {
@@ -637,4 +639,9 @@ details.how ol {
   list-style: none;
   display: grid;
   gap: 8px;
+}
+
+/* Compare with Build With Science+: the ways within 50 kcal of its number. */
+tr.hit td {
+  background: var(--good-soft, #e6f4ea);
 }

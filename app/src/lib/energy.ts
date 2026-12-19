@@ -128,6 +128,20 @@ export function incompleteDays(food: Pick<FoodLog, 'eaten_at' | 'kcal'>[], targe
   return out
 }
 
+/** The starting estimate, and the days left out as not all logged ("under 70%" is measured against its target). */
+export function leftOutDays(
+  profile: Profile,
+  weightKg: number,
+  fatPct: number | null,
+  food: Pick<FoodLog, 'eaten_at' | 'kcal'>[],
+  notes: Pick<FoodDay, 'day' | 'status'>[],
+  now: Date,
+): { start: TdeeEstimate; skip: Set<string> } {
+  const start = estimateTdee({ profile, weightKg, fatPct })
+  const reference = dailyTargets(profile, weightKg, start.tdee)
+  return { start, skip: incompleteDays(food, (bwsTargets(profile, reference) ?? reference).kcal, notes, now) }
+}
+
 /**
  * Daily energy needs from everything we know about the person, as of `now` (today, or a past day to rebuild the
  * history of the targets). `notes` are what the person said about past days (all logged or not).
@@ -151,10 +165,7 @@ export function computeEnergy(
   const avgSteps = recentSteps.length >= 4 ? Math.round(avg(recentSteps.map((s) => s.steps))) : null
 
   const fatPct = recentFatPct(weights, now)
-  // The starting estimate's target first: "under 70%" is measured against it.
-  const start = estimateTdee({ profile, weightKg, fatPct })
-  const reference = dailyTargets(profile, weightKg, start.tdee)
-  const skip = incompleteDays(food, (bwsTargets(profile, reference) ?? reference).kcal, notes, now)
+  const { start, skip } = leftOutDays(profile, weightKg, fatPct, food, notes, now)
 
   // The energy balance over the window (not today): the average of the complete days, minus what the weight stored
   // (the slope of the weigh-ins × 7,700 kcal per kg, Hall 2008), or plus what it gave back.
