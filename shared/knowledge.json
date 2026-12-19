@@ -3673,8 +3673,8 @@
         "it": "Settimane 1–2"
        },
        "text": {
-        "en": "A starting estimate: energy at rest (weight, height, age) × the activity level of your profile. Your meals and weigh-ins are collected, not used yet.",
-        "it": "Una stima di partenza: energia a riposo (peso, altezza, età) × il livello di attività del profilo. Pasti e pesate vengono raccolti, non ancora usati."
+        "en": "A starting estimate: energy at rest (weight, height, age) × the activity factor of your profile, from 1.4 (mostly sitting) to 2.1 (very active). Your meals and weigh-ins are collected, not used yet.",
+        "it": "Una stima di partenza: energia a riposo (peso, altezza, età) × il fattore di attività del profilo, da 1,4 (per lo più seduti) a 2,1 (molto attivi). Pasti e pesate vengono raccolti, non ancora usati."
        }
       },
       {
@@ -3684,8 +3684,8 @@
         "it": "Dopo 3 settimane"
        },
        "text": {
-        "en": "With 21 complete days and weigh-ins on 8 days, spread over 3 weeks, your own measurement replaces the estimate.",
-        "it": "Con 21 giornate complete e pesate in 8 giorni, distribuite su 3 settimane, la tua misura sostituisce la stima."
+        "en": "With 21 complete days and weigh-ins on 8 days, spread over 3 weeks, your own measurement replaces the estimate, as long as it is between 1.4 and 2.4 times your energy at rest. Under 1.4, food is missing from the log.",
+        "it": "Con 21 giornate complete e pesate in 8 giorni, distribuite su 3 settimane, la tua misura sostituisce la stima, purché sia tra 1,4 e 2,4 volte l'energia a riposo. Sotto 1,4 manca del cibo nel diario."
        }
       },
       {
@@ -3749,7 +3749,9 @@
     "orsama2014",
     "racette2008",
     "hall2008",
-    "mifflin1990"
+    "mifflin1990",
+    "fao2004",
+    "goldberg1991"
    ],
    "quiz": [
     {
@@ -4602,6 +4604,22 @@
    "title": "What is the required energy deficit per unit weight loss?",
    "journal": "International Journal of Obesity 32(3):573–576",
    "url": "https://doi.org/10.1038/sj.ijo.0803720"
+  },
+  {
+   "id": "fao2004",
+   "authors": "FAO/WHO/UNU",
+   "year": 2004,
+   "title": "Human energy requirements: report of a joint FAO/WHO/UNU expert consultation (5. Energy requirements of adults, Table 5.1)",
+   "journal": "www.fao.org",
+   "url": "https://www.fao.org/4/y5686e/y5686e07.htm"
+  },
+  {
+   "id": "goldberg1991",
+   "authors": "Goldberg GR, Black AE, Jebb SA et al.",
+   "year": 1991,
+   "title": "Critical evaluation of energy intake data using fundamental principles of energy physiology: 1. Derivation of cut-off limits to identify under-recording (European Journal of Clinical Nutrition 45(12):569–581)",
+   "journal": "pubmed.ncbi.nlm.nih.gov",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/1810719/"
   },
   {
    "id": "mifflin1990",

@@ -219,17 +219,26 @@ The calorie target is built in five explainable steps, shown in the app with the
    (women), using the smoothed trend weight. When a smart scale gave body fat in the last 90 days (the median of
    the last 5 readings), Katch-McArdle `370 + 21.6 × lean mass` is averaged in: it knows that muscle burns more
    than fat at the same weight, and the average keeps a scale's rough fat reading from counting for everything.
-2. **Starting estimate**: `BMR ×` the activity factor the person chose (1.2–1.9). Steps and workouts are not
+2. **The rule: energy used = BMR × activity factor** (the physical activity level, PAL). FAO/WHO/UNU
+   (*Human energy requirements*, 2004, Table 5.1) puts adults living ordinary lives between 1.40 and 2.40:
+   1.40–1.69 sedentary or lightly active, 1.70–1.99 active, 2.00–2.40 vigorously active. The **starting
+   estimate** takes the factor of the activity level the person chose, from that table: sedentary 1.4, light
+   1.55, moderate 1.7, active 1.85, very active 2.1 (`ACTIVITY_FACTOR`; before December 2026 the
+   Harris-Benedict 1.2–1.9, whose lower values are below any free-living adult). Steps and workouts are not
    added: they are already inside the measured energy below, and a formula for them added error without making
-   the estimate personal. It is only used until the energy is measured (or while the measurement is not
-   plausible). Onboarding uses the same.
+   the estimate personal. It is only used until the energy is measured (or while the measured factor is out of
+   range). Onboarding uses the same.
 3. **Measured from the food log and the scale**: from the last 5 whole weeks (`WINDOW_DAYS = 35`; never
    today, never a day not all logged), `measured = average intake − slope × 7,700 kcal` (Hall, *Int J Obes*
    2008), where the slope (kg a day) is the least-squares line through the day's first weigh-ins (not the first
    and last trend values: one salty dinner moves an end point, hardly a line). It is used **as it is**, with no
    blend with the formula, once there are 21 complete days and weigh-ins on 8 days spanning at least 21 days,
-   and only when plausible (between the resting energy and 2.6 times it; otherwise the starting estimate
-   stays). Its uncertainty (one SD) is shown, not used to weigh anything:
+   and only when its activity factor (`measured ÷ BMR`) is between `PAL_MIN = 1.4` and `PAL_MAX = 2.4`.
+   Under 1.4 an adult cannot live on that intake for weeks: the Goldberg cut-off for under-recording
+   (Goldberg et al., *Eur J Clin Nutr* 1991) and the bottom of the FAO/WHO/UNU range, so food is missing from
+   the log; over 2.4 nobody keeps it up for weeks outside elite sport, so food is counted twice. Either way the
+   starting estimate stays, and the explainer says which (`tdee.check`: `ok`, `low`, `high`). Before this rule
+   anything from 1.0 to 2.6 × BMR was used, so a log missing a fifth of the food still lowered the energy. Its uncertainty (one SD) is shown, not used to weigh anything:
    `√((SD of daily intake ÷ √days)² + (slope SE × 7,700)² + (5% of intake)²)`: food varying from day to day,
    weigh-ins scattering around the line (at least 0.3 kg, so a perfect line claims no false certainty) and what
    a food log usually misses or miscounts. Reliability: high up to ±200 kcal, medium up to ±350, low beyond.

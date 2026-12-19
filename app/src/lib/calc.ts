@@ -8,13 +8,29 @@ export const DAY = 86_400_000
 // Energy (TDEE)
 // ---------------------------------------------------------------------------
 
+/**
+ * The activity factor (physical activity level, PAL): the energy used in a day ÷ the energy at rest. FAO/WHO/UNU
+ * (2004) puts adults who live ordinary lives between 1.40 and 2.40: 1.40–1.69 sedentary or lightly active,
+ * 1.70–1.99 active, 2.00–2.40 vigorously active. Each activity level of the profile takes a value of that table.
+ */
 export const ACTIVITY_FACTOR: Record<ActivityLevel, number> = {
-  sedentary: 1.2,
-  light: 1.375,
-  moderate: 1.55,
-  active: 1.725,
-  very_active: 1.9,
+  sedentary: 1.4,
+  light: 1.55,
+  moderate: 1.7,
+  active: 1.85,
+  very_active: 2.1,
 }
+
+/**
+ * The activity factors a measurement may give and still be used. Below 1.4 a food log is missing food: an adult
+ * cannot live for weeks on less (the Goldberg cut-off, Goldberg et al. 1991; the lowest PAL in FAO/WHO/UNU 2004).
+ * Above 2.4 nobody keeps it up for weeks outside elite sport: food is counted twice.
+ */
+export const PAL_MIN = 1.4
+export const PAL_MAX = 2.4
+
+/** The activity factor of a daily energy, rounded to 2 decimals. */
+export const palOf = (tdee: number, rest: number) => (rest > 0 ? Math.round((tdee / rest) * 100) / 100 : 0)
 
 export function ageFrom(birthYear: number | null): number {
   return birthYear ? new Date().getFullYear() - birthYear : 40
@@ -62,17 +78,27 @@ export interface TdeeEstimate {
   /** The starting estimate: at rest × the activity level of the profile. Used only until the food log and the scale
    * measure the real number. */
   formula: number
-  /** Measured from the food logged and the weight trend (energy.ts), when there is enough data and it is plausible. */
+  /** Measured from the food logged and the weight trend (energy.ts), when there is enough data and its activity
+   * factor is between PAL_MIN and PAL_MAX. */
   adaptive: number | null
+  /** The activity factor in use: tdee ÷ bmr. */
+  pal: number
+  /** The activity factor the measurement gives (null: not measured), and where it falls: `low` under PAL_MIN (food
+   * missing from the log), `high` over PAL_MAX (food counted twice), `ok` in between (used). */
+  measuredPal: number | null
+  check: 'ok' | 'low' | 'high' | null
   /** The number we use: the measured one when there is one, else the starting estimate. */
   tdee: number
   method: 'activity_level' | 'measured'
 }
 
 /**
- * The energy the body uses in a day. Measured from the food log and the scale when there is enough of both
- * (`adaptive`, worked out in energy.ts); until then a starting estimate from the profile: the energy at rest times
- * the activity level the person chose. Steps and workouts are not added: the measurement already contains them.
+ * The energy the body uses in a day, in one rule: energy at rest × activity factor.
+ * - At rest: Mifflin-St Jeor (averaged with Katch-McArdle when the scale gives body fat).
+ * - The activity factor: measured from the food log and the scale when there is enough of both (`adaptive`, worked
+ *   out in energy.ts, ÷ the energy at rest), and used when it is between 1.4 and 2.4; otherwise (or until then) the
+ *   factor of the activity level the person chose.
+ * Steps and workouts are not added: the measurement already contains them.
  */
 export function estimateTdee(args: {
   profile: Profile
@@ -90,18 +116,24 @@ export function estimateTdee(args: {
   const base = lean !== null ? Math.round((mifflin + lean) / 2) : mifflin
   const formula = Math.round(base * ACTIVITY_FACTOR[profile.activity_level ?? 'light'])
   const adaptive = args.adaptive ?? null
-  // Below the energy at rest, or far above any real life, the food log is missing food (or counting it twice):
-  // the starting estimate stays.
-  const plausible = adaptive !== null && adaptive >= base && adaptive <= base * 2.6
+  // Under 1.4 × the energy at rest the food log is missing food; over 2.4 × it, counting food twice: the starting
+  // estimate stays.
+  const measuredPal = adaptive !== null ? palOf(adaptive, base) : null
+  const check = measuredPal === null ? null : measuredPal < PAL_MIN ? 'low' : measuredPal > PAL_MAX ? 'high' : 'ok'
+  const ok = check === 'ok' && adaptive !== null
+  const tdee = ok ? Math.round(adaptive) : formula
   return {
     bmr: base,
     bmrMifflin: mifflin,
     bmrLean: lean,
     fatPct,
     formula,
-    adaptive: plausible ? Math.round(adaptive) : null,
-    tdee: plausible ? Math.round(adaptive) : formula,
-    method: plausible ? 'measured' : 'activity_level',
+    adaptive: ok ? Math.round(adaptive) : null,
+    pal: palOf(tdee, base),
+    measuredPal,
+    check,
+    tdee,
+    method: ok ? 'measured' : 'activity_level',
   }
 }
 
