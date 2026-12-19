@@ -17,7 +17,7 @@ import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import QRCode from 'qrcode'
 import { cleanTemplate, importHistory } from '../shared/history-import.mjs'
-import { alertHistory, computeEnergy, energyTrend, explainTargets, incompleteDays, pastTargets, targetSeries, TUNING_DEFAULTS } from '../shared/energy.mjs'
+import { alertHistory, computeEnergy, energyTrend, explainTargets, incompleteDays, pastTargets, targetSeries, tdeeVariants, TUNING_DEFAULTS } from '../shared/energy.mjs'
 import { applyRecalibration, recalibration } from './lib/recalibrate.mjs'
 import { HOME_SECTIONS, homeHidden, homeOrder } from '../shared/home-sections.mjs'
 import { addCustom, deleteCustom, saveOverride, updateCustom, uploadMedia } from './lib/exercises.mjs'
@@ -339,6 +339,8 @@ async function userData(id) {
     targetHistory: targetsOverTime(db, id, profile.data, energy, { kept: kept.data ?? [], weights: weights.data ?? [], steps: steps.data ?? [], sessions: sessions.data ?? [], food: foodDays.data ?? [], notes: notes.data ?? [] }),
     // The energy used and the weight trend week by week over 16 weeks, and what they say together (lib/energyTrend.ts).
     energyTrend: profile.data ? energyTrend(profile.data, weights.data ?? [], steps.data ?? [], sessions.data ?? [], foodDays.data ?? [], notes.data ?? [], 16) : null,
+    // The energy used measured in several ordinary ways, to compare with what Build With Science+ shows (lib/tdeeVariants.ts).
+    tdeeVariants: profile.data ? tdeeVariants(profile.data, weights.data ?? [], foodDays.data ?? [], notes.data ?? []) : null,
     homeSections: HOME_SECTIONS,
     homeOrder: homeOrder(profile.data?.home_order),
     homeHidden: homeHidden(profile.data?.home_hidden),

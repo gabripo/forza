@@ -5,3 +5,4 @@ export { kcalFloor, PACE_KCAL, paceKcal, PROTEIN_PER_KG, SALT_LIMIT_G, scorePlat
 export { explainTargets, TUNING_DEFAULTS } from '../lib/targetsExplain'
 export { alertHistory, RUN_FROM } from '../lib/alerts'
 export { energyTrend, plannedKgPerWeek } from '../lib/energyTrend'
+export { tdeeVariants, VARIANT_WINDOWS } from '../lib/tdeeVariants'

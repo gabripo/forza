@@ -435,6 +435,30 @@ function energyTrendView(d) {
   </div>`
 }
 
+/**
+ * The energy used measured in several ordinary ways, next to the number Build With Science+ shows: the closest
+ * ways first, to find which one it uses. Nothing is saved; the number typed stays until the page is reloaded.
+ */
+function bwsCompareView(d) {
+  const vs = d.tdeeVariants
+  if (!vs) return ''
+  const target = state.bwsTdee ?? null
+  const ok = vs.filter((v) => v.kcal != null)
+  const rows = [...ok].sort((a, b) => (target ? Math.abs(a.kcal - target) - Math.abs(b.kcal - target) : b.window - a.window || a.days.localeCompare(b.days)))
+  const forza = vs.find((v) => v.forza)
+  const cell = (v, i) => {
+    const diff = target ? v.kcal - target : null
+    const close = diff !== null && Math.abs(diff) <= 50
+    return `<tr${close ? ' class="hit"' : ''}><td>${v.window / 7} weeks</td><td>${v.days === 'complete' ? 'complete days' : 'every logged day'}</td><td>${v.weight === 'line' ? 'straight line' : 'smoothed trend'}</td><td class="num">${fmtNum(v.avgKcal)} <span class="muted small">(${v.foodDays} d)</span></td><td class="num">${kgSigned(v.kgPerWeek)} <span class="muted small">(${v.weighIns})</span></td><td class="num"><b>${fmtNum(v.kcal)}</b></td><td class="num">× ${fmtNum(v.pal, 2)}</td><td class="num">${diff === null ? '' : `${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${fmtNum(Math.abs(diff))}`}</td><td>${v.forza ? '<span class="pill info">Forza!</span>' : ''}${i === 0 && target ? ' <span class="pill good">closest</span>' : ''}</td></tr>`
+  }
+  return `<div class="card"><h2>Compare with Build With Science+</h2>
+    <p class="muted small">Build With Science+ does not publish how it works out the energy used. Here it is measured from the same food log and weigh-ins in ${VARIANT_COUNT} ordinary ways (2 to 12 weeks; complete days only or every logged day; a straight line through the weigh-ins or the smoothed trend): type the number Build With Science+ shows today and the closest ways come first. Forza! uses 5 weeks, complete days and a straight line${forza?.kcal != null ? ` (${fmtNum(forza.kcal)} kcal before the 1.4–2.4 check; in use: ${fmtNum(d.energy?.tdee?.tdee)})` : ''}.</p>
+    <label class="field" style="max-width:260px">Energy used in Build With Science+ (kcal)<input type="number" inputmode="numeric" min="800" max="6000" data-bind="bwsTdee" value="${target ?? ''}" placeholder="e.g. 2689"></label>
+    ${ok.length ? `<div class="scroll"><table><thead><tr><th>Window</th><th>Food</th><th>Weight</th><th class="num">Eaten a day</th><th class="num">kg a week</th><th class="num">Energy used</th><th class="num">÷ rest</th><th class="num">vs BWS+</th><th></th></tr></thead><tbody>${rows.map(cell).join('')}</tbody></table></div>` : '<p class="muted">Not enough food days and weigh-ins yet.</p>'}
+  </div>`
+}
+const VARIANT_COUNT = 32
+
 /** How the targets are worked out, step by step, with this person's numbers and each formula. */
 const signedNum = (n) => `${n >= 0 ? '+' : '−'}${fmtNum(Math.abs(n), 1)}`
 
@@ -661,6 +685,7 @@ function overview(d) {
     </div></div>
     ${targetsView(d)}
     ${energyTrendView(d)}
+    ${bwsCompareView(d)}
     ${syncReportView(d)}
     ${dashboardCard(d)}
     ${targetHistoryCard(d)}
@@ -2489,6 +2514,11 @@ document.querySelector('.top nav').addEventListener('click', async (e) => {
 })
 
 app.addEventListener('change', async (e) => {
+  if (e.target.dataset?.bind === 'bwsTdee') {
+    const v = Number(e.target.value)
+    state.bwsTdee = v > 0 ? v : null
+    return render()
+  }
   // A Home page part ticked or not: kept until saved (moving a part redraws the list).
   if (e.target.dataset?.homeShown && state.data?.homeHidden) {
     const id = e.target.dataset.homeShown

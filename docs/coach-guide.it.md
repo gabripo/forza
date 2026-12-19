@@ -363,6 +363,11 @@ Apri Forza! Coach quando vuoi:
   panoramica: **Energy and weight, week by week** (16 settimane: mangiato, usato, obiettivo, andamento del peso e
   le considerazioni). Punta (o tocca) una settimana su uno dei grafici per leggerne tutti i numeri; tocca una serie
   nella legenda per nasconderla o mostrarla, e scegli 4, 8 o 16 settimane.
+- **Compare with Build With Science+** (panoramica di ognuno): Build With Science+ non pubblica come calcola
+  l'energia usata, quindi Coach la misura dallo stesso diario e dalle stesse pesate in 32 modi comuni (da 2 a 12
+  settimane; solo giornate complete o ogni giorno registrato; una retta attraverso le pesate o l'andamento
+  smussato). Scrivi il numero che Build With Science+ mostra oggi: i modi più vicini vengono prima, e quelli entro
+  50 kcal sono evidenziati. Non si salva né si cambia nulla.
 - **Come si calcola l'energia usata (TDEE)**, in una regola: **energia a riposo × fattore di attività**. L'energia
   a riposo viene da peso, altezza, età e sesso (Mifflin-St Jeor). Il fattore di attività dice quante volte tanto
   consuma una giornata con tutto ciò che si fa; gli adulti con una vita ordinaria stanno tra 1,4 e 2,4

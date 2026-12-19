@@ -337,6 +337,11 @@ Open Forza! Coach whenever you like:
   **Energy and weight, week by week** (16 weeks: eaten, used, target, weight trend, and the considerations).
   Point at (or tap) a week on either chart to read all its numbers; tap a series in the legend to hide or show it,
   and choose 4, 8 or 16 weeks.
+- **Compare with Build With Science+** (each person's overview): Build With Science+ does not publish how it works
+  out the energy used, so Coach measures it from the same food log and weigh-ins in 32 ordinary ways (2 to 12
+  weeks; complete days only or every logged day; a straight line through the weigh-ins or the smoothed trend).
+  Type the number Build With Science+ shows today: the closest ways come first, and those within 50 kcal are
+  highlighted. Nothing is saved or changed.
 - **How the energy used (TDEE) is worked out**, in one rule: **energy at rest × activity factor**. The energy at
   rest comes from weight, height, age and sex (Mifflin-St Jeor). The activity factor says how many times that a
   day with everything they do uses; adults living ordinary lives are between 1.4 and 2.4 (FAO/WHO/UNU). Their own

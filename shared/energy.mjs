@@ -450,6 +450,19 @@ function incompleteDays(food, targetKcal, notes = [], now = /* @__PURE__ */ new 
 	for (const n of notes) if (n.status === "incomplete") out.add(n.day);
 	return out;
 }
+/** The starting estimate, and the days left out as not all logged ("under 70%" is measured against its target). */
+function leftOutDays(profile, weightKg, fatPct, food, notes, now) {
+	const start = estimateTdee({
+		profile,
+		weightKg,
+		fatPct
+	});
+	const reference = dailyTargets(profile, weightKg, start.tdee);
+	return {
+		start,
+		skip: incompleteDays(food, (bwsTargets(profile, reference) ?? reference).kcal, notes, now)
+	};
+}
 /**
 * Daily energy needs from everything we know about the person, as of `now` (today, or a past day to rebuild the
 * history of the targets). `notes` are what the person said about past days (all logged or not).
@@ -463,13 +476,7 @@ function computeEnergy(profile, weights, steps, _sessions, food, notes = [], now
 	const recentSteps = steps.filter((s) => s.day >= from14 && s.day <= today && s.steps > 0);
 	const avgSteps = recentSteps.length >= 4 ? Math.round(avg(recentSteps.map((s) => s.steps))) : null;
 	const fatPct = recentFatPct(weights, now);
-	const start = estimateTdee({
-		profile,
-		weightKg,
-		fatPct
-	});
-	const reference = dailyTargets(profile, weightKg, start.tdee);
-	const skip = incompleteDays(food, (bwsTargets(profile, reference) ?? reference).kcal, notes, now);
+	const { start, skip } = leftOutDays(profile, weightKg, fatPct, food, notes, now);
 	const since = before(now, 35);
 	const kcalByDay = /* @__PURE__ */ new Map();
 	for (const f of food) {
@@ -5389,4 +5396,61 @@ function insights(profile, energy, w, weeks) {
 	});
 	return out;
 }
-export { PACE_KCAL, PROTEIN_PER_KG, RUN_FROM, SALT_LIMIT_G, TUNING_DEFAULTS, alertHistory, computeEnergy, energyTrend, explainTargets, incompleteDays, kcalFloor, paceKcal, pastTargets, plannedKgPerWeek, scorePlate, sodiumMg, sumItems, targetSeries, tuningOf };
+// src/lib/tdeeVariants.ts
+/** The windows tried, in days (2 to 12 weeks). */
+const VARIANT_WINDOWS = [
+	14,
+	21,
+	28,
+	35,
+	42,
+	56,
+	70,
+	84
+];
+function tdeeVariants(profile, weights, food, notes = [], now = /* @__PURE__ */ new Date()) {
+	const at = now.getTime();
+	const today = localDay(now);
+	const daily = dailyWeights(weights.filter((w) => new Date(w.measured_at).getTime() <= at));
+	const trend = weightTrend(daily);
+	const { start, skip } = leftOutDays(profile, trend.at(-1)?.trend ?? Number(profile.start_weight_kg ?? 70), recentFatPct(weights, now), food, notes, now);
+	const kcalByDay = /* @__PURE__ */ new Map();
+	for (const f of food) {
+		const d = localDay(new Date(f.eaten_at));
+		if (d < today) kcalByDay.set(d, (kcalByDay.get(d) ?? 0) + Number(f.kcal));
+	}
+	const out = [];
+	for (const window of VARIANT_WINDOWS) {
+		const since = new Date(now);
+		since.setHours(0, 0, 0, 0);
+		since.setDate(since.getDate() - window);
+		const from = localDay(since);
+		const inWindow = daily.filter((p) => p.day >= from);
+		const line = weightLine(inWindow);
+		const t0 = [...trend].reverse().find((p) => p.day < from) ?? trend.find((p) => p.day >= from);
+		const t1 = trend.at(-1);
+		const trendPerDay = t0 && t1 && t1.day > t0.day ? (t1.trend - t0.trend) / ((new Date(t1.day).getTime() - new Date(t0.day).getTime()) / DAY$1) : null;
+		for (const days of ["complete", "all"]) {
+			const kcals = [...kcalByDay].filter(([d]) => d >= from && (days === "all" || !skip.has(d))).map(([, k]) => k);
+			const avgKcal = kcals.length ? kcals.reduce((a, b) => a + b, 0) / kcals.length : null;
+			for (const weight of ["line", "trend"]) {
+				const perDay = weight === "line" ? line ? line.slopePerDay : null : trendPerDay;
+				const kcal = avgKcal !== null && kcals.length >= 7 && inWindow.length >= 3 && perDay !== null ? Math.round(avgKcal - perDay * KCAL_PER_KG) : null;
+				out.push({
+					window,
+					days,
+					weight,
+					kcal,
+					avgKcal: avgKcal === null ? null : Math.round(avgKcal),
+					foodDays: kcals.length,
+					weighIns: inWindow.length,
+					kgPerWeek: perDay === null ? null : Math.round(perDay * 7 * 100) / 100,
+					pal: kcal === null ? null : palOf(kcal, start.bmr),
+					forza: window === 35 && days === "complete" && weight === "line"
+				});
+			}
+		}
+	}
+	return out;
+}
+export { PACE_KCAL, PROTEIN_PER_KG, RUN_FROM, SALT_LIMIT_G, TUNING_DEFAULTS, VARIANT_WINDOWS, alertHistory, computeEnergy, energyTrend, explainTargets, incompleteDays, kcalFloor, paceKcal, pastTargets, plannedKgPerWeek, scorePlate, sodiumMg, sumItems, targetSeries, tdeeVariants, tuningOf };

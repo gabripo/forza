@@ -666,6 +666,36 @@ test('measured energy: least-squares line through the weigh-ins, an uncertainty,
   assert.ok(b.weight.perKg.protein >= 0)
 })
 
+test('energy used, measured in several ways to compare with Build With Science+: Forza!’s own way matches the app', async () => {
+  const { computeEnergy, tdeeVariants } = await import('../../shared/energy.mjs')
+  const now = new Date('2026-12-12T09:00:00')
+  const day = (n, h) => {
+    const d = new Date(now)
+    d.setDate(d.getDate() - n)
+    d.setHours(h, 0, 0, 0)
+    return d.toISOString()
+  }
+  const profile = { goal: 'maintain', sex: 'male', birth_year: 1985, height_cm: 182, activity_level: 'active', start_weight_kg: 85 }
+  // 12 weeks: 2,400 a day, losing 0.35 kg a week, so the body uses 2,400 + 0.05 × 7,700 = 2,785 every way.
+  const food = Array.from({ length: 84 }, (_, i) => ({ eaten_at: day(i + 1, 13), kcal: 2400 }))
+  const weights = Array.from({ length: 43 }, (_, i) => ({ measured_at: day(i * 2, 7), weight_kg: 80 + i * 2 * 0.05 }))
+  const vs = tdeeVariants(profile, weights, food, [], now)
+  assert.equal(vs.length, 32)
+  const mine = vs.find((v) => v.forza)
+  assert.equal(mine.window, 35)
+  assert.equal(mine.kcal, computeEnergy(profile, weights, [], [], food, [], now).measured.value)
+  for (const v of vs.filter((x) => x.weight === 'line')) assert.ok(Math.abs(v.kcal - 2785) <= 3, `${v.window} ${v.days}: ${v.kcal}`)
+  // The smoothed trend lags behind a steady loss at first, then follows it.
+  const trend84 = vs.find((v) => v.window === 84 && v.weight === 'trend' && v.days === 'all')
+  assert.ok(Math.abs(trend84.kcal - 2785) <= 60, String(trend84.kcal))
+  // Days not all logged: left out of "complete days", counted in "every logged day".
+  const partial = [...food, { eaten_at: day(3, 20), kcal: -1600 }]
+  const two = tdeeVariants(profile, weights, partial, [], now).filter((v) => v.window === 14 && v.weight === 'line')
+  assert.ok(two.find((v) => v.days === 'all').kcal < two.find((v) => v.days === 'complete').kcal)
+  // Too little data: no number.
+  assert.equal(tdeeVariants(profile, weights.slice(0, 1), food, [], now)[0].kcal, null)
+})
+
 test('bottom tabs: found under the names and labels newer Build With Science versions use, or named in the error', async () => {
   const node = (label, y, click = true) => ({ x: 500, y, top: y - 30, bottom: y + 30, label, click })
   const taps = []
