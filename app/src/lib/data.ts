@@ -1,7 +1,7 @@
 // All reads and writes to Supabase live here, so pages stay simple.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import catalogue from '../data/exercises.json'
-import { daysAgo, localDay, sumItems } from './calc'
+import { daysAgo, localDay, sumItems, weekStart } from './calc'
 import type { DayTarget } from './weekBars'
 import { supabase } from './supabase'
 import type { WorkoutMove } from './plan'
@@ -536,6 +536,21 @@ function weekRange(monday: Date): { from: Date; to: Date } {
 export async function getFamilyWeek(monday: Date): Promise<FamilyWeekMember[]> {
   const { from, to } = weekRange(monday)
   return check(await supabase.rpc('family_week', { p_from: from.toISOString(), p_to: to.toISOString() })) as FamilyWeekMember[]
+}
+
+/** One person's weight trend for the family: each week's average as a change from their first week, in % (never kg). */
+export interface FamilyWeightMember {
+  id: string
+  name: string
+  goal: Goal | null
+  weeks: { week: number; pct: number; n: number }[]
+}
+
+/** The family's weight trends over the `weeks` weeks ending with this one: the shape only, no weight leaves the server. */
+export async function getFamilyWeightTrends(weeks: number): Promise<FamilyWeightMember[]> {
+  const monday = weekStart(new Date())
+  const from = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - 7 * (weeks - 1))
+  return check(await supabase.rpc('family_weight_trends', { p_from: from.toISOString(), p_weeks: weeks })) as FamilyWeightMember[]
 }
 
 /** The whole family over the last 7 days, today included (for the runs of days on the protein target). */

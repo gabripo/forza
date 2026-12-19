@@ -47,3 +47,19 @@ export function proteinRuns(members: FamilyWeekMember[], now = new Date()): Map<
   }
   return out
 }
+
+/** Down, steady or up: the least-squares slope of the last 6 weeks, in % of body weight a week. */
+export function weightDirection(weeks: { week: number; pct: number }[]): 'down' | 'steady' | 'up' | null {
+  const pts = weeks.slice(-6)
+  if (pts.length < 3) return null
+  const mx = pts.reduce((a, p) => a + p.week, 0) / pts.length
+  const my = pts.reduce((a, p) => a + p.pct, 0) / pts.length
+  let num = 0
+  let den = 0
+  for (const p of pts) {
+    num += (p.week - mx) * (p.pct - my)
+    den += (p.week - mx) ** 2
+  }
+  const slope = den ? num / den : 0
+  return slope <= -0.1 ? 'down' : slope >= 0.1 ? 'up' : 'steady'
+}

@@ -2,6 +2,7 @@ import { Bell, ChevronLeft, ChevronRight, ClipboardPaste, Copy, Languages, Penci
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { KcalBar, ProteinRunBadge } from '../components/FamilyCard'
+import { FamilyWeight } from '../components/FamilyWeight'
 import { useLogFor } from '../components/LogFor'
 import { Button, Card, Loading, PageHeader, Segmented, Sheet } from '../components/ui'
 import { useApp } from '../lib/auth'
@@ -47,7 +48,7 @@ export function Family() {
   const day = localDay(daysAgo(offset))
   const { data, loading, error, reload } = useAsync(() => getFamilyOverview(day), [day])
   // The day, or the whole week in bars (back up to twelve weeks).
-  const [mode, setMode] = useState<'day' | 'week'>('day')
+  const [mode, setMode] = useState<'day' | 'week' | 'weight'>('day')
   const [weekBack, setWeekBack] = useState(0)
   const thisMonday = weekStart(new Date())
   const monday = new Date(thisMonday.getFullYear(), thisMonday.getMonth(), thisMonday.getDate() - 7 * weekBack)
@@ -125,11 +126,14 @@ export function Family() {
         options={[
           { value: 'day' as const, label: t('family.modeDay') },
           { value: 'week' as const, label: t('family.modeWeek') },
+          { value: 'weight' as const, label: t('family.modeWeight') },
         ]}
         value={mode}
         onChange={setMode}
       />
-      {mode === 'week' ? (
+      {mode === 'weight' ? (
+        <FamilyWeight me={me} />
+      ) : mode === 'week' ? (
         <>
           <div className="rounded-3xl border border-line bg-card p-1">
             <WeekNav monday={monday} onMove={(n) => setWeekBack(Math.min(WEEKS_BACK, Math.max(0, weekBack - n)))} canBack={weekBack < WEEKS_BACK} canForward={weekBack > 0} />

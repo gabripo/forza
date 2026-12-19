@@ -124,7 +124,9 @@ nel diario della sua stessa persona.
 **Tutti vedono la famiglia.** La pagina (e **La tua famiglia oggi** in Home) è aperta a tutti in famiglia, in sola
 lettura: calorie, macronutrienti e pasti di ognuno, giorno per giorno, e con **Settimana** la settimana di tutti a
 barre (una barra al giorno, verde nell'obiettivo, rossa sopra; poi proteine, carboidrati e grassi in media rispetto
-agli obiettivi). Registrare, modificare, copiare e incollare restano al coach di famiglia. Ognuno ha anche la sua
+agli obiettivi). Registrare, modificare, copiare e incollare restano al coach di famiglia.
+Con **Peso** tutti vedono come si muove il peso di ognuno in 12 settimane: la forma della linea e poche parole (in
+discesa come previsto, stabile, in salita…), mai un peso. Ognuno ha anche la sua
 settimana a barre nella pagina Cibo. Dopo più di due giorni di fila sopra l'obiettivo (oltre il 5%), il suo
 telefono, e solo il suo, mostra una provocazione bonaria e tre giorni più leggeri per rimettersi in pari: le calorie
 in più, divise su tre giorni, mai più del 20% in meno al giorno e mai sotto il minimo sicuro.
@@ -352,9 +354,14 @@ Apri Forza! Coach quando vuoi:
 - **Profile → Training section**: scegli **Hidden** per chi non registrerà mai gli allenamenti nell'app (per
   esempio vuole solo mangiare meglio). La scheda Allenati e le voci sugli allenamenti in Home spariscono; si
   può riattivarla in Impostazioni.
-- **Profile → Home page order**: porta in alto quello che conta di più per la persona (per esempio i pulsanti
-  del cibo per primi e l'allenamento in fondo), poi **Save order**. Si può fare anche dall'app: Impostazioni →
-  Riordina la Home.
+- **Profile → Home page**: spunta le parti da mostrare e porta in alto quello che conta di più per la persona
+  (per esempio i pulsanti del cibo per primi e l'allenamento in fondo), poi **Save Home page**. Di base si vedono
+  solo la pesata del mattino, un pasto che sembra sbagliato, registra il cibo, prossimo allenamento, peso, cibo di
+  oggi e (per te) la tua famiglia. Si può fare anche dall'app: Impostazioni → Sistema la Home.
+- **Profile → Energy and weight in detail (in the app)**: attiva nella sua app una pagina con l'energia che usa il
+  corpo e l'andamento del peso settimana per settimana, e cosa dicono insieme. Tu vedi sempre lo stesso nella sua
+  panoramica: **Energy and weight, week by week** (16 settimane: mangiato, usato, obiettivo, andamento del peso e
+  le considerazioni).
 
 **Cosa ha bisogno del tuo computer?** Niente di quello che si usa ogni giorno. L'app, i dati, le foto del
 cibo, passi, peso, pasti e, con l'app di supporto, gli allenamenti di Build With Science funzionano senza, quindi

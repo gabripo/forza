@@ -17,9 +17,9 @@ import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import QRCode from 'qrcode'
 import { cleanTemplate, importHistory } from '../shared/history-import.mjs'
-import { alertHistory, computeEnergy, explainTargets, incompleteDays, pastTargets, targetSeries, TUNING_DEFAULTS } from '../shared/energy.mjs'
+import { alertHistory, computeEnergy, energyTrend, explainTargets, incompleteDays, pastTargets, targetSeries, TUNING_DEFAULTS } from '../shared/energy.mjs'
 import { applyRecalibration, recalibration } from './lib/recalibrate.mjs'
-import { HOME_SECTIONS, homeOrder } from '../shared/home-sections.mjs'
+import { HOME_SECTIONS, homeHidden, homeOrder } from '../shared/home-sections.mjs'
 import { addCustom, deleteCustom, saveOverride, updateCustom, uploadMedia } from './lib/exercises.mjs'
 import { addMeal, copyMeals, deleteMeal, foodPicks, updateMeal } from './lib/meals.mjs'
 import { copyWorkouts } from './lib/plans.mjs'
@@ -337,8 +337,11 @@ async function userData(id) {
     foodDays: dailyFood(foodDays.data ?? []).filter((d) => !partial.has(d.day)),
     partialDays: [...partial],
     targetHistory: targetsOverTime(db, id, profile.data, energy, { kept: kept.data ?? [], weights: weights.data ?? [], steps: steps.data ?? [], sessions: sessions.data ?? [], food: foodDays.data ?? [], notes: notes.data ?? [] }),
+    // The energy used and the weight trend week by week over 16 weeks, and what they say together (lib/energyTrend.ts).
+    energyTrend: profile.data ? energyTrend(profile.data, weights.data ?? [], steps.data ?? [], sessions.data ?? [], foodDays.data ?? [], notes.data ?? [], 16) : null,
     homeSections: HOME_SECTIONS,
     homeOrder: homeOrder(profile.data?.home_order),
+    homeHidden: homeHidden(profile.data?.home_hidden),
   }
 }
 
@@ -403,7 +406,7 @@ async function catalogue() {
   return { builtIn, custom: check(custom), overrides: check(overrides) }
 }
 
-const PROFILE_EDITABLE = ['display_name', 'locale', 'sex', 'birth_year', 'height_cm', 'goal', 'activity_level', 'experience', 'start_weight_kg', 'target_weight_kg', 'workouts_per_week', 'steps_goal', 'hide_training', 'home_order', 'goal_pace', 'kcal_manual', 'kcal_source', 'kcal_target', 'track_salt', 'target_tuning']
+const PROFILE_EDITABLE = ['display_name', 'locale', 'sex', 'birth_year', 'height_cm', 'goal', 'activity_level', 'experience', 'start_weight_kg', 'target_weight_kg', 'workouts_per_week', 'steps_goal', 'hide_training', 'home_order', 'home_hidden', 'show_energy_trend', 'goal_pace', 'kcal_manual', 'kcal_source', 'kcal_target', 'track_salt', 'target_tuning']
 
 /** Fine-tuning limits: protein g per kg, fat % of the calories (the middle), calories either side of the middle. */
 const TUNING_LIMITS = { protein_per_kg: [1, 2.6, 'Protein: between 1 and 2.6 g per kg'], fat_pct: [20, 40, 'Fat: between 20% and 40% of the calories'], kcal_band: [25, 250, 'Calorie range: between ±25 and ±250 kcal'] }
@@ -436,6 +439,9 @@ async function saveProfile(id, body) {
   if ('hide_training' in patch) patch.hide_training = patch.hide_training === true || patch.hide_training === 'true'
   // The Home page order: complete and cleaned, or null for the default order.
   if ('home_order' in patch) patch.home_order = patch.home_order === null ? null : homeOrder(patch.home_order)
+  // The sections hidden: known ids only, or null for the default set.
+  if ('home_hidden' in patch) patch.home_hidden = Array.isArray(patch.home_hidden) ? [...new Set(patch.home_hidden)].filter((id) => HOME_SECTIONS.some((s) => s.id === id)) : null
+  if ('show_energy_trend' in patch) patch.show_energy_trend = patch.show_energy_trend === true || patch.show_energy_trend === 'true'
   if (body.finish_setup) patch.onboarded_at = new Date().toISOString()
   return check(await need().from('profiles').update(patch).eq('id', id).select().single())
 }

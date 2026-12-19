@@ -25,6 +25,7 @@ import { Infographic } from './pages/learn/Infographic'
 import { LearnHome } from './pages/learn/LearnHome'
 import { LessonPreview } from './pages/learn/LessonPreview'
 import { ProgressDashboard } from './pages/ProgressDashboard'
+import { EnergyTrend } from './pages/EnergyTrend'
 import { PointsQuiz } from './pages/learn/PointsQuiz'
 import { PrintLessons } from './pages/learn/PrintLessons'
 import { Login } from './pages/Login'
@@ -75,6 +76,7 @@ function Gate() {
         <Route path="check" element={<Check />} />
         <Route path="check/photos" element={<Photos />} />
         <Route path="check/dashboard" element={<ProgressDashboard />} />
+        <Route path="check/energy" element={<EnergyTrend />} />
         <Route path="food" element={<FoodHome />} />
         <Route path="food/snap" element={<FoodSnap />} />
         <Route path="food/voice" element={<FoodVoice />} />

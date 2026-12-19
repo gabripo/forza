@@ -139,12 +139,27 @@ Home sits in the middle of the bottom bar, raised, so it is always under the thu
 workouts can hide **Train** (Settings → Training section, or from Coach): the tab becomes Settings, and
 workout items leave the Home page.
 
-**Arrange the page.** Each part of Home (log food, tip, checklist, next workout, lesson, weight, food today,
-points, strength, week) can be moved up or down: in the app (Settings → Arrange the Home page, big arrow
-buttons rather than dragging, saved at each move) or by the coach in Coach (Profile → Home page order). The
-order is one list of ids in the profile (`home_order`); ids are defined once in
+**Arrange the page.** Each part of Home (morning weigh-in, a meal that looks wrong, weekly check-in, last week's
+summary, log food, tip, checklist, next workout, lesson, weight, energy and weight in detail, food today, your
+family, points, strength, week) can be shown or hidden and moved up or down: in the app (Settings → Arrange the
+Home page, an eye to show or hide and big arrow buttons rather than dragging, saved at each change) or by the
+coach in Coach (Profile → Home page). The order is one list of ids in the profile (`home_order`), the hidden
+parts another (`home_hidden`; null = the default set). Ids are defined once in
 [`shared/home-sections.mjs`](../shared/home-sections.mjs), and parts added in later versions slot into
-their default place.
+their default place. **A quiet Home by default**: only the morning weigh-in, a meal that looks wrong, log
+food, next workout, weight, food today and (for the family coach) your family are shown; the weekly check-in
+(also on Food), last week's summary, tip, checklist, lesson, points, strength and week are hidden until turned on.
+
+**Energy and weight in detail** (off by default; Settings, or the coach in Coach → Profile; `show_energy_trend`).
+A page (Check → Energy and weight in detail, and a Home part) with the last 12 weeks: the average eaten on
+complete days, the energy used (measured, or the starting estimate) and the calorie target, week by week, the
+weight trend at the end of each week and its change, and **what food and weight say together**
+([`lib/energyTrend.ts`](../app/src/lib/energyTrend.ts)): over the 5-week window, eaten − weight change × 7,700 ÷ 7
+= what the body used; the trend against the change the goal and pace plan for (on track, faster or slower than
+planned, not moving, gaining too fast, steady or drifting); logged intake below the energy at rest while the weight
+does not fall that fast (food missing from the log); the scale against a starting estimate that is off; and a last
+week against the 5-week direction (water). Forza! Coach shows the same over 16 weeks on the person's overview
+(Energy and weight, week by week).
 
 ### Training
 
@@ -510,6 +525,13 @@ per person, the targets of the week (and the last one kept before it) and each m
 the phone makes the days in its own time zone. `family_meal()`, `family_change_meal()` and the rules on `food_logs`
 do not change: logging for someone, changing their meals and pasting stay with the coach. Nothing writes, so no
 sync is touched.
+
+**The family's weight, without weights.** **Your family → Weight** shows, for everyone, the shape of their weight
+trend over the last 12 weeks and a few words (going down / steady / going up, as planned or against the goal, from
+the slope of the last 6 weeks), never a number. `family_weight_trends(from, weeks)` (any family member, 2–26 weeks)
+sends only each week's average (first weigh-in of each day) as a change from that person's first week, in % rounded
+to 0.5%: no kilogram leaves the database, and the chart has no axis, at least ±2% tall so a steady weight looks
+flat.
 
 **Others' foods in the reader's language** (`lib/foodNames.ts`, `20261212000001_food_name_translations.sql`). What
 someone else logged (often English or German, from Build With Science, Health Connect or a barcode) is shown on the

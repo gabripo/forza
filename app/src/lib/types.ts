@@ -51,6 +51,10 @@ export interface Profile {
   hide_training: boolean
   /** Order of the Home page sections (ids in shared/home-sections.mjs); null = the default order. */
   home_order: string[] | null
+  /** Home page sections hidden (ids in shared/home-sections.mjs); null = the default set. */
+  home_hidden?: string[] | null
+  /** "Energy and weight in detail": a page with the energy used and the weight trend week by week. */
+  show_energy_trend?: boolean
   /** Shown on the family challenge board. */
   challenge_opt_in: boolean
   /** Build With Science workouts are synced by Forza! Coach. */
