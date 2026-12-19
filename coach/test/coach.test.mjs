@@ -379,7 +379,8 @@ test('targets in Coach: the app\'s own calculation, with a calorie target set by
   assert.ok(scorePlate({ kcal: 500, protein_g: 35, carbs_g: 50, fat_g: 15, fiber_g: 10, sugar_g: 5 }, 'lunch', 1650, false, new Date(2026, 9, 30, 13)).fatLoss > 50)
 })
 
-test('weekly targets: worked out from the last check-in, the energy every day; a new goal counts at once', () => {
+test('weekly targets: worked out from the last check-in, the energy every day; a new goal starts again from today', async () => {
+  const { planKey } = await import('../../shared/energy.mjs')
   const profile = { sex: 'male', birth_year: 1970, height_cm: 178, start_weight_kg: 85, goal: 'fat_loss', goal_pace: 'normal', activity_level: 'light', steps_goal: 7000, kcal_adjust: 0, kcal_manual: 0, kcal_source: 'forza' }
   const now = new Date(2026, 11, 12, 12)
   const ago = (d) => new Date(now.getTime() - d * 86400000).toISOString()
@@ -387,16 +388,22 @@ test('weekly targets: worked out from the last check-in, the energy every day; a
   assert.equal(live.basis, null)
   assert.equal(live.checkinDue, true)
   // Three days after a check-in at 2,600 kcal and 90 kg: those numbers, not today's.
-  const basis = { at: ago(3), tdee: 2600, weight_kg: 90 }
+  const basis = { at: ago(3), tdee: 2600, weight_kg: 90, plan: planKey(profile) }
   const week = computeEnergy({ ...profile, target_basis: basis }, [], [], [], [], [], now)
   assert.equal(week.tdee.tdee, live.tdee.tdee)
   assert.equal(week.live.kcal, live.targets.kcal)
   assert.equal(week.targets.kcal, 2100) // 0.5% of 90 kg a week × 7,700 ÷ 7 = 500 kcal a day less
   assert.notEqual(week.targets.protein_g, live.targets.protein_g)
   assert.equal(week.checkinDue, false)
-  // A new goal counts at once, on the same check-in.
+  // A new goal ends the check-in: the targets come from today's energy and weight.
   const kept = computeEnergy({ ...profile, goal: 'maintain', target_basis: basis }, [], [], [], [], [], now)
-  assert.equal(kept.targets.kcal, 2600)
+  assert.equal(kept.basis, null)
+  assert.equal(kept.targets.kcal, computeEnergy({ ...profile, goal: 'maintain' }, [], [], [], [], [], now).targets.kcal)
+  // A check-in saved before the 10-week measurement (no plan kept) is not used, and the corrections stay.
+  const before = computeEnergy({ ...profile, kcal_adjust: -100, target_basis: { at: ago(3), tdee: 2330, weight_kg: 75 } }, [], [], [], [], [], now)
+  assert.equal(before.basis, null)
+  assert.equal(before.planChanged, false)
+  assert.equal(before.targets.kcal, before.live.kcal)
   // A week on: due. Two weeks on: no longer used. Before it (rebuilding past weeks): not used.
   assert.equal(computeEnergy({ ...profile, target_basis: { ...basis, at: ago(8) } }, [], [], [], [], [], now).checkinDue, true)
   assert.equal(computeEnergy({ ...profile, target_basis: { ...basis, at: ago(8) } }, [], [], [], [], [], now).targets.kcal, week.targets.kcal)
@@ -811,11 +818,14 @@ test('a new goal, pace or target weight starts the targets again from today', as
   assert.equal(recomp.basis, null)
   assert.equal(recomp.planChanged, true)
   assert.equal(recomp.checkinDue, true)
-  // A target weight set, or a pace changed, count the same; a check-in saved before the plan was kept does not end.
+  // A target weight set, or a pace changed, count the same; a check-in saved before the plan was kept is not used,
+  // but the weekly corrections stay (planChanged false).
   assert.equal(computeEnergy({ ...profile, target_weight_kg: 70, target_basis: basis }, [], [], [], [], [], now).planChanged, true)
   assert.equal(computeEnergy({ ...profile, goal_pace: 'slow', target_basis: basis }, [], [], [], [], [], now).planChanged, true)
   const old = { ...basis, plan: undefined }
-  assert.ok(computeEnergy({ ...profile, goal: 'recomp', target_basis: old }, [], [], [], [], [], now).basis)
+  const oldOne = computeEnergy({ ...profile, goal: 'recomp', target_basis: old }, [], [], [], [], [], now)
+  assert.equal(oldOne.basis, null)
+  assert.equal(oldOne.planChanged, false)
   // Numbers as the database returns them.
   assert.equal(planKey({ goal: 'recomp', goal_pace: 'normal', target_weight_kg: '63.00' }), planKey({ goal: 'recomp', goal_pace: 'normal', target_weight_kg: 63 }))
 })

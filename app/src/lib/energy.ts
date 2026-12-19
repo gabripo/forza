@@ -100,11 +100,14 @@ export const planChanged = (p: Pick<Profile, 'goal' | 'goal_pace' | 'target_weig
 
 /**
  * A check-in that can stand for the targets at `now`: set before it, not older than two weeks, with real numbers,
- * and for the goal, pace and target weight of today (`plan`, when given).
+ * and for the goal, pace and target weight of today (`plan`, when given). With `plan` given, a check-in saved
+ * without one is not used either: it was saved before the energy was measured over 10 weeks with the smoothed trend
+ * (December 2026), so its energy can be far off (Gabriele's: about 2,330 kcal against 2,645). The targets come from
+ * today's numbers and the app saves a new check-in, keeping the weekly corrections.
  */
 export function usableBasis(b: TargetBasis | null | undefined, now = new Date(), plan?: string): TargetBasis | null {
   if (!b || !(Number(b.tdee) > 0) || !(Number(b.weight_kg) > 0)) return null
-  if (plan && b.plan && b.plan !== plan) return null
+  if (plan && b.plan !== plan) return null
   const age = basisAge(b, now)
   return age >= 0 && age < BASIS_MAX_DAYS ? b : null
 }
