@@ -855,6 +855,16 @@ counts), and only to callers who joined; nobody can read anyone else's weight, m
   Shortcut shows as its notification; the key is accepted wherever and however it was pasted.
 - **Smart scales** (Eufy and others) write to Health Connect / Apple Health, so they need no integration
   of their own; past weigh-ins can also be imported from a CSV export.
+- **Weight history** (*Check → Weight*, `WeightHistory.tsx`, `lib/weightHistory.ts`): any stretch of time, not
+  a fixed one. Ready-made ranges (2 weeks, 1, 3, 6 months, 1 year, everything; 3 months to start), moved back
+  and forth by half their width, zoomed in or out around their middle (never under a week, never past today),
+  or chosen by dragging sideways across the chart (the chart allows vertical scrolling only, so a sideways drag
+  is free on a phone too). **By day**: the first weigh-in of each day as dots and the smoothed trend as a line;
+  **by week** (Monday to Sunday): the week's average and the trend at its end, with a table (weigh-ins, low–high,
+  average, trend, change), and tapping a week opens its seven days. The trend is worked out over the whole
+  history and then cut to the window, so it is right at the start of any window; the y axis follows what is
+  shown. Under the chart: the trend's change over the window and a week, weigh-ins, lowest and highest; the list
+  of weigh-ins below follows the window.
 - **Sync now**: Settings → Connect Health & scale has a button that wakes the Android helper at once
   (`forzahealth://sync`), and, for Build With Science, one that asks Coach to import new workouts at its next
   check (a timestamp in the profile, which Coach reads every minute).

@@ -50,6 +50,9 @@ export function LineChart({
   formatX,
   emptyText,
   goal,
+  domain,
+  onRange,
+  onPick,
 }: {
   series: LineSeries[]
   height?: number
@@ -60,9 +63,20 @@ export function LineChart({
   formatX: (t: number) => string
   emptyText?: ReactNode
   goal?: { v: number; label: string }
+  /** The time shown, ms (default: the data's own). Points outside are left out. */
+  domain?: [number, number]
+  /** Dragging sideways across the chart selects a stretch of time (to zoom into it). */
+  onRange?: (t0: number, t1: number) => void
+  /** A tap (or click) without dragging, on the nearest point. */
+  onPick?: (t: number) => void
 }) {
   const { ref, width } = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
+  // The stretch being dragged across, in px from the left of the chart.
+  const drag = useRef<{ from: number; to: number; moved: boolean } | null>(null)
+  const [brush, setBrush] = useState<[number, number] | null>(null)
+  const inDomain = (t: number) => !domain || (t >= domain[0] && t <= domain[1])
+  series = series.map((s) => (domain ? { ...s, points: s.points.filter((p) => inDomain(p.t)) } : s))
   const all = series.flatMap((s) => s.points)
   const pad = { l: 44, r: 16, t: 14, b: 26 }
 
@@ -70,8 +84,8 @@ export function LineChart({
     if (!all.length) return null
     const ts = all.map((p) => p.t)
     const vs = all.map((p) => p.v).concat(goal ? [goal.v] : [])
-    let t0 = Math.min(...ts)
-    let t1 = Math.max(...ts)
+    let t0 = domain ? domain[0] : Math.min(...ts)
+    let t1 = domain ? domain[1] : Math.max(...ts)
     if (t0 === t1) {
       t0 -= 86_400_000
       t1 += 86_400_000
@@ -87,7 +101,7 @@ export function LineChart({
     const xTicks = [t0, t0 + (t1 - t0) / 2, t1]
     return { x, y, ticks, xTicks, t0, t1 }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [series, width, height, goal])
+  }, [series, width, height, goal, domain?.[0], domain?.[1]])
 
   if (!geo) {
     return (
@@ -96,7 +110,8 @@ export function LineChart({
       </div>
     )
   }
-  const { x, y, ticks, xTicks } = geo
+  const { x, y, ticks, xTicks, t0, t1 } = geo
+  const timeAt = (px: number) => t0 + ((px - pad.l) / Math.max(1, width - pad.l - pad.r)) * (t1 - t0)
 
   // Crosshair snaps to the nearest measured time.
   const allTimes = [...new Set(all.map((p) => p.t))].sort((a, b) => a - b)
@@ -107,7 +122,8 @@ export function LineChart({
     setHover(best)
   }
 
-  const primary = series.find((s) => s.style !== 'dots') ?? series[0]
+  // (A window can leave a series without points: the first one that has some.)
+  const primary = series.find((s) => s.style !== 'dots' && s.points.length) ?? series.find((s) => s.points.length) ?? series[0]
   const last = primary.points[primary.points.length - 1]
 
   return (
@@ -119,10 +135,42 @@ export function LineChart({
         height={height}
         role="img"
         aria-label={`${primary.label}: ${formatValue(last.v)}`}
-        onPointerMove={(e) => onMove(e.clientX, e.currentTarget.getBoundingClientRect())}
-        onPointerDown={(e) => onMove(e.clientX, e.currentTarget.getBoundingClientRect())}
+        onPointerMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect()
+          onMove(e.clientX, rect)
+          const d = drag.current
+          if (!d || !onRange) return
+          d.to = e.clientX - rect.left
+          if (Math.abs(d.to - d.from) > 12) {
+            d.moved = true
+            setBrush([Math.min(d.from, d.to), Math.max(d.from, d.to)])
+          }
+        }}
+        onPointerDown={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect()
+          onMove(e.clientX, rect)
+          if (onRange || onPick) {
+            drag.current = { from: e.clientX - rect.left, to: e.clientX - rect.left, moved: false }
+            e.currentTarget.setPointerCapture?.(e.pointerId)
+          }
+        }}
+        onPointerUp={() => {
+          const d = drag.current
+          drag.current = null
+          setBrush(null)
+          if (!d) return
+          if (d.moved && onRange) {
+            const a = timeAt(Math.min(d.from, d.to))
+            const b = timeAt(Math.max(d.from, d.to))
+            if (b - a > 86_400_000) onRange(a, b)
+          } else if (!d.moved && onPick && hover !== null) onPick(hover)
+        }}
+        onPointerCancel={() => {
+          drag.current = null
+          setBrush(null)
+        }}
         onPointerLeave={() => setHover(null)}
-        style={{ touchAction: 'pan-y' }}
+        style={{ touchAction: 'pan-y', cursor: onRange ? 'crosshair' : undefined }}
       >
         {ticks.map((v) => (
           <g key={v}>
@@ -177,6 +225,7 @@ export function LineChart({
         )}
         {/* direct label at the end of the main line */}
         <circle cx={x(last.t)} cy={y(last.v)} r={5} fill={primary.color} stroke="var(--chart-surface)" strokeWidth={2} />
+        {brush ? <rect x={brush[0]} y={pad.t} width={brush[1] - brush[0]} height={height - pad.t - pad.b} fill="var(--series-1)" opacity={0.12} /> : null}
         {hover !== null ? (
           <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={height - pad.b} stroke="var(--ink-3)" strokeWidth={1} />
         ) : null}
@@ -190,8 +239,8 @@ export function LineChart({
       ) : null}
       {hover !== null ? (
         <div
-          className="pointer-events-none absolute top-1 z-10 rounded-xl border border-line bg-card px-3 py-2 text-sm shadow-lg"
-          style={{ left: Math.min(Math.max(x(hover) - 70, 0), width - 150), minWidth: 140 }}
+          className="pointer-events-none absolute top-1 z-10 whitespace-nowrap rounded-xl border border-line bg-card px-3 py-2 text-sm shadow-lg"
+          style={{ left: Math.max(0, Math.min(x(hover) - 80, width - 190)), minWidth: 140 }}
         >
           <div className="font-semibold">{formatX(hover)}</div>
           {series.map((s) => {

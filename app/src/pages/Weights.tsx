@@ -2,7 +2,8 @@ import { FileUp, Plus, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { LogWeightSheet } from '../components/LogWeightSheet'
 import { Button, Card, Empty, Loading, PageHeader, Segmented } from '../components/ui'
-import { WeightChart } from '../components/WeightChart'
+import { WeightHistory } from '../components/WeightHistory'
+import { rangeWindow } from '../lib/weightHistory'
 import { useApp } from '../lib/auth'
 import { memberFor, parseWeightCsv, type ParsedWeight } from '../lib/csv'
 import { deleteWeight, getWeights, importWeights, useAsync } from '../lib/data'
@@ -18,6 +19,8 @@ export function Weights() {
   const [member, setMember] = useState<string | null>(null)
   const [csvError, setCsvError] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
+  // The time the chart shows (at first its 3 months): the list below follows it.
+  const [shown, setShown] = useState<[number, number]>(() => rangeWindow(90, 0))
   const fileRef = useRef<HTMLInputElement>(null)
 
   async function onFile(file: File | undefined) {
@@ -56,6 +59,7 @@ export function Weights() {
   const known = weights.map((w) => new Date(w.measured_at).getTime())
   const fresh = mine.filter((r) => !known.some((k) => Math.abs(k - new Date(r.measured_at).getTime()) < 120_000))
   const pending = parsed ? mine : null
+  const listed = weights.filter((w) => new Date(w.measured_at).getTime() >= shown[0] && new Date(w.measured_at).getTime() <= shown[1])
 
   return (
     <div className="grid gap-4">
@@ -98,14 +102,14 @@ export function Weights() {
         </Card>
       ) : null}
       <Card>
-        <WeightChart weights={weights} target={profile?.target_weight_kg} />
+        <WeightHistory weights={weights} target={profile?.target_weight_kg} onWindow={setShown} />
       </Card>
-      <Card title={t('weights.all')}>
-        {weights.length === 0 ? (
-          <Empty icon="⚖️" title={t('weight.empty')} />
+      <Card title={t('weights.inWindow', { n: listed.length })}>
+        {listed.length === 0 ? (
+          <Empty icon="⚖️" title={weights.length ? t('weights.history.none') : t('weight.empty')} />
         ) : (
           <ul className="grid gap-1">
-            {[...weights].reverse().slice(0, 200).map((w) => (
+            {[...listed].reverse().slice(0, 200).map((w) => (
               <li key={w.id} className="flex items-center gap-3 py-1">
                 <span className="flex-1">
                   <span className="font-semibold">{kg(Number(w.weight_kg))} kg</span>
