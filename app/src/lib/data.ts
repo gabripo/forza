@@ -543,10 +543,15 @@ export interface FamilyWeightMember {
   id: string
   name: string
   goal: Goal | null
-  weeks: { week: number; pct: number; n: number }[]
+  /** Each week's change from the first week shown, in %, and its weigh-ins; the average kilograms for the family
+   * coach only (the server sends them to nobody else). */
+  weeks: { week: number; pct: number; n: number; kg?: number }[]
+  /** Workouts over the last 4 weeks: none (0–1), some (2–7), regular (8 or more: twice a week). Missing before the
+   * server is updated. */
+  training?: 'none' | 'some' | 'regular'
 }
 
-/** The family's weight trends over the `weeks` weeks ending with this one: the shape only, no weight leaves the server. */
+/** The family's weight trends over the `weeks` weeks ending with this one: the shape only, and the kilograms for the family coach. */
 export async function getFamilyWeightTrends(weeks: number): Promise<FamilyWeightMember[]> {
   const monday = weekStart(new Date())
   const from = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - 7 * (weeks - 1))

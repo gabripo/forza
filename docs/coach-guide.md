@@ -122,8 +122,13 @@ a meal synced from another app is never pasted back into its own person's log.
 read-only: each person's calories, macros and meals, day by day, and with **Week** everyone's week in bars (one bar
 a day, green on target, red over it; then protein, carbs and fat on average against their targets). Logging,
 changing, copying and pasting stay with the family coach.
-With **Weight**, everyone sees how everyone's weight is moving over 12 weeks: the shape of the line and a few words
-(going down as planned, steady, going up…), never a weight. Each person also has their own week in bars on the Food
+With **Weight**, everyone sees how everyone's weight is moving over 12 weeks: the whole family on one chart (each
+line is the change in % from that person's first week, so everyone compares whatever they weigh), then each person's
+line and a few words (going down as planned, steady, going up…), never a weight. Under each line, a note puts the
+direction next to their workouts in the last 4 weeks: going down without workouts could mean losing muscle, not only
+fat (Weinheimer 2010); going down while training twice a week or more is likely fat. Only the family coach also sees
+the kilograms: each person's week's average, the change and, with **Week by week**, every week (the server sends the
+kilograms to the family coach only). Each person also has their own week in bars on the Food
 page. After more than two days in a row over the target (more than 5% over), their own phone, and only theirs,
 shows a cheeky nudge and three lighter days that pay it back: the calories over, spread over three days, never more
 than 20% less a day and never under the safe minimum.
