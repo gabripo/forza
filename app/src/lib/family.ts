@@ -63,3 +63,17 @@ export function weightDirection(weeks: { week: number; pct: number }[]): 'down' 
   const slope = den ? num / den : 0
   return slope <= -0.1 ? 'down' : slope >= 0.1 ? 'up' : 'steady'
 }
+
+/**
+ * What a weight trend may mean, given the goal and the workouts of the last 4 weeks: a falling weight without
+ * strength training is partly muscle (Weinheimer et al. 2010), a steady one while training may be muscle taking the
+ * place of fat. Null when there is nothing worth adding.
+ */
+export function weightNote(dir: 'down' | 'steady' | 'up' | null, training: 'none' | 'some' | 'regular' | undefined, goal: string | null): string | null {
+  if (!dir || !training) return null
+  if (dir === 'down') return `down_${training}`
+  if (dir === 'steady' && training === 'regular' && (goal === 'fat_loss' || goal === 'recomp')) return 'steady_regular'
+  if (dir === 'up' && training === 'none' && goal !== 'muscle_gain') return 'up_none'
+  if (dir === 'up' && training === 'regular' && goal === 'muscle_gain') return 'up_regular'
+  return null
+}
