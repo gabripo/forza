@@ -1000,7 +1000,10 @@ Coach and the app ([`shared/history-import.mjs`](../shared/history-import.mjs)).
 - **Set-up wizard**: Supabase access token → choose or create a project → optional Gemini key → install.
   It uses the Supabase Management API to apply migrations (recorded like the Supabase CLI does), deploy the
   Edge Functions, close sign-ups and read the keys. No CLI, no Docker. "Update the server" reruns it after
-  a new release.
+  a new release. The same steps run without the computer: `coach/update-server.mjs` (token in
+  `SUPABASE_ACCESS_TOKEN`, keys never written or printed) and the **Update the server** GitHub workflow, after
+  each merge into `main` that changes `supabase/` and on demand; it does nothing until the repository has the
+  `SUPABASE_ACCESS_TOKEN` secret.
 - **People**: create accounts (email optional), make sign-in QR codes and printable welcome cards, fill in
   the profile so the person skips the questions, reset passwords, delete accounts.
 - **Following progress**: weight, strength per exercise, workouts with every set, steps, meals with photos,

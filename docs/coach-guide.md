@@ -375,6 +375,14 @@ Coach is for setting up, following progress and editing plans. You don't need Do
 When a new version of Forza! is out, download the ZIP again (step 1), replace the old folder, start
 Coach and click **Setup → Update the server**. Nothing is lost: the data lives in your Supabase project.
 
+**Without the computer (GitHub).** If you keep Forza! in your own GitHub repository, it can update the server by
+itself. Once: make an access token at [supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens)
+and save it in the repository under **Settings → Secrets and variables → Actions → New repository secret**, named
+`SUPABASE_ACCESS_TOKEN`. The project is read from the `VITE_SUPABASE_URL` variable the app already uses (or set the
+variable `SUPABASE_PROJECT_REF`). From then on, every change to the server merged into `main` updates it, and
+**Actions → Update the server → Run workflow** (also in the GitHub mobile app) updates it whenever you like. From
+any computer with Node.js: `SUPABASE_ACCESS_TOKEN=… node coach/update-server.mjs <project-ref>`.
+
 ## Troubleshooting
 
 | Problem | What to do |

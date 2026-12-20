@@ -399,6 +399,14 @@ Docker non serve.
 Quando esce una nuova versione, scarica di nuovo lo ZIP (punto 1), sostituisci la vecchia cartella, avvia
 Coach e clicca **Setup → Update the server**. Non si perde nulla: i dati sono nel tuo progetto Supabase.
 
+**Senza il computer (GitHub).** Se tieni Forza! in un tuo repository GitHub, può aggiornare il server da solo. Una
+volta sola: crea un token di accesso su [supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens)
+e salvalo nel repository in **Settings → Secrets and variables → Actions → New repository secret**, con il nome
+`SUPABASE_ACCESS_TOKEN`. Il progetto si legge dalla variabile `VITE_SUPABASE_URL` che l'app usa già (oppure imposta
+la variabile `SUPABASE_PROJECT_REF`). Da lì in poi, ogni modifica al server unita in `main` lo aggiorna, e
+**Actions → Update the server → Run workflow** (anche dall'app GitHub sul telefono) lo aggiorna quando vuoi. Da
+qualsiasi computer con Node.js: `SUPABASE_ACCESS_TOKEN=… node coach/update-server.mjs <project-ref>`.
+
 ## Problemi frequenti
 
 | Problema | Cosa fare |
