@@ -1351,6 +1351,16 @@ export const en = {
       high: 'Good estimate.',
     },
   },
+  quick: {
+    title: 'Just fruit, or something whole?',
+    text: 'Tick it and choose how many: no photo needed.',
+    each: '1 = {grams} g · {kcal} kcal',
+    less: 'Fewer: {name}',
+    more: 'More: {name}',
+    others: 'More foods',
+    fewer: 'Show fewer',
+    save: 'Save without a photo: {foods}',
+  },
   manual: {
     title: 'Add a meal',
     yourPlate: 'Your plate',

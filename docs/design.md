@@ -347,6 +347,12 @@ Ways to log a meal:
   on a canvas kept in memory. When the camera
   cannot be opened in the app (not allowed, or none), the camera app and the gallery are offered instead. A photo
   the browser cannot open (a format it does not read) is said so, not silently ignored.
+- **No photo for a banana**: above the camera, *Just fruit, or something whole?* lists foods had whole, each with
+  a tick box and how many (`lib/quickPick.ts`): the person's own (foods of the app's table counted in units, such
+  as an egg or a pot of yogurt, not by the spoon or the handful, ranked by how often they logged them, also from a
+  photo or by hand), then everyday fruit; four show, the rest one tap away. *Save without a photo: Banana,
+  2x Mandarin* logs them at once (`source = 'manual'`), so a plate of two mandarins and a banana costs no photo
+  and no AI call. The person's own product of a food stands for it, as with voice.
 - **Barcode**: the phone reads EAN/UPC codes (built-in `BarcodeDetector` on Android, a WebAssembly
   decoder elsewhere, served by the app itself) and looks the product up in **Open Food Facts**: free, open,
   no key, and strong on Italian and European products. This is the same source Build With Science falls

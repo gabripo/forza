@@ -1353,6 +1353,16 @@ export const it: Dict = {
       high: 'Buona stima.',
     },
   },
+  quick: {
+    title: 'Solo frutta, o qualcosa di intero?',
+    text: 'Spunta e scegli quanti: non serve la foto.',
+    each: '1 = {grams} g · {kcal} kcal',
+    less: 'Diminuisci: {name}',
+    more: 'Aumenta: {name}',
+    others: 'Altri cibi',
+    fewer: 'Mostra meno',
+    save: 'Salva senza foto: {foods}',
+  },
   manual: {
     title: 'Aggiungi un pasto',
     yourPlate: 'Il tuo piatto',
