@@ -26,6 +26,7 @@ import { copyWorkouts } from './lib/plans.mjs'
 import { deleteSession, moveWorkout, saveSession } from './lib/sessions.mjs'
 import { importWeights, previewWeights } from './lib/weights.mjs'
 import { Device, downloadAdb, findAdb } from './lib/adb.mjs'
+import { appProxy, appTarget, listenOnPort } from './lib/app-view.mjs'
 import { autoSyncSettings, autoSyncTick, saveAutoSync } from './lib/auto-sync.mjs'
 import { autostartEnabled, setAutostart } from './lib/autostart.mjs'
 import { Stop } from './lib/bws-extract.mjs'
@@ -458,11 +459,8 @@ async function saveProfile(id, body) {
   return check(await need().from('profiles').update(patch).eq('id', id).select().single())
 }
 
-/**
- * A one-time sign-in code for the person's phone (valid 24 hours, usable once). It opens the
- * Forza! app already connected to this server and signed in: no email or password to type.
- */
-async function signInCode(id) {
+/** What a sign-in code carries: this server, its public key and a one-time sign-in token for the person. */
+async function signInParams(id) {
   const db = need()
   if (!ctx.publishable) throw Object.assign(new Error('Open Setup and click "Update the server" once: Coach needs the public key for sign-in codes.'), { status: 409 })
   const { data: u, error } = await db.auth.admin.getUserById(id)
@@ -472,9 +470,55 @@ async function signInCode(id) {
   const profile = check(await db.from('profiles').select('display_name, locale').eq('id', id).maybeSingle())
   const params = new URLSearchParams({ u: ctx.url, k: ctx.publishable ?? '', t: link.data.properties.hashed_token })
   if (profile?.display_name) params.set('n', profile.display_name)
+  return { params, profile }
+}
+
+/**
+ * A one-time sign-in code for the person's phone (valid 24 hours, usable once). It opens the
+ * Forza! app already connected to this server and signed in: no email or password to type.
+ */
+async function signInCode(id) {
+  const { params, profile } = await signInParams(id)
   const url = `${ctx.appUrl}#/welcome?${params}`
   const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' })
   return { url, svg, name: profile?.display_name ?? '', locale: profile?.locale ?? 'en', expires_at: new Date(Date.now() + 24 * 3600_000).toISOString() }
+}
+
+/** The servers of the people's apps opened in this run (person id → promise of { port, server }). */
+const appViews = new Map()
+
+/**
+ * The person's Forza! app in the coach's browser, as they see and use it, at an address of its own (lib/app-view.mjs).
+ * The first time (or with `signIn`) the address carries a one-time sign-in for them; then it stays signed in.
+ */
+async function appView(id, body) {
+  const { data: u, error } = await need().auth.admin.getUserById(id)
+  if (error || !u?.user) throw Object.assign(new Error('No such person'), { status: 404 })
+  const views = { ...((await getConfig()).appViews ?? {}) }
+  if (!appViews.has(id)) {
+    // Kept as a promise at once: two quick clicks share one server.
+    const others = [...appViews.values()]
+    appViews.set(
+      id,
+      (async () => {
+        const server = appProxy(() => ctx?.appUrl ?? DEFAULT_APP_URL)
+        const taken = new Set(Object.entries(views).filter(([k]) => k !== id).map(([, v]) => v.port))
+        for (const v of await Promise.allSettled(others)) if (v.status === 'fulfilled') taken.add(v.value.port)
+        return { server, port: await listenOnPort(server, views[id]?.port, taken) }
+      })(),
+    )
+  }
+  const view = await appViews.get(id).catch((e) => {
+    appViews.delete(id)
+    throw e
+  })
+  // A new address is a new place, with no sign-in yet.
+  const signIn = Boolean(body.signIn) || views[id]?.port !== view.port || !views[id]?.signedAt
+  const plain = `http://127.0.0.1:${view.port}${appTarget(ctx.appUrl).path}`
+  const url = signIn ? `${plain}#/welcome?${(await signInParams(id)).params}` : plain
+  const latest = (await getConfig()).appViews ?? {}
+  await setConfig({ appViews: { ...latest, [id]: { port: view.port, signedAt: signIn ? new Date().toISOString() : views[id].signedAt } } })
+  return { url, plain, signIn }
 }
 
 async function createUser(body) {
@@ -773,6 +817,7 @@ const routes = [
   ['GET', /^\/api\/users\/([\w-]+)\/alerts$/, (m) => alertsOf(m[1])],
   ['PUT', /^\/api\/users\/([\w-]+)\/profile$/, (m, body) => saveProfile(m[1], body)],
   ['POST', /^\/api\/users\/([\w-]+)\/signin-code$/, (m) => signInCode(m[1])],
+  ['POST', /^\/api\/users\/([\w-]+)\/app-view$/, (m, body) => appView(m[1], body)],
   [
     'POST',
     /^\/api\/users\/([\w-]+)\/password$/,
@@ -950,8 +995,8 @@ const server = createServer(async (req, res) => {
     res
       .writeHead(200, {
         'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
-        // The app is framed for the lesson and tip previews.
-        'content-security-policy': `default-src 'self'; img-src 'self' data: blob: https: http://127.0.0.1:54321; media-src 'self' blob: https: http://127.0.0.1:54321; connect-src 'self'; style-src 'self' 'unsafe-inline'; frame-src ${appOrigin()}`,
+        // The app is framed for the lesson and tip previews, and each person's app (their own port) on its tab.
+        'content-security-policy': `default-src 'self'; img-src 'self' data: blob: https: http://127.0.0.1:54321; media-src 'self' blob: https: http://127.0.0.1:54321; connect-src 'self'; style-src 'self' 'unsafe-inline'; frame-src ${appOrigin()} http://127.0.0.1:*`,
       })
       .end(content)
   } catch (e) {

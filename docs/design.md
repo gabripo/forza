@@ -90,6 +90,13 @@ imports, plan editing) happens in **Forza! Coach**, on the coach's computer.
 - **iPhone**: a home-screen web app keeps its own storage, separate from Safari, so on iPhone the person
   installs the app first and scans the code from inside it ("Scan my code" uses the camera in the app).
 - The QR scanner is the same component as the food barcode scanner.
+- **The coach sees a person's app as they do** (Coach → *Their app*). A browser keeps one sign-in per origin, so
+  opened at the app's usual address it would replace the coach's own. Coach gives each person a port of their own on
+  this computer (`http://127.0.0.1:4601/forza/`, …, kept in Coach's settings so the sign-in stays) where it hands out
+  the app's files fetched from the app's address (`lib/app-view.mjs`: GET only, only the app's folder, only requests
+  addressed to 127.0.0.1 or localhost). The first time, the address carries a one-time sign-in code as for a phone;
+  it counts as the person's sign-in and replaces a code made for them and not used yet. Coach shows it in a frame
+  (its page allows frames from `http://127.0.0.1:*`) or in a tab of its own.
 
 ## Security
 

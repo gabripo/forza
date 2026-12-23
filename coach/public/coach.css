@@ -645,3 +645,16 @@ details.how ol {
 tr.hit td {
   background: var(--good-soft, #e6f4ea);
 }
+/* A person's app on the "Their app" tab: about the size of a phone. */
+.app-phone {
+  max-width: 420px;
+  margin: 0 auto 16px;
+}
+.app-phone iframe {
+  display: block;
+  width: 100%;
+  height: min(860px, calc(100vh - 120px));
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: #fff;
+}

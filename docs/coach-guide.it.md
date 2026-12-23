@@ -105,6 +105,14 @@ impostazioni di accesso. Quando compare **Forza! is ready**, la configurazione �
 Ogni codice funziona **una sola volta**, per **24 ore**. Creane uno nuovo quando serve (telefono nuovo,
 reset). L'accesso resta attivo: nessuna password da ricordare.
 
+**Vedere la sua app come la vede la persona.** In Coach, **People → (la persona) → Their app** mostra Forza! con
+l'accesso di quella persona, in un riquadro grande come un telefono (oppure **Open in a new tab**): le stesse
+schermate, e funziona, quindi quello che registri o cambi lì è nella sua app, anche sul suo telefono. L'app di ogni
+persona ha un indirizzo suo su questo computer, così il tuo Forza! e quello di tutti gli altri restano collegati come
+sono. La prima volta tocca **Inizia** nell'app: conta come un accesso di quella persona, e un codice di accesso creato
+per lei e non ancora usato smette di funzionare (creane uno nuovo se le serve ancora). Poi l'accesso resta; se un
+giorno chiede un codice, clicca **Asks for a code? Sign in again**.
+
 **Coach di famiglia.** Chi cucina per tutti, o aiuta una persona che non registra i pasti, può registrarli per gli
 altri nell'app. La persona si sceglie in **People → Family coach** (una alla volta, oppure **Nobody**). Quando aggiunge
 un pasto (foto, voce o a mano), l'app chiede **Di chi è questo pasto?**: un pasto per un'altra persona va nel suo

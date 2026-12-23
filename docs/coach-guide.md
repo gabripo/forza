@@ -104,6 +104,13 @@ sign-in settings. When it says **Forza! is ready**, the set-up is over.
 Each code works **once**, for **24 hours**. Make a new one whenever needed (a new phone, a reset).
 They stay signed in: no password to remember.
 
+**See their app as they do.** In Coach, **People → (the person) → Their app** shows Forza! signed in as them, in a
+phone-sized frame (or **Open in a new tab**): the same screens, and it works, so what you log or change there is in
+their app on their phone too. Each person's app has an address of its own on this computer, so your own Forza! and
+everyone else's stay signed in as they are. The first time, tap **Start** in the app: that counts as a sign-in for
+them, and a sign-in code made for them and not used yet stops working (make a new one if they still need it). After
+that it stays signed in; if it ever asks for a code, click **Asks for a code? Sign in again**.
+
 **Family coach.** Someone who cooks for everyone, or helps a person who does not log, can log meals for the others
 in the app. Choose them in **People → Family coach** (one person at a time, or **Nobody**). When they add a meal
 (photo, voice or by hand), the app asks **Whose meal is it?**: a meal for someone else goes into that person's food
