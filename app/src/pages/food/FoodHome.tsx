@@ -9,7 +9,7 @@ import { CopiedNotice } from '../../components/CopyMeal'
 import { EatenShare } from '../../components/EatenShare'
 import { DayEvaluationCard, DayQuestionCard } from '../../components/DayCards'
 import { EnergyExplainer } from '../../components/EnergyExplainer'
-import { LoggedForCard, type LoggedFor } from '../../components/LogFor'
+import { forgetLogFor, LoggedForCard, type LoggedFor } from '../../components/LogFor'
 import { MealAnomalyCards } from '../../components/MealAnomalies'
 import { MealBreakdown } from '../../components/MealBreakdown'
 import { MealSheet, ShareMealSheet } from '../../components/MealSheets'
@@ -46,6 +46,7 @@ export function FoodHome() {
   const navState = useLocation().state as { logged?: boolean; loggedIds?: string[]; offset?: number; loggedFor?: LoggedFor } | null
   const justLogged = Boolean(navState?.logged)
   const { energy, food, weights, notes, loading, reload } = useEnergy()
+  useEffect(forgetLogFor, [])
   // More than two days over the target: the lighter days that pay it back.
   const payback = usePayback(profile, food, energy?.targets ?? null)
   // Home's "Copy a meal" opens yesterday, where every meal can be copied to today.
@@ -144,7 +145,7 @@ export function FoodHome() {
     <div className="grid gap-4">
       <PageHeader title={t('food.title')} subtitle={t(`goal.${goal}`)} />
 
-      {/* The family coach logged a meal for someone: where it went, and a way back. */}
+      {/* A meal logged for someone else: where it went, and a way back. */}
       {navState?.loggedFor ? <LoggedForCard logged={navState.loggedFor} /> : null}
       {/* Right after logging: what the next meal could be, before anything else. */}
       {justLogged && offset === 0 ? <NextMealCard food={food} targets={tg} justLogged /> : null}

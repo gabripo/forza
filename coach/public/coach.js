@@ -212,15 +212,15 @@ function recalView() {
   </div>`
 }
 
-/** The family coach: one person who logs meals in the app for the others too. */
+/** The family coach: one person who, in the app, can change anyone's meals and sees everyone's alerts. */
 function familyCoachCard() {
   const f = state.family
   if (!f || state.users.length < 2) return ''
   if (!f.supported) return '<div class="card"><h2>Family coach</h2><p class="muted small">Update the server first (Setup → Update the server) to choose one.</p></div>'
   const people = state.users.filter((u) => u.profile)
   return `<div class="card"><h2>Family coach</h2>
-    <label class="field">Logs meals in the app for the others too<select id="family-coach"><option value="">Nobody</option>${people.map((u) => `<option value="${esc(u.id)}"${u.id === f.coach_id ? ' selected' : ''}>${esc(u.profile.display_name || u.email)}</option>`).join('')}</select></label>
-    <p class="muted small">When they add a meal, the app asks whose it is. They can change or delete only the meals they logged for someone; the others see those meals as their own, marked "Logged by".</p></div>`
+    <label class="field">Looks after everyone’s food in the app<select id="family-coach"><option value="">Nobody</option>${people.map((u) => `<option value="${esc(u.id)}"${u.id === f.coach_id ? ' selected' : ''}>${esc(u.profile.display_name || u.email)}</option>`).join('')}</select></label>
+    <p class="muted small">On their phone they can correct anyone's meals, and see everyone's alerts and weight in kilograms. Logging a meal for someone else, or pasting one, needs no coach: everyone in the family can, and it shows there as "Logged by".</p></div>`
 }
 
 function detailView() {

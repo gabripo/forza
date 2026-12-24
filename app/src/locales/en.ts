@@ -914,6 +914,7 @@ export const en = {
     namesOriginal: 'Show the names as logged',
     namesTranslated: 'Show the names translated',
     everyoneSees: 'Everyone in the family sees everyone’s calories and meals here.',
+    everyoneLogs: 'Everyone sees everyone’s calories and meals here, and can log, copy and paste meals for the others.',
   },
   camera: {
     take: 'Take the photo',

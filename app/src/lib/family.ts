@@ -5,8 +5,9 @@ import { proteinByDay, proteinStreak } from './protein'
 import { targetOn } from './weekBars'
 
 /**
- * Whether this person is the family coach (chosen in Forza! Coach): null while it is not known yet. Only the family
- * coach has the family overview on Home and can log meals for the others.
+ * Whether this person is the family coach (chosen in Forza! Coach): null while it is not known yet. Everyone sees
+ * the family and can log meals for the others; only the family coach changes anyone's meals, and sees the
+ * alerts.
  */
 export function useIsFamilyCoach(): boolean | null {
   const { session } = useApp()

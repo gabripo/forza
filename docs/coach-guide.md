@@ -111,24 +111,29 @@ everyone else's stay signed in as they are. The first time, tap **Start** in the
 them, and a sign-in code made for them and not used yet stops working (make a new one if they still need it). After
 that it stays signed in; if it ever asks for a code, click **Asks for a code? Sign in again**.
 
-**Family coach.** Someone who cooks for everyone, or helps a person who does not log, can log meals for the others
-in the app. Choose them in **People → Family coach** (one person at a time, or **Nobody**). When they add a meal
-(photo, voice or by hand), the app asks **Whose meal is it?**: a meal for someone else goes into that person's food
-log, marked "Logged by …", and their app scores it against their own target. Right after saving, **Undo** takes it
-back out. The family coach can change or delete only the meals they logged for someone. On Home they also have
-**Your family today**: everyone's calories against their target, and behind it a page with each person's daily
-targets and meals, day by day, with each meal's macros and **+ Meal** to log one for them. Tapping a meal shows
-its foods, and **Change the foods** lets the family coach correct amounts or foods; that person's app then scores it
-again. Meals from another app (Build With Science) are changed there. **Copy this meal** keeps a whole meal (all its
-parts) on the phone; **Paste** under anyone (on the day shown, even another day) puts it into their food log, as the
-same or another meal of the day and at a portion (50–150%), then **Change the amounts** sets what they really ate,
-and **Undo** takes it back out. A pasted meal is a plain meal logged by hand: no sync ever replaces or deletes it, and
-a meal synced from another app is never pasted back into its own person's log.
+**Logging for someone else.** Everyone in the family can log a meal for the others in the app: whoever cooks, or
+is at the table with someone who does not log. When they add a meal (photo, voice or by hand), the app asks **Whose
+meal is it?**: a meal for someone else goes into that person's food log, marked "Logged by …", and their app scores
+it against their own target. Right after saving, **Undo** takes it back out. On the family page, **+ Meal** under
+someone logs one for them on the day shown, and a meal opened there has **Change the foods** for whoever logged it.
+The person can change or delete it too, like any meal of theirs. Needs the server updated (Setup → Update the
+server); until then only the family coach can.
 
-**Everyone sees the family.** The page (and **Your family today** on Home) is open to everyone in the family,
-read-only: each person's calories, macros and meals, day by day, and with **Week** everyone's week in bars (one bar
-a day, green on target, red over it; then protein, carbs and fat on average against their targets). Logging,
-changing, copying and pasting stay with the family coach.
+**Copy and paste a meal.** Also for everyone: open a meal on the family page, and **Copy this meal** keeps the whole of
+it (all its parts) on the phone. **Paste** under anyone (on the day shown, even another day) puts it into their food
+log, as the same or another meal of the day and at a portion (50–150%); then **Change the amounts** sets what they
+really ate, and **Undo** takes it back out. A pasted meal is a plain meal logged by hand, marked "Logged by …" when it
+is someone else's: no sync ever replaces or deletes it, and a meal synced from another app is never pasted back into
+its own person's log.
+
+**Family coach.** One person can do more: choose them in **People → Family coach** (or **Nobody**). On the family
+page they can open anyone's meal and **Change the foods** in it, not only in those they logged; that person's app then
+scores it again. Meals from another app (Build With Science) are changed there.
+
+**Everyone sees the family.** The page (and **Your family today** on Home) is open to everyone in the family:
+each person's calories, macros and meals, day by day, and with **Week** everyone's week in bars (one bar
+a day, green on target, red over it; then protein, carbs and fat on average against their targets). Changing meals
+others logged for themselves stays with the family coach.
 With **Weight**, everyone sees how everyone's weight is moving over 12 weeks: the whole family on one chart (each
 line is the change in % from that person's first week, so everyone compares whatever they weigh), then each person's
 line and a few words (going down as planned, steady, going up…), never a weight. Under each line, a note puts the

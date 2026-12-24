@@ -1,7 +1,7 @@
 import { CheckCircle2, Undo2, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useApp } from '../lib/auth'
-import { deleteFood, getFamilyCoach, getFamilyPeople } from '../lib/data'
+import { canLogForFamily, deleteFood, getFamilyPeople } from '../lib/data'
 import { useI18n } from '../lib/i18n'
 import type { FoodLog } from '../lib/types'
 import { Button, Card, cx } from './ui'
@@ -23,6 +23,9 @@ const write = (id: string | null) => {
   }
 }
 
+/** Back on Home or the Food page: a choice made for a meal never saved does not wait for the next one. */
+export const forgetLogFor = () => write(null)
+
 /** Where the Food page goes after a meal logged for someone else: what it was, to undo it. */
 export interface LoggedFor {
   id: string
@@ -32,10 +35,10 @@ export interface LoggedFor {
 }
 
 /**
- * For the family coach (chosen in Forza! Coach): whose meal this is. Their own unless they choose someone; then the
- * meal goes into that person's food log, marked as logged by the coach, and that person's app scores it against
- * their own target. The choice holds while moving between the ways to log (photo, voice, by hand) until the meal is
- * saved. For everyone else, nothing changes.
+ * Whose meal this is, for everyone in the family: their own unless they choose someone; then the meal goes into that
+ * person's food log, marked with who logged it, and that person's app scores it against their own target. The choice
+ * holds while moving between the ways to log (photo, voice, by hand) until the meal is saved, or they go back to Home
+ * or the Food page without saving it.
  */
 export function useLogFor() {
   const { session, profile } = useApp()
@@ -45,8 +48,8 @@ export function useLogFor() {
   useEffect(() => {
     if (!me) return
     let alive = true
-    void getFamilyCoach()
-      .then(async (coach) => (coach === me ? getFamilyPeople(me) : []))
+    void canLogForFamily(me)
+      .then(async (can) => (can ? getFamilyPeople(me) : []))
       .then((list) => alive && setPeople(list))
       .catch(() => {})
     return () => {
@@ -55,9 +58,9 @@ export function useLogFor() {
   }, [me])
   const person = people.find((p) => p.id === forId) ?? null
   return {
-    /** The others, when this person is the family coach; empty otherwise. */
+    /** The others in the family, to log for; empty when there is nobody else, or this person cannot. */
     people,
-    /** Whose meal it is when not the coach's own. */
+    /** Whose meal it is when not this person's own. */
     person,
     choose(id: string | null) {
       write(id)
@@ -108,7 +111,7 @@ export function LoggedForCard({ logged }: { logged: LoggedFor }) {
   )
 }
 
-/** "Whose meal is it?": the coach, or someone of the family. Shown to the family coach only. */
+/** "Whose meal is it?": mine, or someone of the family's. Not shown to someone alone in it. */
 export function LogForPicker({ logFor }: { logFor: LogFor }) {
   const { t } = useI18n()
   if (!logFor.people.length) return null

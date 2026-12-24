@@ -558,6 +558,18 @@ went, with **Undo**. One extra rule on `food_logs` lets the coach read, change a
 logged for someone, and only while they are the coach (`is_family_coach()`): the others' own meals stay theirs.
 Because of it, the app asks for the person's own meals by `user_id` instead of relying on the rules alone.
 
+**Everyone logs for the others.** Since `20261224000001_everyone_logs_for_family.sql` logging for someone is not the
+coach's alone: `can_log_for_family()` (the coach, or anyone signed in with a profile set up) takes the place of
+`is_family_coach()` in the rule on `food_logs`, in the one for photos (now only into the folder of someone in the
+family) and in `remember_foods_for()`. The mark stays compulsory: a row for someone else is accepted only with
+`logged_by` = the caller, who can read, change and delete those rows and no others. `family_change_meal()`
+accepts whoever logged the meal as well as the coach, so a wrong amount can be put right; `family_meal()` reads any
+meal, to copy it. The
+app asks `can_log_for_family()` before showing "Whose meal is it?" and **+ Meal**; where the server does not have it
+yet, only the coach gets them. A person chosen but not saved is forgotten on Home and on the Food page, so that the
+next meal is one's own again. Copy and paste is for everyone too. Changing meals others logged themselves, the alerts
+and the kilograms stay with the coach.
+
 **The family at a glance (family coach only).** On the coach's Home, **Your family today** has one line per person:
 calories eaten against their target, and how many meals. It opens **Your family**: day by day (back four weeks),
 a card per person (the coach first) with the calories and the three macros against the targets, and the meals
@@ -578,8 +590,8 @@ the shared Home list (`coach: true`), shown and listed in "Arrange the Home page
 the family coach: the family page and **Your family today** on Home are for everyone, read-only. `family_week` gives,
 per person, the targets of the week (and the last one kept before it) and each meal's calories and macros, light;
 the phone makes the days in its own time zone. `family_meal()`, `family_change_meal()` and the rules on `food_logs`
-do not change: logging for someone, changing their meals and pasting stay with the coach. Nothing writes, so no
-sync is touched.
+do not change there (logging for someone was opened to everyone later, see above). Nothing writes, so no sync is
+touched.
 
 **The family's weight, without weights.** **Your family → Weight** shows, for everyone, the shape of their weight
 trend over the last 12 weeks and a few words (going down / steady / going up, as planned or against the goal, from
@@ -641,11 +653,12 @@ aim is one small act in the real world. Every card is the person's own, can be t
 - *Cheers from the coach.* After 3 days in a row on protein, a badge shows next to the person in the family, and
   the family coach's Home suggests telling them today (praise from someone close lands best), once per run.
 
-**Copy and paste a meal (family coach only).** In an opened meal, **Copy this meal** reads every part in full through
-`family_meal()` and keeps it in `sessionStorage` (`forza.mealClipboard`, this phone only, until put away). Each
+**Copy and paste a meal.** For everyone in the family who can log for the others (`can_log_for_family()`). In an opened meal, **Copy this meal** reads every part in full through
+`family_meal()` (without its photo, AI notes and scores for whoever is not its person, its logger or the coach) and
+keeps it in `sessionStorage` (`forza.mealClipboard`, this phone only, until put away). Each
 person's card then has **Paste**: the meal of the day (the copied one by default) and a portion (50–150%), into the
 day shown, at that meal's usual time (never after now). The rows are inserted by the app under the rules already on
-`food_logs` (own meals, or `logged_by` = the coach for someone else, as when the coach logs a meal for them):
+`food_logs` (own meals, or `logged_by` = whoever pastes, for someone else, as for any meal logged for them):
 `source = 'manual'`, no photo, no `shared_by`/`shared_from`, score cleared for that person's app. So neither the
 Health Connect nor the Build With Science sync, which only replace or delete `health_connect` and `import` rows, ever
 touches them; a synced part is left out when pasting into its own person's log (it would count twice). Then

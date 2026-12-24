@@ -916,6 +916,7 @@ export const it: Dict = {
     namesOriginal: 'Mostra i nomi originali',
     namesTranslated: 'Mostra i nomi tradotti',
     everyoneSees: 'Qui tutti in famiglia vedono le calorie e i pasti di tutti.',
+    everyoneLogs: 'Qui tutti vedono le calorie e i pasti di tutti, e possono registrare, copiare e incollare pasti per gli altri.',
   },
   camera: {
     take: 'Scatta la foto',

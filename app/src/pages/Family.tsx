@@ -25,11 +25,12 @@ type FamilyMeal = FamilyMember['meals'][number]
 const PORTIONS = [0.5, 0.75, 1, 1.25, 1.5]
 
 /**
- * The family at a glance, for the family coach only: day by day, each person's daily targets and what they logged,
+ * The family at a glance, for everyone in it: day by day, each person's daily targets and what they logged,
  * meal by meal, with each meal's macros. Kept short for a phone; Forza! Coach on the computer has everything else. A
  * meal opens to show its foods and to change them; a meal can be logged for anyone, on the day shown. A whole meal can
  * be copied and pasted into anyone's log (their own, the coach's, on any day shown), then its amounts changed.
- * Everyone in the family sees the page, read-only: logging, changing, copying and pasting are the coach's. The week
+ * Everyone in the family can log a meal for anyone, copy and paste meals, and correct those they logged or pasted;
+ * changing the meals others logged themselves is the family coach's. The week
  * shows everyone's calories day by day and macros on average, in bars.
  */
 export function Family() {
@@ -63,6 +64,9 @@ export function Family() {
   const [pasteTo, setPasteTo] = useState<FamilyMember | null>(null)
   const [pasted, setPasted] = useState<{ person: string; name: string; meal: Meal; ids: string[]; kcal: number; day: string } | null>(null)
   const [undoing, setUndoing] = useState(false)
+
+  // Logging, copying and pasting are for everyone (only for the coach, on a server not updated yet).
+  const canLog = coach || logFor.people.length > 0
 
   if (coach === null) return <Loading />
 
@@ -168,7 +172,7 @@ export function Family() {
         </button>
       </div>
       {error ? <p className="rounded-2xl bg-danger-soft p-3">{t('family.failed')}</p> : null}
-      {!coach ? null : pasted ? (
+      {!canLog ? null : pasted ? (
         <Card tone="leaf">
           <p className="font-semibold">{t('mealPaste.done', { meal: t(`meal.${pasted.meal}`), name: pasted.name, kcal: num(pasted.kcal) })}</p>
           <p className="mt-1 text-sm text-ink-2">{t('mealPaste.doneHint')}</p>
@@ -204,24 +208,29 @@ export function Family() {
           day={day}
           run={runs.get(p.id) ?? 0}
           onAlerts={coach ? () => navigate(`/family/alerts/${p.id}`) : undefined}
-          onAdd={coach ? () => addFor(p) : undefined}
+          onAdd={canLog ? () => addFor(p) : undefined}
           onOpen={(meal) => setOpened({ person: p.id, meal })}
-          copied={coach && clipboard.copied && pastable(clipboard.copied, p.id).length ? clipboard.copied : null}
+          copied={canLog && clipboard.copied && pastable(clipboard.copied, p.id).length ? clipboard.copied : null}
           onPaste={() => {
             setPasted(null)
             setPasteTo(p)
           }}
         />
       ))}
-      <p className="text-center text-xs text-ink-3">{t('family.everyoneSees')}</p>
+      <p className="text-center text-xs text-ink-3">{t(canLog ? 'family.everyoneLogs' : 'family.everyoneSees')}</p>
       </>
       )}
       <Sheet open={Boolean(opened && openedPerson)} onClose={() => setOpened(null)} title={opened && openedPerson ? t('family.mealOf', { meal: t(`meal.${opened.meal}`), name: openedPerson.name }) : ''}>
         {opened && openedPerson ? (
           <div className="grid gap-3">
-            {/* Changing and copying are the family coach's: everyone else only looks. */}
-            <MealFoods logs={openedLogs} translate={openedPerson.id !== me} onChange={coach ? (id) => navigate(`/food/edit/${id}`, { state: { back: '/family' } }) : undefined} />
-            {coach && openedLogs.length ? (
+            {/* Everyone copies; changing is the family coach's, but for the meals this person had or logged. */}
+            <MealFoods
+              logs={openedLogs}
+              translate={openedPerson.id !== me}
+              canChange={(l) => coach || openedPerson.id === me || l.logged_by === me}
+              onChange={(id) => navigate(`/food/edit/${id}`, { state: { back: '/family' } })}
+            />
+            {canLog && openedLogs.length ? (
               <Button variant="secondary" onClick={() => void copyOpened()} loading={copying}>
                 <Copy className="size-5" aria-hidden /> {t('mealPaste.copy')}
               </Button>
@@ -385,7 +394,7 @@ function MacroLine({ values }: { values: { protein_g: number; carbs_g: number; f
  * One meal of someone, opened: each part logged (a plate, a recipe portion…) with its foods, calories and macros, and
  * the way to change its foods and amounts. Meals from another app are changed there.
  */
-function MealFoods({ logs, translate, onChange }: { logs: FamilyMeal[]; translate: boolean; onChange?: (id: string) => void }) {
+function MealFoods({ logs, translate, canChange, onChange }: { logs: FamilyMeal[]; translate: boolean; canChange: (log: FamilyMeal) => boolean; onChange: (id: string) => void }) {
   const { t, num } = useI18n()
   const [original, setOriginal] = useState(false)
   const food = useFoodNames(
@@ -425,7 +434,7 @@ function MealFoods({ logs, translate, onChange }: { logs: FamilyMeal[]; translat
           ) : null}
           {isSynced(log) ? (
             <p className="mt-2 text-sm text-ink-3">{t('food.syncedFrom', { app: log.origin || 'Health Connect' })}</p>
-          ) : onChange ? (
+          ) : canChange(log) ? (
             <Button size="sm" className="mt-2" onClick={() => onChange(log.id)}>
               <Pencil className="size-4" aria-hidden /> {t('family.change')}
             </Button>

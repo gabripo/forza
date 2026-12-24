@@ -67,9 +67,10 @@ export function FoodManual() {
       setMeal(log.meal)
     }
     if (found) start(found)
-    // Someone else's meal (for the family coach): read through the family's own function.
-    else if (energy) void getFoodLog(editId).then((log) => log ?? getFamilyMeal(editId)).then(start, () => start(null))
-  }, [editId, editing, food, energy, setMeal])
+    // Someone else's meal (the family coach's to change, or one logged for them): read through the family's own
+    // function, which says whose it is.
+    else if (energy) void getFoodLog(editId).then((log) => (log && log.user_id === session?.user.id ? log : getFamilyMeal(editId))).then(start, () => start(null))
+  }, [editId, editing, food, energy, session, setMeal])
   const [scanning, setScanning] = useState(params.get('scan') === '1')
   const [looking, setLooking] = useState(false)
   const [product, setProduct] = useState<Product | null>(null)
@@ -133,7 +134,7 @@ export function FoodManual() {
     )
   }
   const totals = sumItems(items)
-  // A meal of someone else in the family, changed by the family coach: their app works out its score.
+  // A meal of someone else in the family, changed by the family coach or by whoever logged it: their app works out its score.
   const forOther = Boolean(editing?.user_id && session && editing.user_id !== session.user.id)
   const processed = items.some((i) => i.processed || (i.foodId && PROCESSED_FOODS.has(i.foodId)))
 
