@@ -121,6 +121,13 @@ che ha mangiato davvero, e **Annulla** lo toglie. Un pasto incollato è un norma
 sincronizzazione lo sostituisce o lo cancella, e un pasto sincronizzato da un'altra app non si incolla mai di nuovo
 nel diario della sua stessa persona.
 
+**Registra solo il coach della famiglia.** In fondo alla pagina **Cibo** del coach della famiglia, **Chi registra il
+proprio cibo** ha un interruttore per ogni persona: **Registra da sé** o **Solo tu**. Con **Solo tu**, i pasti di
+quella persona li aggiunge il coach della famiglia (dalla pagina della famiglia, come sopra) e nessun altro: la sua
+app mostra cibo, obiettivi e giornata in sola lettura, senza i modi per registrare, cambiare, copiare o condividere
+pasti nel suo diario, e i pasti da altre app (Connessione Salute, Apple Salute, Build With Science) non arrivano più.
+Non si cancella nulla; si può riattivare quando vuoi.
+
 **Tutti vedono la famiglia.** La pagina (e **La tua famiglia oggi** in Home) è aperta a tutti in famiglia, in sola
 lettura: calorie, macronutrienti e pasti di ognuno, giorno per giorno, e con **Settimana** la settimana di tutti a
 barre (una barra al giorno, verde nell'obiettivo, rossa sopra; poi proteine, carboidrati e grassi in media rispetto

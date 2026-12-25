@@ -118,6 +118,12 @@ same or another meal of the day and at a portion (50–150%), then **Change the 
 and **Undo** takes it back out. A pasted meal is a plain meal logged by hand: no sync ever replaces or deletes it, and
 a meal synced from another app is never pasted back into its own person's log.
 
+**Only the family coach logs.** At the bottom of the family coach's **Food** page, **Who logs their own food** has
+a switch for each person: **Logs their food** or **Only you log**. With **Only you log**, the family coach adds that
+person's meals (from the family page, as above) and nobody else can: their app shows their food, targets and day
+read-only, without the ways to log, change, copy or share meals into their log, and meals from other apps (Health
+Connect, Apple Health, Build With Science) stop coming in. Nothing is deleted; switch it back at any time.
+
 **Everyone sees the family.** The page (and **Your family today** on Home) is open to everyone in the family,
 read-only: each person's calories, macros and meals, day by day, and with **Week** everyone's week in bars (one bar
 a day, green on target, red over it; then protein, carbs and fat on average against their targets). Logging,

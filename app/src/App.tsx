@@ -1,4 +1,5 @@
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { FoodLoggingOffPage } from './components/FoodLogging'
 import { Layout } from './components/Layout'
 import { Loading } from './components/ui'
 import { AppProvider, useApp } from './lib/auth'
@@ -41,6 +42,13 @@ import { TrainHome } from './pages/train/TrainHome'
 import { WorkoutEditor } from './pages/train/WorkoutEditor'
 import { Weights } from './pages/Weights'
 import { Welcome } from './pages/Welcome'
+import type { ReactNode } from 'react'
+
+/** The pages that add or change food: not for someone whose food logging the family coach turned off. */
+function CanLog({ children }: { children: ReactNode }) {
+  const { profile } = useApp()
+  return profile?.food_logging_off ? <FoodLoggingOffPage /> : children
+}
 
 function Gate() {
   const { session, profile, loading } = useApp()
@@ -78,15 +86,15 @@ function Gate() {
         <Route path="check/dashboard" element={<ProgressDashboard />} />
         <Route path="check/energy" element={<EnergyTrend />} />
         <Route path="food" element={<FoodHome />} />
-        <Route path="food/snap" element={<FoodSnap />} />
-        <Route path="food/voice" element={<FoodVoice />} />
-        <Route path="food/add" element={<FoodManual />} />
-        <Route path="food/edit/:id" element={<FoodManual key="edit" />} />
+        <Route path="food/snap" element={<CanLog><FoodSnap /></CanLog>} />
+        <Route path="food/voice" element={<CanLog><FoodVoice /></CanLog>} />
+        <Route path="food/add" element={<CanLog><FoodManual /></CanLog>} />
+        <Route path="food/edit/:id" element={<CanLog><FoodManual key="edit" /></CanLog>} />
         <Route path="food/recipes" element={<Recipes />} />
         <Route path="food/recipes/new" element={<RecipeEditor />} />
         <Route path="food/recipes/:id" element={<RecipeEditor />} />
-        <Route path="food/menu" element={<MenuPick />} />
-        <Route path="food/build" element={<FoodBuild />} />
+        <Route path="food/menu" element={<CanLog><MenuPick /></CanLog>} />
+        <Route path="food/build" element={<CanLog><FoodBuild /></CanLog>} />
         <Route path="food/groceries" element={<FoodGroceries />} />
         <Route path="learn" element={<LearnHome />} />
         <Route path="learn/points-quiz" element={<PointsQuiz />} />

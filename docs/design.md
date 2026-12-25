@@ -545,6 +545,18 @@ went, with **Undo**. One extra rule on `food_logs` lets the coach read, change a
 logged for someone, and only while they are the coach (`is_family_coach()`): the others' own meals stay theirs.
 Because of it, the app asks for the person's own meals by `user_id` instead of relying on the rules alone.
 
+**Only the family coach logs (food logging off).** At the bottom of the coach's Food page, **Who logs their own
+food** turns `profiles.food_logging_off` on or off for each other person (`family_food_logging()` lists them,
+`set_food_logging()` changes it; both family coach only, never for the coach). A trigger on `profiles` keeps anyone
+else from changing the flag (the person's own profile update included), and a trigger on `food_logs`
+(`food_logs_logging_off`) refuses every insert, change or delete of that person's meals made from the app by anyone
+but the family coach, security definer functions included; only the scores worked out on the phone and the
+"looked at" mark may still be saved. Writes without a signed-in person (Forza! Coach, server functions, account
+deletion) are not touched; `health-ingest` and `bws-ingest` skip the person's meals instead. `family_people()`
+leaves them out of "Share with" for everyone but the coach. The app hides the ways to log (Home's log buttons,
+copy, the cards that lead to logging, edit and delete) and shows "Your family coach logs your meals"; the logging
+pages show the same if opened anyway.
+
 **The family at a glance (family coach only).** On the coach's Home, **Your family today** has one line per person:
 calories eaten against their target, and how many meals. It opens **Your family**: day by day (back four weeks),
 a card per person (the coach first) with the calories and the three macros against the targets, and the meals

@@ -2034,6 +2034,17 @@ export const en = {
     and4: 'Confirm. Done!',
     loginOnce: 'After installing, sign in once inside the installed app: it will remember you.',
   },
+  foodLogging: {
+    title: 'Who logs their own food',
+    intro: 'Turn it off for someone and only you add their meals, from the family page. They still see what they ate, their targets and their day.',
+    on: 'Logs their food',
+    off: 'Only you log',
+    note: 'Meals from other apps (Health Connect, Apple Health, Build With Science) stop coming in while it is off. Nothing is deleted, and it can be turned back on at any time.',
+    failed: 'Could not change it. Check the connection and try again.',
+    offTitle: 'Your family coach logs your meals',
+    offText: 'You can see what you ate, your targets and your day; adding or changing meals is up to your family coach.',
+    back: 'Back to Food',
+  },
 }
 
 export type Dict = typeof en

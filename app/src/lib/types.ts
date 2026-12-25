@@ -56,6 +56,8 @@ export interface Profile {
   home_hidden?: string[] | null
   /** "Energy and weight in detail": a page with the energy used and the weight trend week by week. */
   show_energy_trend?: boolean
+  /** Food logging turned off by the family coach: only the coach adds this person's meals; the app shows them read-only. */
+  food_logging_off?: boolean
   /** Shown on the family challenge board. */
   challenge_opt_in: boolean
   /** Build With Science workouts are synced by Forza! Coach. */

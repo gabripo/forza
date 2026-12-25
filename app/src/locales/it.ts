@@ -2036,4 +2036,15 @@ export const it: Dict = {
     and4: 'Conferma. Fatto!',
     loginOnce: 'Dopo l’installazione, accedi una volta dentro l’app installata: si ricorderà di te.',
   },
+  foodLogging: {
+    title: 'Chi registra il proprio cibo',
+    intro: 'Se lo disattivi per qualcuno, solo tu aggiungi i suoi pasti, dalla pagina della famiglia. Continua a vedere cosa ha mangiato, i suoi obiettivi e la sua giornata.',
+    on: 'Registra da sé',
+    off: 'Solo tu',
+    note: 'Finché è disattivato, i pasti da altre app (Connessione Salute, Apple Salute, Build With Science) non arrivano più. Non si cancella nulla e si può riattivare quando vuoi.',
+    failed: 'Non è stato possibile cambiarlo. Controlla la connessione e riprova.',
+    offTitle: 'I tuoi pasti li registra il coach della famiglia',
+    offText: 'Puoi vedere cosa hai mangiato, i tuoi obiettivi e la tua giornata; aggiungere o cambiare i pasti spetta al coach della famiglia.',
+    back: 'Torna a Cibo',
+  },
 }

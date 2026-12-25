@@ -494,6 +494,16 @@ export async function getFamilyCoach(): Promise<string | null> {
   return error ? null : ((data as { coach_id: string | null } | null)?.coach_id ?? null)
 }
 
+/** For the family coach: everyone else in the family, and whether their own food logging is off. */
+export async function getFamilyFoodLogging(): Promise<{ id: string; name: string; off: boolean }[]> {
+  return check(await supabase.rpc('family_food_logging')) as { id: string; name: string; off: boolean }[]
+}
+
+/** The family coach turns someone's own food logging on or off (never their own). */
+export async function setFoodLogging(id: string, on: boolean): Promise<void> {
+  check(await supabase.rpc('set_food_logging', { p_user: id, p_on: on }))
+}
+
 /** Everyone in the family but this person, by name. */
 export async function getFamilyPeople(myId: string): Promise<{ id: string; display_name: string }[]> {
   const rows = check(await supabase.rpc('family_people')) as { id: string; display_name: string }[]
