@@ -20,6 +20,7 @@ import type {
   FoodDay,
   FoodItem,
   FoodLog,
+  FoodLoggingDirection,
   Goal,
   Meal,
   Profile,
@@ -488,29 +489,38 @@ export async function deleteFood(id: string): Promise<void> {
 // The family's food: people, shared meals, recipes
 // ---------------------------------------------------------------------------
 
-/** The family coach, who logs meals for the others too (chosen in Forza! Coach); null when there is none. */
+/** The family coach (chosen in Forza! Coach), who can change anyone's meals; null when there is none. */
 export async function getFamilyCoach(): Promise<string | null> {
   const { data, error } = await supabase.from('family').select('coach_id').maybeSingle()
   return error ? null : ((data as { coach_id: string | null } | null)?.coach_id ?? null)
 }
 
-/** For the family coach: everyone else in the family, and whether their own food logging is off. */
-export async function getFamilyFoodLogging(): Promise<{ id: string; name: string; off: boolean }[]> {
-  return check(await supabase.rpc('family_food_logging')) as { id: string; name: string; off: boolean }[]
+/** For the family coach: everyone else in the family, and the directions of food logging that are off for them. */
+export async function getFamilyFoodLogging(): Promise<{ id: string; name: string; off: FoodLoggingDirection[] }[]> {
+  return check(await supabase.rpc('family_food_logging')) as { id: string; name: string; off: FoodLoggingDirection[] }[]
 }
 
-/** The family coach turns someone's own food logging on or off (never their own). */
-export async function setFoodLogging(id: string, on: boolean): Promise<void> {
-  check(await supabase.rpc('set_food_logging', { p_user: id, p_on: on }))
+/** The family coach turns one direction of someone's food logging on or off (never their own). */
+export async function setFoodLogging(id: string, direction: FoodLoggingDirection, on: boolean): Promise<void> {
+  check(await supabase.rpc('set_food_logging', { p_user: id, p_direction: direction, p_on: on }))
 }
 
-/** Everyone in the family but this person, by name. */
+/**
+ * Whether this person can log meals for the others: everyone in the family with a profile set up. On a server not
+ * updated yet (it does not know the question), only the family coach can.
+ */
+export async function canLogForFamily(myId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('can_log_for_family')
+  return error ? (await getFamilyCoach()) === myId : data === true
+}
+
+/** Everyone in the family this person can log meals for (all but the directions the family coach turned off), by name. */
 export async function getFamilyPeople(myId: string): Promise<{ id: string; display_name: string }[]> {
   const rows = check(await supabase.rpc('family_people')) as { id: string; display_name: string }[]
   return rows.filter((p) => p.id !== myId)
 }
 
-/** One person of the family on a day, for the family coach: their latest daily targets and the meals logged. */
+/** One person of the family on a day: their latest daily targets and the meals logged. */
 export interface FamilyMember {
   id: string
   name: string
@@ -519,7 +529,7 @@ export interface FamilyMember {
   meals: Pick<FoodLog, 'id' | 'meal' | 'title' | 'eaten_at' | 'items' | 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g' | 'source' | 'origin' | 'logged_by'>[]
 }
 
-/** The whole family on one day (YYYY-MM-DD, in this phone's time zone): for the family coach only. */
+/** The whole family on one day (YYYY-MM-DD, in this phone's time zone). */
 export async function getFamilyOverview(day: string): Promise<FamilyMember[]> {
   const [y, m, d] = day.split('-').map(Number)
   const from = new Date(y, m - 1, d)
@@ -618,19 +628,19 @@ export async function getRecentTargets(days = 14): Promise<DayTarget[]> {
   return check(await supabase.from('target_history').select('day, kcal, protein_g, carbs_g, fat_g').eq('user_id', me).gte('day', localDay(daysAgo(days))).order('day')) as DayTarget[]
 }
 
-/** A meal of anyone in the family, for the family coach to change (with whose it is); null for anyone else. */
+/** A meal of someone in the family in full, with whose it is: to copy it, or to change it (the family coach, or whoever logged it). */
 export async function getFamilyMeal(id: string): Promise<(FoodLog & { person: string }) | null> {
   const { data, error } = await supabase.rpc('family_meal', { p_id: id })
   return error ? null : ((data as (FoodLog & { person: string }) | null) ?? null)
 }
 
-/** Meals pasted by the family coach (rows from pasteRows): into their own log or someone else's. Returns their ids. */
+/** Meals pasted (rows from pasteRows): into their own log or someone else's. Returns their ids. */
 export async function pasteMeals(rows: Omit<FoodLog, 'id'>[]): Promise<string[]> {
   if (!rows.length) return []
   return (check(await supabase.from('food_logs').insert(rows).select('id')) as { id: string }[]).map((r) => r.id)
 }
 
-/** The family coach changes someone's meal: its foods, totals, name and part of the day; their app scores it again. */
+/** Changes someone's meal (the family coach, or whoever logged it for them): its foods, totals, name and part of the day; their app scores it again. */
 export async function changeFamilyMeal(id: string, meal: Pick<FoodLog, 'items' | 'meal' | 'title' | 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g' | 'fiber_g' | 'sugar_g'> & Partial<Pick<FoodLog, 'salt_g' | 'satfat_g'>>): Promise<void> {
   check(await supabase.rpc('family_change_meal', { p_id: id, p_meal: meal }))
 }

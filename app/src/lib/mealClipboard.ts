@@ -1,5 +1,5 @@
-// Copy and paste of whole meals between people of the family, for the family coach: one person's breakfast copied,
-// pasted into another's food log (or the coach's own), then changed to what that person had.
+// Copy and paste of whole meals between people of the family, for everyone in it: one person's breakfast copied,
+// pasted into another's food log (or one's own), then changed to what that person had.
 import { useState } from 'react'
 import { round1, scaleItem } from './calc'
 import { eatenAt } from './logDay'
@@ -67,7 +67,7 @@ export const pastedKcal = (logs: FoodLog[], factor = 1) => Math.round(logs.reduc
  * The rows that paste a copied meal into someone's food log on a day, at a portion of it (1 = the same).
  * Each is that person's own plain meal: logged by hand (never marked as synced, so no sync from Health Connect or
  * Build With Science ever replaces or deletes it), no photo, no score (their app works it out against their own
- * target). Logged for someone else, it is marked as logged by the coach, as any meal the coach logs for them.
+ * target). Logged for someone else, it is marked with who pasted it, as any meal logged for them.
  */
 export function pasteRows(
   logs: FoodLog[],

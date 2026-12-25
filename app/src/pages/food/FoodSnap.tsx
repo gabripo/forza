@@ -8,6 +8,7 @@ import { useLogWhen } from '../../lib/logDay'
 import { MealSoFar, PlateAdvice } from '../../components/PlateAdvice'
 import { ProcessedSwapHint } from '../../components/Processed'
 import { PlateResult } from '../../components/PlateResult'
+import { QuickPick } from '../../components/QuickPick'
 import { MealCheckWarning, SaveMealButton } from '../../components/SaveMeal'
 import { useMealCheck } from '../../lib/mealCheck'
 import { Button, Card, Field, Input, Loading, NumberInput, PageHeader } from '../../components/ui'
@@ -120,6 +121,35 @@ export function FoodSnap() {
     }
   }
 
+  /** Foods had whole, ticked before any photo: saved as they are, with no picture. */
+  async function saveQuick(picked: LoggedItem[]) {
+    if (!energy || !session) return
+    setSaving(true)
+    try {
+      const totals = sumItems(picked)
+      const at = when.at()
+      const s = scorePlate(totals, meal, energy.targets.kcal, false, at)
+      const name = picked.map((i) => i.name).join(', ').slice(0, 120)
+      const loggedId = await addFood({
+        eaten_at: at.toISOString(),
+        meal,
+        title: name,
+        items: picked.map(plainItem),
+        ...totals,
+        score_fat_loss: s.fatLoss,
+        score_muscle_gain: s.muscleGain,
+        photo_path: null,
+        source: 'manual',
+        ai_notes: null,
+        ...logFor.fields(),
+      })
+      rememberItems(picked, 'manual', logFor.person?.id)
+      navigate('/food', { state: { ...logFor.saved(loggedId, name, totals.kcal), offset: when.offset() } })
+    } finally {
+      setSaving(false)
+    }
+  }
+
   if (!profile) return <Loading />
 
   return (
@@ -134,6 +164,8 @@ export function FoodSnap() {
       <LogWhenPicker when={when} />
       {camera ? <CameraCapture title={t('snap.title')} hint={t('snap.tip1')} onPhoto={(f) => void onFile(f)} onClose={() => setCamera(false)} /> : null}
       <input ref={galleryRef} type="file" accept="image/*" hidden onChange={(e) => void onFile(e.target.files?.[0])} />
+      {/* Before the camera: a banana and two mandarins need no photo, only a tick. */}
+      {!photo ? <QuickPick onSave={(items) => void saveQuick(items)} saving={saving} disabled={!energy} /> : null}
 
       {photo ? (
         <img src={photo.url} alt={t('snap.yourPhoto')} className="max-h-72 w-full rounded-3xl object-cover" />

@@ -84,8 +84,8 @@ Deno.serve(async (req) => {
     // What the phone reads in Build With Science, nothing else: no weigh-ins, meals or photos here.
     // Meals of the food log: per person ids, and never for a day Health Connect already brought over.
     const hcDays = await healthConnectDays(admin, userId, offset)
-    // Food logging turned off by the family coach: the workouts come in, the meals do not (and none are removed).
-    const { data: noFood } = await admin.from('profiles').select('id').eq('id', userId).eq('food_logging_off', true).maybeSingle()
+    // Their own food logging turned off by the family coach: the workouts come in, the meals do not (and none are removed).
+    const { data: noFood } = await admin.from('profiles').select('id').eq('id', userId).contains('food_logging_off', ['own']).maybeSingle()
     const readDays = noFood ? [] : list(file.food_days).filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !hcDays.has(d))
     const food = []
     for (const f of noFood ? [] : list(file.food)) {

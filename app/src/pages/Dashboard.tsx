@@ -16,6 +16,7 @@ import { WeeklyCheckinCard } from '../components/WeeklyCheckin'
 import { CatchUpCard } from '../components/CatchUp'
 import { ProcessedCard } from '../components/Processed'
 import { WeighInCard } from '../components/WeighInCard'
+import { forgetLogFor } from '../components/LogFor'
 import { LogWeightSheet } from '../components/LogWeightSheet'
 import { PointsQuizCard } from '../components/PointsQuizCard'
 import { StrengthChart } from '../components/StrengthChart'
@@ -138,6 +139,7 @@ export function Dashboard() {
     }
   }, [data, profile, date, locale, knowledge])
   useKeepTargets(view?.energy ?? null)
+  useEffect(forgetLogFor, [])
   // More than two days over the target: the lighter days that pay it back (on this phone only).
   const payback = usePayback(profile, view?.food ?? NO_FOOD, view?.energy.targets ?? null)
   // Back to the app (after the scale, or the "Forza Sync" shortcut): what arrived meanwhile shows at once.
@@ -169,7 +171,7 @@ export function Dashboard() {
   // Every section of the page, shown in the order the person (or their coach) chose.
   const hidden = homeHidden(profile.home_hidden)
   // Food logging turned off by the family coach: no ways to log, and no cards that lead to logging.
-  const canLog = !profile.food_logging_off
+  const canLog = !profile.food_logging_off?.includes('own')
   const sections: Record<string, ReactNode> = {
     // The weigh-in of the day: in the morning, and on an iPhone one tap to bring it from Apple Health.
     weighin: <WeighInCard weighedToday={view.weighedToday} iphoneSync={view.iphoneSync} scaleSynced={view.scaleSynced} onLog={() => setLogOpen(true)} />,

@@ -13,6 +13,12 @@ export type ExerciseKind = 'reps' | 'bodyweight' | 'time' | 'cardio'
 /** A text available in both languages. */
 export type L10n = { en: string; it: string }
 
+/**
+ * A direction of food logging, which the family coach can turn off for a person: into their own log, from them into
+ * the others' logs, from the others into theirs.
+ */
+export type FoodLoggingDirection = 'own' | 'to_others' | 'from_others'
+
 export interface Profile {
   id: string
   display_name: string
@@ -56,8 +62,8 @@ export interface Profile {
   home_hidden?: string[] | null
   /** "Energy and weight in detail": a page with the energy used and the weight trend week by week. */
   show_energy_trend?: boolean
-  /** Food logging turned off by the family coach: only the coach adds this person's meals; the app shows them read-only. */
-  food_logging_off?: boolean
+  /** The directions of food logging the family coach turned off for this person. */
+  food_logging_off?: FoodLoggingDirection[]
   /** Shown on the family challenge board. */
   challenge_opt_in: boolean
   /** Build With Science workouts are synced by Forza! Coach. */
@@ -206,9 +212,9 @@ export interface FoodLog {
   shared_from?: string | null
   /** When the person looked at this meal after it was found odd (corrected or confirmed): not asked again. */
   checked_at?: string | null
-  /** Logged for this person by the family coach (whose name is then in `origin`); null when they logged it. */
+  /** Logged for this person by someone else in the family (whose name is then in `origin`); null when they logged it. */
   logged_by?: string | null
-  /** Whose meal it is: set only when the family coach logs it for someone else. */
+  /** Whose meal it is: set only when it is logged for someone else. */
   user_id?: string
 }
 

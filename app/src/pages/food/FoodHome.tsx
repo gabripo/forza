@@ -10,7 +10,7 @@ import { EatenShare } from '../../components/EatenShare'
 import { DayEvaluationCard, DayQuestionCard } from '../../components/DayCards'
 import { EnergyExplainer } from '../../components/EnergyExplainer'
 import { FamilyFoodLoggingCard, FoodLoggingOffCard } from '../../components/FoodLogging'
-import { LoggedForCard, type LoggedFor } from '../../components/LogFor'
+import { forgetLogFor, LoggedForCard, type LoggedFor } from '../../components/LogFor'
 import { MealAnomalyCards } from '../../components/MealAnomalies'
 import { MealBreakdown } from '../../components/MealBreakdown'
 import { MealSheet, ShareMealSheet } from '../../components/MealSheets'
@@ -48,6 +48,7 @@ export function FoodHome() {
   const navState = useLocation().state as { logged?: boolean; loggedIds?: string[]; offset?: number; loggedFor?: LoggedFor } | null
   const justLogged = Boolean(navState?.logged)
   const { energy, food, weights, notes, loading, reload } = useEnergy()
+  useEffect(forgetLogFor, [])
   // More than two days over the target: the lighter days that pay it back.
   const payback = usePayback(profile, food, energy?.targets ?? null)
   // Home's "Copy a meal" opens yesterday, where every meal can be copied to today.
@@ -108,8 +109,8 @@ export function FoodHome() {
   )
   const tg = energy.targets
   const goal = profile.goal ?? 'maintain'
-  // Turned off by the family coach: the food is shown read-only, without the ways to add, change or copy it.
-  const canLog = !profile.food_logging_off
+  // Their own logging turned off by the family coach: the food is shown read-only, without the ways to add, change or copy it.
+  const canLog = !profile.food_logging_off?.includes('own')
   const balanced = balancedDays(food, tg)
   const last7 = Array.from({ length: 7 }, (_, i) => localDay(daysAgo(6 - i)))
   const suggestion = offset === 0 ? copySuggestion(food) : null
@@ -149,7 +150,7 @@ export function FoodHome() {
     <div className="grid gap-4">
       <PageHeader title={t('food.title')} subtitle={t(`goal.${goal}`)} />
 
-      {/* The family coach logged a meal for someone: where it went, and a way back. */}
+      {/* A meal logged for someone else: where it went, and a way back. */}
       {navState?.loggedFor ? <LoggedForCard logged={navState.loggedFor} /> : null}
       {/* Right after logging: what the next meal could be, before anything else. */}
       {justLogged && offset === 0 ? <NextMealCard food={food} targets={tg} justLogged /> : null}
@@ -299,17 +300,20 @@ export function FoodHome() {
               : t('food.over', { kcal: num(sum.kcal - tg.ranges.kcal[1]) })}
         </p>
         <p className="mt-1 text-xs text-ink-3">{t('target.rangesHow')}</p>
-        {/* A past day can be marked as not all logged (left out of every average), or as all logged, at any time. */}
-        {offset > 0 && entries.length
+        {/* A day can be marked as not all logged (left out of the energy used, the targets and every average), or as all
+            logged, at any time; today too, when the rest of it will not be logged. */}
+        {offset === 0 || entries.length
           ? (() => {
               const note = notes.find((n) => n.day === day)
               const said = note?.status === 'incomplete'
-              const leftOut = said || (sum.kcal < tg.kcal * INCOMPLETE_SHARE && note?.status !== 'complete')
+              const leftOut = said || (offset > 0 && sum.kcal < tg.kcal * INCOMPLETE_SHARE && note?.status !== 'complete')
+              // Today unmarked is a day still going on: neither all logged nor left out yet.
+              const undo = offset === 0 ? null : 'complete'
               return (
                 <div className="mt-3 grid gap-2 rounded-2xl bg-card-2 p-3 text-sm">
-                  <span>{t(leftOut ? (said ? 'food.leftOut' : 'food.leftOutAuto') : 'food.countedIn')}</span>
-                  <Button size="sm" variant="secondary" className="justify-self-start bg-card" onClick={() => void setFoodDay(day, { status: leftOut ? 'complete' : 'incomplete' }).then(() => reload())}>
-                    {t(leftOut ? 'food.markComplete' : 'food.markIncomplete')}
+                  <span>{t(leftOut ? (said ? (offset === 0 ? 'food.leftOutToday' : 'food.leftOut') : 'food.leftOutAuto') : offset === 0 ? 'food.notAllToday' : 'food.countedIn')}</span>
+                  <Button size="sm" variant="secondary" className="justify-self-start border border-ink-3 bg-card" onClick={() => void setFoodDay(day, { status: leftOut ? undo : 'incomplete' }).then(() => reload())}>
+                    {t(leftOut ? (offset === 0 ? 'food.unmarkToday' : 'food.markComplete') : 'food.markIncomplete')}
                   </Button>
                 </div>
               )

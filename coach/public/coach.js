@@ -212,15 +212,15 @@ function recalView() {
   </div>`
 }
 
-/** The family coach: one person who logs meals in the app for the others too. */
+/** The family coach: one person who, in the app, can change anyone's meals and sees everyone's alerts. */
 function familyCoachCard() {
   const f = state.family
   if (!f || state.users.length < 2) return ''
   if (!f.supported) return '<div class="card"><h2>Family coach</h2><p class="muted small">Update the server first (Setup → Update the server) to choose one.</p></div>'
   const people = state.users.filter((u) => u.profile)
   return `<div class="card"><h2>Family coach</h2>
-    <label class="field">Logs meals in the app for the others too<select id="family-coach"><option value="">Nobody</option>${people.map((u) => `<option value="${esc(u.id)}"${u.id === f.coach_id ? ' selected' : ''}>${esc(u.profile.display_name || u.email)}</option>`).join('')}</select></label>
-    <p class="muted small">When they add a meal, the app asks whose it is. They can change or delete only the meals they logged for someone; the others see those meals as their own, marked "Logged by".</p></div>`
+    <label class="field">Looks after everyone’s food in the app<select id="family-coach"><option value="">Nobody</option>${people.map((u) => `<option value="${esc(u.id)}"${u.id === f.coach_id ? ' selected' : ''}>${esc(u.profile.display_name || u.email)}</option>`).join('')}</select></label>
+    <p class="muted small">On their phone they can correct anyone's meals, and see everyone's alerts and weight in kilograms. Logging a meal for someone else, or pasting one, needs no coach: everyone in the family can, and it shows there as "Logged by".</p></div>`
 }
 
 function detailView() {
@@ -228,10 +228,10 @@ function detailView() {
   if (!d) return '<div class="card muted">Loading…</div>'
   const p = d.profile ?? {}
   const user = state.users.find((u) => u.id === state.selected)
-  const tabs = ['overview', 'plan', 'workouts', 'food', 'alerts', 'checkins', 'phone', 'profile', 'import', 'account']
-  const labels = { overview: 'Overview', plan: 'Workout plan', workouts: 'Workouts', food: 'Food', alerts: 'Alerts', checkins: 'Check-ins', phone: 'Sign in a phone', profile: 'Profile', import: 'Import', account: 'Account' }
+  const tabs = ['overview', 'plan', 'workouts', 'food', 'alerts', 'checkins', 'app', 'phone', 'profile', 'import', 'account']
+  const labels = { overview: 'Overview', plan: 'Workout plan', workouts: 'Workouts', food: 'Food', alerts: 'Alerts', checkins: 'Check-ins', app: 'Their app', phone: 'Sign in a phone', profile: 'Profile', import: 'Import', account: 'Account' }
   const age = p.birth_year ? new Date().getFullYear() - p.birth_year : '—'
-  const body = { overview, plan: planView, workouts: workoutsView, food: foodView, alerts: alertsView, checkins: checkinsView, phone: phoneView, profile: profileView, import: importView, account: accountView }[state.tab](d)
+  const body = { overview, plan: planView, workouts: workoutsView, food: foodView, alerts: alertsView, checkins: checkinsView, app: theirAppView, phone: phoneView, profile: profileView, import: importView, account: accountView }[state.tab](d)
   return `<div class="card no-print">
       <div class="row"><h2 style="margin:0">${esc(p.display_name || user?.email)}</h2>
       <span class="muted">${user?.no_email ? 'no email' : esc(user?.email)} · ${esc(p.goal?.replace('_', ' ') ?? 'no goal')} · ${age} y · ${fmtNum(p.height_cm)} cm · ${esc(p.activity_level ?? '')} · ${esc(p.locale ?? '')}</span></div>
@@ -2136,6 +2136,31 @@ function phoneView() {
 }
 
 /**
+ * Their Forza! app in this browser, signed in as them: the same screens, working as on their phone. It lives at an
+ * address of its own for each person (served by Coach), so the coach's own Forza! and the others' stay signed in.
+ */
+function theirAppView() {
+  const p = state.data?.profile ?? {}
+  const name = esc(p.display_name || 'them')
+  const v = state.appView?.id === state.selected ? state.appView : null
+  // The sign-in in the address works once: the frame drawn again opens the app as it is.
+  const src = v ? (v.shown ? v.plain : v.url) : null
+  if (v) v.shown = true
+  const link = state.appLink?.id === state.selected ? state.appLink : null
+  return `<div class="card no-print"><h2>${name}'s app, as they see it</h2>
+      <p>Forza! signed in as ${name}, in a place of its own in this browser: your own Forza! and everyone else's stay as they are. What you log or change here is in ${name}'s app, on their phone too.</p>
+      <p class="muted small">The first time, tap <b>Start</b> in the app. That counts as a sign-in for ${name}, and a sign-in code made for them and not used yet stops working: make a new one if they still need it.</p>
+      <div class="row">
+        <button class="btn" data-action="app-view">${v ? 'Reload' : 'Show their app'}</button>
+        <button class="btn secondary" data-action="app-view-tab">Open in a new tab</button>
+        ${v ? '<button class="btn secondary" data-action="app-view-signin">Asks for a code? Sign in again</button>' : ''}
+      </div>
+      ${link ? `<p class="small">This browser did not open a new tab: <a href="${esc(link.url)}" target="_blank" rel="noopener" data-action="app-link">open ${name}'s app</a>.</p>` : ''}
+    </div>
+    ${src ? `<div class="app-phone"><iframe src="${esc(src)}" title="${name}'s app" allow="camera; clipboard-read; clipboard-write"></iframe></div>` : ''}`
+}
+
+/**
  * What their phone sent on its last sync, per kind of data: allowed in Health Connect? How many? From
  * which apps? So "no weight" can be told apart from "weight not allowed" without holding the phone.
  */
@@ -2765,6 +2790,34 @@ app.addEventListener('click', async (e) => {
     if (action === 'job-stop') {
       await api(`/api/jobs/${btn.dataset.job}/stop`, { method: 'POST' })
       return toast('Stopping after the current step…')
+    }
+    if (action === 'app-view' || action === 'app-view-signin') {
+      const r = await api(`/api/users/${state.selected}/app-view`, { method: 'POST', body: { signIn: action === 'app-view-signin' } })
+      state.appView = { id: state.selected, ...r }
+      return render()
+    }
+    if (action === 'app-link') {
+      // Its sign-in works once: the link goes once it is followed.
+      state.appLink = null
+      return void setTimeout(render, 0)
+    }
+    if (action === 'app-view-tab') {
+      // Opened during the click (a window opened after waiting is blocked), then sent to their app.
+      const w = window.open('', `forza-${state.selected}`)
+      try {
+        const r = await api(`/api/users/${state.selected}/app-view`, { method: 'POST', body: {} })
+        if (w) {
+          w.opener = null
+          w.location.href = r.url
+          return
+        }
+        // New tabs blocked: a link to click instead.
+        state.appLink = { id: state.selected, url: r.url }
+      } catch (err) {
+        w?.close()
+        throw err
+      }
+      return render()
     }
     if (action === 'signin-code') {
       state.signin = await api(`/api/users/${state.selected}/signin-code`, { method: 'POST' })

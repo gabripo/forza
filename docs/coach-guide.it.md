@@ -105,33 +105,51 @@ impostazioni di accesso. Quando compare **Forza! is ready**, la configurazione �
 Ogni codice funziona **una sola volta**, per **24 ore**. Creane uno nuovo quando serve (telefono nuovo,
 reset). L'accesso resta attivo: nessuna password da ricordare.
 
-**Coach di famiglia.** Chi cucina per tutti, o aiuta una persona che non registra i pasti, può registrarli per gli
-altri nell'app. La persona si sceglie in **People → Family coach** (una alla volta, oppure **Nobody**). Quando aggiunge
-un pasto (foto, voce o a mano), l'app chiede **Di chi è questo pasto?**: un pasto per un'altra persona va nel suo
-diario alimentare, segnato "Registrato da …", e la sua app calcola il punteggio sul suo obiettivo. Subito dopo il
-salvataggio, **Annulla** lo toglie. Chi fa da coach di famiglia può modificare o eliminare solo i pasti registrati
-per qualcun altro. Nella Home ha anche **La tua famiglia oggi**: le calorie di tutti rispetto al loro obiettivo e,
-toccandola, una pagina con gli obiettivi del giorno e i pasti di ognuno, giorno per giorno, con **+ Pasto** per
-registrarne uno per quella persona, con i macronutrienti di ogni pasto. Toccando un pasto si vedono i suoi alimenti, e
-**Cambia i cibi** permette di correggere quantità o alimenti; poi l'app di quella persona ricalcola il punteggio. I
-pasti che arrivano da un'altra app (Build With Science) si modificano lì. **Copia questo pasto** tiene un pasto intero
-(tutte le sue parti) sul telefono; **Incolla** sotto una persona (nel giorno mostrato, anche un altro giorno) lo mette
-nel suo diario, come lo stesso pasto o un altro e in una porzione (50–150%), poi **Cambia le quantità** imposta quello
-che ha mangiato davvero, e **Annulla** lo toglie. Un pasto incollato è un normale pasto registrato a mano: nessuna
-sincronizzazione lo sostituisce o lo cancella, e un pasto sincronizzato da un'altra app non si incolla mai di nuovo
-nel diario della sua stessa persona.
+**Vedere la sua app come la vede la persona.** In Coach, **People → (la persona) → Their app** mostra Forza! con
+l'accesso di quella persona, in un riquadro grande come un telefono (oppure **Open in a new tab**): le stesse
+schermate, e funziona, quindi quello che registri o cambi lì è nella sua app, anche sul suo telefono. L'app di ogni
+persona ha un indirizzo suo su questo computer, così il tuo Forza! e quello di tutti gli altri restano collegati come
+sono. La prima volta tocca **Inizia** nell'app: conta come un accesso di quella persona, e un codice di accesso creato
+per lei e non ancora usato smette di funzionare (creane uno nuovo se le serve ancora). Poi l'accesso resta; se un
+giorno chiede un codice, clicca **Asks for a code? Sign in again**.
 
-**Registra solo il coach della famiglia.** In fondo alla pagina **Cibo** del coach della famiglia, **Chi registra il
-proprio cibo** ha un interruttore per ogni persona: **Registra da sé** o **Solo tu**. Con **Solo tu**, i pasti di
-quella persona li aggiunge il coach della famiglia (dalla pagina della famiglia, come sopra) e nessun altro: la sua
-app mostra cibo, obiettivi e giornata in sola lettura, senza i modi per registrare, cambiare, copiare o condividere
-pasti nel suo diario, e i pasti da altre app (Connessione Salute, Apple Salute, Build With Science) non arrivano più.
-Non si cancella nulla; si può riattivare quando vuoi.
+**Registrare per un'altra persona.** Tutti in famiglia possono registrare un pasto per gli altri nell'app: chi cucina,
+o chi è a tavola con una persona che non registra i pasti. Quando si aggiunge un pasto (foto, voce o a mano), l'app
+chiede **Di chi è questo pasto?**: un pasto per un'altra persona va nel suo diario alimentare, segnato "Registrato
+da …", e la sua app calcola il punteggio sul suo obiettivo. Subito dopo il salvataggio, **Annulla** lo toglie. Nella
+pagina della famiglia, **+ Pasto** sotto una persona ne registra uno per lei nel giorno mostrato, e un pasto aperto lì
+ha **Cambia i cibi** per chi lo ha registrato. Anche la persona può modificarlo o eliminarlo, come ogni suo pasto.
+Serve il server aggiornato (Setup → Update the server); fino ad allora può farlo solo il coach di famiglia.
 
-**Tutti vedono la famiglia.** La pagina (e **La tua famiglia oggi** in Home) è aperta a tutti in famiglia, in sola
-lettura: calorie, macronutrienti e pasti di ognuno, giorno per giorno, e con **Settimana** la settimana di tutti a
+**Copiare e incollare un pasto.** Anche questo per tutti: si apre un pasto nella pagina della famiglia, e **Copia questo
+pasto** lo tiene intero (tutte le sue parti) sul telefono. **Incolla** sotto una persona (nel giorno mostrato, anche un
+altro giorno) lo mette nel suo diario, come lo stesso pasto o un altro e in una porzione (50–150%); poi **Cambia le
+quantità** imposta quello che ha mangiato davvero, e **Annulla** lo toglie. Un pasto incollato è un normale pasto
+registrato a mano, segnato "Registrato da …" se è di un'altra persona: nessuna sincronizzazione lo sostituisce o lo
+cancella, e un pasto sincronizzato da un'altra app non si incolla mai di nuovo nel diario della sua stessa persona.
+
+**Coach di famiglia.** Una persona può fare di più: si sceglie in **People → Family coach** (oppure **Nobody**). Nella
+pagina della famiglia può aprire il pasto di chiunque e usare **Cambia i cibi**, non solo in quelli che ha registrato;
+poi l'app di quella persona ricalcola il punteggio. I
+pasti che arrivano da un'altra app (Build With Science) si modificano lì.
+
+**Chi può registrare il cibo, e per chi.** In fondo alla pagina **Cibo** del coach di famiglia, ogni altra persona ha
+tre interruttori: **Registra il proprio cibo**, **Registra per gli altri** e **Gli altri registrano per (nome)**. Un
+pasto da una persona a un'altra richiede che entrambe le parti siano attive. Il coach di famiglia può sempre registrare
+per tutti. Chi non registra il proprio cibo continua a vederlo, con i suoi obiettivi, ma non può aggiungerlo,
+modificarlo o eliminarlo, e i pasti dalle sue altre app (Connessione Salute, Apple Salute, Build With Science) non
+arrivano più. Non si cancella nulla, e un pasto già messo nel diario di un'altra persona si può ancora togliere. Serve
+il server aggiornato.
+
+**Una giornata non registrata per intero.** Nella pagina **Cibo**, sotto i totali del giorno, **Non registrata per
+intero: lasciala fuori** segna quella giornata (anche oggi): non conta nell'energia usata (TDEE), nell'obiettivo di
+calorie e nelle medie. Dallo stesso punto si toglie il segno. Gli obiettivi in uso si adeguano al prossimo check-in
+settimanale.
+
+**Tutti vedono la famiglia.** La pagina (e **La tua famiglia oggi** in Home) è aperta a tutti in famiglia:
+calorie, macronutrienti e pasti di ognuno, giorno per giorno, e con **Settimana** la settimana di tutti a
 barre (una barra al giorno, verde nell'obiettivo, rossa sopra; poi proteine, carboidrati e grassi in media rispetto
-agli obiettivi). Registrare, modificare, copiare e incollare restano al coach di famiglia.
+agli obiettivi). Modificare i pasti che gli altri hanno registrato per sé resta al coach di famiglia.
 Con **Peso** tutti vedono come si muove il peso di ognuno in 12 settimane: la forma della linea e poche parole (in
 discesa come previsto, stabile, in salita…), mai un peso. Ognuno ha anche la sua
 settimana a barre nella pagina Cibo. Dopo più di due giorni di fila sopra l'obiettivo (oltre il 5%), il suo

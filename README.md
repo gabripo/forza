@@ -54,9 +54,9 @@ and adjust their plan from your own computer.
   Thermomix (Bimby)? Find the recipe in the app or paste a Cookidoo link: the ingredients are read for you, and a
   variant of your own (less butter, another vegetable) is one tap away.
 - 👨‍👩‍👧 **Cook once, log for everyone.** Share a meal with whoever ate it, each with their own percentage of it; the family's
-  food database grows with every meal anyone logs. A family coach, chosen in Forza! Coach, can log meals for the
-  others too, straight into their food log, copy and paste whole meals between people, and correct each meal's foods.
-  Everyone sees the whole family's day and week: targets, meals and macros, read-only.
+  food database grows with every meal anyone logs. Everyone can also log a meal for someone else, straight into
+  their food log, copy and paste whole meals between people, and see the whole family's day and week: targets, meals
+  and macros. A family coach, chosen in Forza! Coach, can also correct anyone's meals.
 - 🧭 **The day and the week at a glance.** A kind score for the whole day, a ring of what each meal brings to the
   day's target (calories, protein, carbs or fat), each meal's breakdown, one sentence of encouragement on Home, and
   every week "What happened last week". The week in bars: calories day by day, macros on average. After days short

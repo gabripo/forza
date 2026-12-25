@@ -5,6 +5,7 @@ import { platform, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { parseNodes, parsePower } from '../lib/adb.mjs'
+import { appProxy, appTarget, listenOnPort } from '../lib/app-view.mjs'
 import { convert, convertFood, effortToRir, parseValue, sessionDate, uuid5 } from '../lib/bws-convert.mjs'
 import { BwsExtractor, cleanName, foodTargets, monthsSince } from '../lib/bws-extract.mjs'
 import { mediaList } from '../lib/exercises.mjs'
@@ -828,4 +829,45 @@ test('a new goal, pace or target weight starts the targets again from today', as
   assert.equal(oldOne.planChanged, false)
   // Numbers as the database returns them.
   assert.equal(planKey({ goal: 'recomp', goal_pace: 'normal', target_weight_kg: '63.00' }), planKey({ goal: 'recomp', goal_pace: 'normal', target_weight_kg: 63 }))
+})
+
+test('a person\'s app: only the app\'s files, from where it is published, at an address of its own', async () => {
+  assert.deepEqual(appTarget('https://example.github.io/forza'), { origin: 'https://example.github.io', path: '/forza/' })
+  const asked = []
+  const fake = async (url) => {
+    asked.push(url)
+    if (url.endsWith('/forza')) return new Response(null, { status: 301, headers: { location: 'https://example.github.io/forza/' } })
+    return new Response('<html>app</html>', { headers: { 'content-type': 'text/html', 'set-cookie': 'x=1' } })
+  }
+  const server = appProxy(() => 'https://example.github.io/forza/', fake)
+  const port = await listenOnPort(server, undefined, new Set())
+  try {
+    assert.ok(port > 4600 && port < 4700)
+    const base = `http://127.0.0.1:${port}`
+    const page = await fetch(`${base}/forza/assets/x.js?v=1`)
+    assert.equal(await page.text(), '<html>app</html>')
+    assert.equal(page.headers.get('set-cookie'), null)
+    assert.equal(asked.at(-1), 'https://example.github.io/forza/assets/x.js?v=1')
+    // Outside the app's folder: sent to it, nothing fetched.
+    const outside = await fetch(`${base}/api/users`, { redirect: 'manual' })
+    assert.equal(outside.status, 302)
+    assert.equal(outside.headers.get('location'), '/forza/')
+    assert.equal(asked.length, 1)
+    // The published app's own redirects stay on this address.
+    const moved = await fetch(`${base}/forza`, { redirect: 'manual' })
+    assert.equal(moved.headers.get('location'), '/forza/')
+    // Nothing but reading; no other host name (DNS rebinding).
+    assert.equal((await fetch(`${base}/forza/`, { method: 'POST' })).status, 405)
+    const { request } = await import('node:http')
+    const status = await new Promise((resolve) => request({ host: '127.0.0.1', port, path: '/forza/', headers: { host: 'evil.example' } }, (r) => resolve(r.statusCode)).end())
+    assert.equal(status, 403)
+    // The same port again is taken: the next free one, never one given to someone else.
+    const other = appProxy(() => 'https://example.github.io/forza/', fake)
+    const second = await listenOnPort(other, port, new Set([port + 1]))
+    assert.notEqual(second, port)
+    assert.notEqual(second, port + 1)
+    other.close()
+  } finally {
+    server.close()
+  }
 })

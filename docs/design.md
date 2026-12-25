@@ -90,6 +90,13 @@ imports, plan editing) happens in **Forza! Coach**, on the coach's computer.
 - **iPhone**: a home-screen web app keeps its own storage, separate from Safari, so on iPhone the person
   installs the app first and scans the code from inside it ("Scan my code" uses the camera in the app).
 - The QR scanner is the same component as the food barcode scanner.
+- **The coach sees a person's app as they do** (Coach → *Their app*). A browser keeps one sign-in per origin, so
+  opened at the app's usual address it would replace the coach's own. Coach gives each person a port of their own on
+  this computer (`http://127.0.0.1:4601/forza/`, …, kept in Coach's settings so the sign-in stays) where it hands out
+  the app's files fetched from the app's address (`lib/app-view.mjs`: GET only, only the app's folder, only requests
+  addressed to 127.0.0.1 or localhost). The first time, the address carries a one-time sign-in code as for a phone;
+  it counts as the person's sign-in and replaces a code made for them and not used yet. Coach shows it in a frame
+  (its page allows frames from `http://127.0.0.1:*`) or in a tab of its own.
 
 ## Security
 
@@ -347,6 +354,12 @@ Ways to log a meal:
   on a canvas kept in memory. When the camera
   cannot be opened in the app (not allowed, or none), the camera app and the gallery are offered instead. A photo
   the browser cannot open (a format it does not read) is said so, not silently ignored.
+- **No photo for a banana**: above the camera, *Just fruit, or something whole?* lists foods had whole, each with
+  a tick box and how many (`lib/quickPick.ts`): the person's own (foods of the app's table counted in units, such
+  as an egg or a pot of yogurt, not by the spoon or the handful, ranked by how often they logged them, also from a
+  photo or by hand), then everyday fruit; four show, the rest one tap away. *Save without a photo: Banana,
+  2x Mandarin* logs them at once (`source = 'manual'`), so a plate of two mandarins and a banana costs no photo
+  and no AI call. The person's own product of a food stands for it, as with voice.
 - **Barcode**: the phone reads EAN/UPC codes (built-in `BarcodeDetector` on Android, a WebAssembly
   decoder elsewhere, served by the app itself) and looks the product up in **Open Food Facts**: free, open,
   no key, and strong on Italian and European products. This is the same source Build With Science falls
@@ -545,17 +558,27 @@ went, with **Undo**. One extra rule on `food_logs` lets the coach read, change a
 logged for someone, and only while they are the coach (`is_family_coach()`): the others' own meals stay theirs.
 Because of it, the app asks for the person's own meals by `user_id` instead of relying on the rules alone.
 
-**Only the family coach logs (food logging off).** At the bottom of the coach's Food page, **Who logs their own
-food** turns `profiles.food_logging_off` on or off for each other person (`family_food_logging()` lists them,
-`set_food_logging()` changes it; both family coach only, never for the coach). A trigger on `profiles` keeps anyone
-else from changing the flag (the person's own profile update included), and a trigger on `food_logs`
-(`food_logs_logging_off`) refuses every insert, change or delete of that person's meals made from the app by anyone
-but the family coach, security definer functions included; only the scores worked out on the phone and the
-"looked at" mark may still be saved. Writes without a signed-in person (Forza! Coach, server functions, account
-deletion) are not touched; `health-ingest` and `bws-ingest` skip the person's meals instead. `family_people()`
-leaves them out of "Share with" for everyone but the coach. The app hides the ways to log (Home's log buttons,
-copy, the cards that lead to logging, edit and delete) and shows "Your family coach logs your meals"; the logging
-pages show the same if opened anyway.
+**Everyone logs for the others.** Since `20261224000001_everyone_logs_for_family.sql` logging for someone is not the
+coach's alone: `can_log_for_family()` (the coach, or anyone signed in with a profile set up) takes the place of
+`is_family_coach()` in the rule on `food_logs`, in the one for photos (now only into the folder of someone in the
+family) and in `remember_foods_for()`. The mark stays compulsory: a row for someone else is accepted only with
+`logged_by` = the caller, who can read, change and delete those rows and no others. `family_change_meal()`
+accepts whoever logged the meal as well as the coach, so a wrong amount can be put right; `family_meal()` reads any
+meal, to copy it. The
+app asks `can_log_for_family()` before showing "Whose meal is it?" and **+ Meal**; where the server does not have it
+yet, only the coach gets them. A person chosen but not saved is forgotten on Home and on the Food page, so that the
+next meal is one's own again. Copy and paste is for everyone too. Changing meals others logged themselves, the alerts
+and the kilograms stay with the coach.
+
+**Food logging off, by direction.** `profiles.food_logging_off` lists what the family coach turned off for a person:
+`own` (into their own log), `to_others` (from them into the others' logs), `from_others` (from the others into theirs).
+The card at the bottom of the coach's Food page reads `family_food_logging()` and writes `set_food_logging()` (family
+coach only, never for themselves); a trigger keeps the person's own profile update from changing it. The rule is a
+trigger on `food_logs` (`food_logs_logging_off`, `food_logging_blocked()`), so it also holds for security definer
+functions such as `share_meal()`. Still allowed: scores, the "looked at" mark, `shared_from` cleared by the database,
+and deleting a meal put into someone else's log. The family coach and writes without a signed-in person are never
+blocked. `family_people()` lists only the logs this person can write to; `health-ingest` and `bws-ingest` skip meals
+while `own` is off.
 
 **The family at a glance (family coach only).** On the coach's Home, **Your family today** has one line per person:
 calories eaten against their target, and how many meals. It opens **Your family**: day by day (back four weeks),
@@ -577,8 +600,8 @@ the shared Home list (`coach: true`), shown and listed in "Arrange the Home page
 the family coach: the family page and **Your family today** on Home are for everyone, read-only. `family_week` gives,
 per person, the targets of the week (and the last one kept before it) and each meal's calories and macros, light;
 the phone makes the days in its own time zone. `family_meal()`, `family_change_meal()` and the rules on `food_logs`
-do not change: logging for someone, changing their meals and pasting stay with the coach. Nothing writes, so no
-sync is touched.
+do not change there (logging for someone was opened to everyone later, see above). Nothing writes, so no sync is
+touched.
 
 **The family's weight, without weights.** **Your family → Weight** shows, for everyone, the shape of their weight
 trend over the last 12 weeks and a few words (going down / steady / going up, as planned or against the goal, from
@@ -640,11 +663,12 @@ aim is one small act in the real world. Every card is the person's own, can be t
 - *Cheers from the coach.* After 3 days in a row on protein, a badge shows next to the person in the family, and
   the family coach's Home suggests telling them today (praise from someone close lands best), once per run.
 
-**Copy and paste a meal (family coach only).** In an opened meal, **Copy this meal** reads every part in full through
-`family_meal()` and keeps it in `sessionStorage` (`forza.mealClipboard`, this phone only, until put away). Each
+**Copy and paste a meal.** For everyone in the family who can log for the others (`can_log_for_family()`). In an opened meal, **Copy this meal** reads every part in full through
+`family_meal()` (without its photo, AI notes and scores for whoever is not its person, its logger or the coach) and
+keeps it in `sessionStorage` (`forza.mealClipboard`, this phone only, until put away). Each
 person's card then has **Paste**: the meal of the day (the copied one by default) and a portion (50–150%), into the
 day shown, at that meal's usual time (never after now). The rows are inserted by the app under the rules already on
-`food_logs` (own meals, or `logged_by` = the coach for someone else, as when the coach logs a meal for them):
+`food_logs` (own meals, or `logged_by` = whoever pastes, for someone else, as for any meal logged for them):
 `source = 'manual'`, no photo, no `shared_by`/`shared_from`, score cleared for that person's app. So neither the
 Health Connect nor the Build With Science sync, which only replace or delete `health_connect` and `import` rows, ever
 touches them; a synced part is left out when pasting into its own person's log (it would count twice). Then
