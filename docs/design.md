@@ -570,6 +570,16 @@ yet, only the coach gets them. A person chosen but not saved is forgotten on Hom
 next meal is one's own again. Copy and paste is for everyone too. Changing meals others logged themselves, the alerts
 and the kilograms stay with the coach.
 
+**Food logging off, by direction.** `profiles.food_logging_off` lists what the family coach turned off for a person:
+`own` (into their own log), `to_others` (from them into the others' logs), `from_others` (from the others into theirs).
+The card at the bottom of the coach's Food page reads `family_food_logging()` and writes `set_food_logging()` (family
+coach only, never for themselves); a trigger keeps the person's own profile update from changing it. The rule is a
+trigger on `food_logs` (`food_logs_logging_off`, `food_logging_blocked()`), so it also holds for security definer
+functions such as `share_meal()`. Still allowed: scores, the "looked at" mark, `shared_from` cleared by the database,
+and deleting a meal put into someone else's log. The family coach and writes without a signed-in person are never
+blocked. `family_people()` lists only the logs this person can write to; `health-ingest` and `bws-ingest` skip meals
+while `own` is off.
+
 **The family at a glance (family coach only).** On the coach's Home, **Your family today** has one line per person:
 calories eaten against their target, and how many meals. It opens **Your family**: day by day (back four weeks),
 a card per person (the coach first) with the calories and the three macros against the targets, and the meals

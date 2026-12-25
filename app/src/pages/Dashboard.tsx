@@ -170,11 +170,13 @@ export function Dashboard() {
 
   // Every section of the page, shown in the order the person (or their coach) chose.
   const hidden = homeHidden(profile.home_hidden)
+  // Food logging turned off by the family coach: no ways to log, and no cards that lead to logging.
+  const canLog = !profile.food_logging_off?.includes('own')
   const sections: Record<string, ReactNode> = {
     // The weigh-in of the day: in the morning, and on an iPhone one tap to bring it from Apple Health.
     weighin: <WeighInCard weighedToday={view.weighedToday} iphoneSync={view.iphoneSync} scaleSynced={view.scaleSynced} onLog={() => setLogOpen(true)} />,
     // A meal that looks logged by mistake: asked until it is corrected or said to be right.
-    anomaly: <MealAnomalyCards food={view.food} onChanged={() => void reload()} limit={1} moreTo="/food" />,
+    anomaly: canLog ? <MealAnomalyCards food={view.food} onChanged={() => void reload()} limit={1} moreTo="/food" /> : null,
     // Once a week: the targets follow the energy, worked out every day, and stay still until the next one (also in Food).
     checkin: <WeeklyCheckinCard energy={view.energy} weights={view.weights} />,
     // Once a week, for a week logged well enough: what happened, and how the target moved.
@@ -192,7 +194,7 @@ export function Dashboard() {
         <ChevronRight className="size-5 shrink-0 text-ink-3" aria-hidden />
       </Link>
     ) : null,
-    log: (
+    log: canLog ? (
       <>
         {/* Log food in one glance: the most frequent action, first and big. */}
         <div className="grid grid-cols-3 gap-2">
@@ -208,7 +210,7 @@ export function Dashboard() {
         </div>
         <CopyMealButton suggestion={view.copy} onChanged={() => void reload()} />
       </>
-    ),
+    ) : null,
     tip: (
       <>
         {/* Tip of the day: highlighted, with a one-tap path to the lesson behind it. */}
@@ -243,7 +245,7 @@ export function Dashboard() {
             view.scaleSynced
               ? { key: 'weight', done: view.weighedToday, label: view.weighedToday ? t('check.list.weighed') : t('check.list.weighScale'), to: '/weights' }
               : { key: 'weight', done: view.weighedToday, label: view.weighedToday ? t('check.list.weighed') : t('check.list.weigh'), onClick: () => setLogOpen(true) },
-            { key: 'food', done: view.todayFoodCount > 0, label: view.todayFoodCount ? t('check.list.foodDone', { n: view.todayFoodCount }) : t('check.list.food'), to: '/food' },
+            ...(canLog ? [{ key: 'food', done: view.todayFoodCount > 0, label: view.todayFoodCount ? t('check.list.foodDone', { n: view.todayFoodCount }) : t('check.list.food'), to: '/food' }] : []),
             {
               key: 'steps',
               done: (view.stepsToday ?? 0) >= profile.steps_goal,
@@ -359,15 +361,19 @@ export function Dashboard() {
       <>
         {/* Once a day is over: was everything logged, was a meal skipped? */}
         {payback ? <PaybackCard plan={payback} /> : null}
-        <DayQuestionCard food={view.food} notes={view.notes} targets={view.energy.targets} onAnswered={() => void reload()} />
-        {/* After days short of protein (or of calories, when not losing fat): foods that bring it back today. */}
-        {payback ? null : <CatchUpCard food={view.food} notes={view.notes} targets={view.energy.targets} />}
-        {/* The usual meal upgraded, today's protein as food, and the 7-day experiment (protein and whole food). */}
-        <UpgradeCard food={view.food} targets={view.energy.targets} onChanged={() => void reload()} />
-        <ProteinTodayCard food={view.food} notes={view.notes} targets={view.energy.targets} />
-        <ExperimentCard food={view.food} targets={view.energy.targets} />
-        {/* Processed foods logged often: alternatives that fill up more ("Got it" puts it away for a week). */}
-        <ProcessedCard food={view.food} />
+        {canLog ? (
+          <>
+            <DayQuestionCard food={view.food} notes={view.notes} targets={view.energy.targets} onAnswered={() => void reload()} />
+            {/* After days short of protein (or of calories, when not losing fat): foods that bring it back today. */}
+            {payback ? null : <CatchUpCard food={view.food} notes={view.notes} targets={view.energy.targets} />}
+            {/* The usual meal upgraded, today's protein as food, and the 7-day experiment (protein and whole food). */}
+            <UpgradeCard food={view.food} targets={view.energy.targets} onChanged={() => void reload()} />
+            <ProteinTodayCard food={view.food} notes={view.notes} targets={view.energy.targets} />
+            <ExperimentCard food={view.food} targets={view.energy.targets} />
+            {/* Processed foods logged often: alternatives that fill up more ("Got it" puts it away for a week). */}
+            <ProcessedCard food={view.food} />
+          </>
+        ) : null}
         {/* Food today */}
         <Card
           title={t('dash.foodToday')}

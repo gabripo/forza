@@ -66,7 +66,9 @@ export function Family() {
   const [undoing, setUndoing] = useState(false)
 
   // Logging, copying and pasting are for everyone (only for the coach, on a server not updated yet).
-  const canLog = coach || logFor.people.length > 0
+  const canLog = coach || logFor.allowed
+  /** Into whose log this person can put a meal: the family coach can turn directions off for everyone else. */
+  const canLogTo = (id: string) => Boolean(coach) || (canLog && (id === me ? logFor.own : logFor.people.some((p) => p.id === id)))
 
   if (coach === null) return <Loading />
 
@@ -208,16 +210,16 @@ export function Family() {
           day={day}
           run={runs.get(p.id) ?? 0}
           onAlerts={coach ? () => navigate(`/family/alerts/${p.id}`) : undefined}
-          onAdd={canLog ? () => addFor(p) : undefined}
+          onAdd={canLogTo(p.id) ? () => addFor(p) : undefined}
           onOpen={(meal) => setOpened({ person: p.id, meal })}
-          copied={canLog && clipboard.copied && pastable(clipboard.copied, p.id).length ? clipboard.copied : null}
+          copied={canLogTo(p.id) && clipboard.copied && pastable(clipboard.copied, p.id).length ? clipboard.copied : null}
           onPaste={() => {
             setPasted(null)
             setPasteTo(p)
           }}
         />
       ))}
-      <p className="text-center text-xs text-ink-3">{t(canLog ? 'family.everyoneLogs' : 'family.everyoneSees')}</p>
+      <p className="text-center text-xs text-ink-3">{t(coach || logFor.people.length ? 'family.everyoneLogs' : 'family.everyoneSees')}</p>
       </>
       )}
       <Sheet open={Boolean(opened && openedPerson)} onClose={() => setOpened(null)} title={opened && openedPerson ? t('family.mealOf', { meal: t(`meal.${opened.meal}`), name: openedPerson.name }) : ''}>
@@ -227,7 +229,7 @@ export function Family() {
             <MealFoods
               logs={openedLogs}
               translate={openedPerson.id !== me}
-              canChange={(l) => coach || openedPerson.id === me || l.logged_by === me}
+              canChange={(l) => coach || (openedPerson.id === me ? logFor.own : l.logged_by === me && canLogTo(openedPerson.id))}
               onChange={(id) => navigate(`/food/edit/${id}`, { state: { back: '/family' } })}
             />
             {canLog && openedLogs.length ? (

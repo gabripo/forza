@@ -133,6 +133,19 @@ pagina della famiglia può aprire il pasto di chiunque e usare **Cambia i cibi**
 poi l'app di quella persona ricalcola il punteggio. I
 pasti che arrivano da un'altra app (Build With Science) si modificano lì.
 
+**Chi può registrare il cibo, e per chi.** In fondo alla pagina **Cibo** del coach di famiglia, ogni altra persona ha
+tre interruttori: **Registra il proprio cibo**, **Registra per gli altri** e **Gli altri registrano per (nome)**. Un
+pasto da una persona a un'altra richiede che entrambe le parti siano attive. Il coach di famiglia può sempre registrare
+per tutti. Chi non registra il proprio cibo continua a vederlo, con i suoi obiettivi, ma non può aggiungerlo,
+modificarlo o eliminarlo, e i pasti dalle sue altre app (Connessione Salute, Apple Salute, Build With Science) non
+arrivano più. Non si cancella nulla, e un pasto già messo nel diario di un'altra persona si può ancora togliere. Serve
+il server aggiornato.
+
+**Una giornata non registrata per intero.** Nella pagina **Cibo**, sotto i totali del giorno, **Non registrata per
+intero: lasciala fuori** segna quella giornata (anche oggi): non conta nell'energia usata (TDEE), nell'obiettivo di
+calorie e nelle medie. Dallo stesso punto si toglie il segno. Gli obiettivi in uso si adeguano al prossimo check-in
+settimanale.
+
 **Tutti vedono la famiglia.** La pagina (e **La tua famiglia oggi** in Home) è aperta a tutti in famiglia:
 calorie, macronutrienti e pasti di ognuno, giorno per giorno, e con **Settimana** la settimana di tutti a
 barre (una barra al giorno, verde nell'obiettivo, rossa sopra; poi proteine, carboidrati e grassi in media rispetto

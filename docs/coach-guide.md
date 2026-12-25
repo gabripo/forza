@@ -130,6 +130,17 @@ its own person's log.
 page they can open anyone's meal and **Change the foods** in it, not only in those they logged; that person's app then
 scores it again. Meals from another app (Build With Science) are changed there.
 
+**Who can log food, and for whom.** At the bottom of the family coach's **Food** page, each other person has three
+switches: **Logs their own food**, **Logs for the others** and **The others log for them**. A meal from one person to
+another needs both sides on. The family coach can always log for everyone. Someone who does not log their own food
+still sees it, with their targets, but cannot add, change or delete it, and meals from their other apps (Health
+Connect, Apple Health, Build With Science) stop coming in. Nothing is deleted, and a meal already put into someone
+else's log can still be taken back. Needs the server updated.
+
+**A day not all logged.** On the **Food** page, under the day's totals, **Not all logged: leave it out** marks that day
+(today too): it does not count in the energy used (TDEE), the calorie target or the averages. The same place takes the
+mark off. The targets in use follow at the next weekly check-in.
+
 **Everyone sees the family.** The page (and **Your family today** on Home) is open to everyone in the family:
 each person's calories, macros and meals, day by day, and with **Week** everyone's week in bars (one bar
 a day, green on target, red over it; then protein, carbs and fat on average against their targets). Changing meals

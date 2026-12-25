@@ -13,6 +13,12 @@ export type ExerciseKind = 'reps' | 'bodyweight' | 'time' | 'cardio'
 /** A text available in both languages. */
 export type L10n = { en: string; it: string }
 
+/**
+ * A direction of food logging, which the family coach can turn off for a person: into their own log, from them into
+ * the others' logs, from the others into theirs.
+ */
+export type FoodLoggingDirection = 'own' | 'to_others' | 'from_others'
+
 export interface Profile {
   id: string
   display_name: string
@@ -56,6 +62,8 @@ export interface Profile {
   home_hidden?: string[] | null
   /** "Energy and weight in detail": a page with the energy used and the weight trend week by week. */
   show_energy_trend?: boolean
+  /** The directions of food logging the family coach turned off for this person. */
+  food_logging_off?: FoodLoggingDirection[]
   /** Shown on the family challenge board. */
   challenge_opt_in: boolean
   /** Build With Science workouts are synced by Forza! Coach. */

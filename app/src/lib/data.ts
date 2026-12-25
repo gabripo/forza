@@ -20,6 +20,7 @@ import type {
   FoodDay,
   FoodItem,
   FoodLog,
+  FoodLoggingDirection,
   Goal,
   Meal,
   Profile,
@@ -494,6 +495,16 @@ export async function getFamilyCoach(): Promise<string | null> {
   return error ? null : ((data as { coach_id: string | null } | null)?.coach_id ?? null)
 }
 
+/** For the family coach: everyone else in the family, and the directions of food logging that are off for them. */
+export async function getFamilyFoodLogging(): Promise<{ id: string; name: string; off: FoodLoggingDirection[] }[]> {
+  return check(await supabase.rpc('family_food_logging')) as { id: string; name: string; off: FoodLoggingDirection[] }[]
+}
+
+/** The family coach turns one direction of someone's food logging on or off (never their own). */
+export async function setFoodLogging(id: string, direction: FoodLoggingDirection, on: boolean): Promise<void> {
+  check(await supabase.rpc('set_food_logging', { p_user: id, p_direction: direction, p_on: on }))
+}
+
 /**
  * Whether this person can log meals for the others: everyone in the family with a profile set up. On a server not
  * updated yet (it does not know the question), only the family coach can.
@@ -503,7 +514,7 @@ export async function canLogForFamily(myId: string): Promise<boolean> {
   return error ? (await getFamilyCoach()) === myId : data === true
 }
 
-/** Everyone in the family but this person, by name. */
+/** Everyone in the family this person can log meals for (all but the directions the family coach turned off), by name. */
 export async function getFamilyPeople(myId: string): Promise<{ id: string; display_name: string }[]> {
   const rows = check(await supabase.rpc('family_people')) as { id: string; display_name: string }[]
   return rows.filter((p) => p.id !== myId)

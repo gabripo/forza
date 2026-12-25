@@ -9,6 +9,7 @@ import { CopiedNotice } from '../../components/CopyMeal'
 import { EatenShare } from '../../components/EatenShare'
 import { DayEvaluationCard, DayQuestionCard } from '../../components/DayCards'
 import { EnergyExplainer } from '../../components/EnergyExplainer'
+import { FamilyFoodLoggingCard, FoodLoggingOffCard } from '../../components/FoodLogging'
 import { forgetLogFor, LoggedForCard, type LoggedFor } from '../../components/LogFor'
 import { MealAnomalyCards } from '../../components/MealAnomalies'
 import { MealBreakdown } from '../../components/MealBreakdown'
@@ -29,6 +30,7 @@ import { stillSkipped, totalsOf } from '../../lib/dayCheck'
 import { useFoodDb } from '../../lib/foodDb'
 import { startMeal, type LogStart } from '../../lib/logDay'
 import { recipeDraftFromLogs } from '../../lib/recipeFromLogs'
+import { useIsFamilyCoach } from '../../lib/family'
 import { useI18n } from '../../lib/i18n'
 import type { FoodLog, Meal, SharedCopy } from '../../lib/types'
 import { balancedDays } from '../../lib/rewards'
@@ -53,6 +55,7 @@ export function FoodHome() {
   const [offset, setOffset] = useState(navState?.offset ?? 0)
   const copying = useMealCopy(() => void reload())
   const db = useFoodDb()
+  const familyCoach = useIsFamilyCoach()
   /** Logged meals as the start of a family recipe: their foods, one portion. */
   const toRecipe = (logs: FoodLog[]) => navigate('/food/recipes/new', { state: { draft: recipeDraftFromLogs(logs, db) } })
 
@@ -106,6 +109,8 @@ export function FoodHome() {
   )
   const tg = energy.targets
   const goal = profile.goal ?? 'maintain'
+  // Their own logging turned off by the family coach: the food is shown read-only, without the ways to add, change or copy it.
+  const canLog = !profile.food_logging_off?.includes('own')
   const balanced = balancedDays(food, tg)
   const last7 = Array.from({ length: 7 }, (_, i) => localDay(daysAgo(6 - i)))
   const suggestion = offset === 0 ? copySuggestion(food) : null
@@ -154,21 +159,22 @@ export function FoodHome() {
           <Share2 className="size-5" aria-hidden /> {t('share.ask')}
         </Button>
       ) : null}
+      {canLog ? null : <FoodLoggingOffCard />}
       {/* Meals that look logged by mistake: right after logging, and once each meal is over. */}
-      <MealAnomalyCards food={food} onChanged={() => void reload()} />
+      {canLog ? <MealAnomalyCards food={food} onChanged={() => void reload()} /> : null}
       {offset === 0 && payback ? <PaybackCard plan={payback} /> : null}
-      {!justLogged && offset === 0 ? <DayQuestionCard food={food} notes={notes} targets={tg} onAnswered={() => void reload()} /> : null}
+      {canLog && !justLogged && offset === 0 ? <DayQuestionCard food={food} notes={notes} targets={tg} onAnswered={() => void reload()} /> : null}
       {/* After days short of protein (or of calories, when not losing fat): foods that bring it back today. */}
-      {offset === 0 && !payback ? <CatchUpCard food={food} notes={notes} targets={tg} /> : null}
+      {canLog && offset === 0 && !payback ? <CatchUpCard food={food} notes={notes} targets={tg} /> : null}
       {/* The usual meal upgraded, today's protein as food, and the 7-day experiment (protein and whole food). */}
-      {offset === 0 ? <UpgradeCard food={food} targets={tg} onChanged={() => void reload()} /> : null}
-      {offset === 0 && !justLogged ? <ProteinTodayCard food={food} notes={notes} targets={tg} /> : null}
-      {offset === 0 ? <ExperimentCard food={food} targets={tg} /> : null}
+      {canLog && offset === 0 ? <UpgradeCard food={food} targets={tg} onChanged={() => void reload()} /> : null}
+      {canLog && offset === 0 && !justLogged ? <ProteinTodayCard food={food} notes={notes} targets={tg} /> : null}
+      {canLog && offset === 0 ? <ExperimentCard food={food} targets={tg} /> : null}
       {/* Processed foods logged often (ice cream, biscuits, snacks…): alternatives that fill up more. */}
-      {offset === 0 ? <ProcessedCard food={food} /> : null}
+      {canLog && offset === 0 ? <ProcessedCard food={food} /> : null}
 
       {/* A day before is shown: what is added now goes to that day (it can be changed on the next page too). */}
-      {offset > 0 ? (
+      {canLog && offset > 0 ? (
         <div className="flex items-center gap-3 rounded-3xl border-2 border-sky bg-card p-3">
           <CalendarDays className="size-6 shrink-0 text-sky" aria-hidden />
           <p className="min-w-0 flex-1 text-sm">
@@ -179,6 +185,8 @@ export function FoodHome() {
           </Button>
         </div>
       ) : null}
+      {canLog ? (
+        <>
       <div className="grid grid-cols-2 gap-2">
         <Button size="lg" className="h-auto flex-col px-2 py-3 leading-tight" onClick={() => addTo('/food/snap')}>
           <Camera className="size-6" aria-hidden /> {t('food.snap')}
@@ -207,6 +215,8 @@ export function FoodHome() {
           <span className="block text-brand-ink">{t('food.buildCta')}</span>
         </span>
       </button>
+        </>
+      ) : null}
       {/* Going shopping: what is usually eaten, as a list that fits the targets. */}
       <button onClick={() => navigate('/food/groceries')} className="flex items-center gap-3 rounded-3xl border-2 border-dashed border-brand bg-card p-3 text-left active:bg-card-2">
         <ShoppingBasket className="size-8 shrink-0 text-brand" aria-hidden />
@@ -217,9 +227,9 @@ export function FoodHome() {
       </button>
 
       {/* Meals from Build With Science: brought now, instead of at the next hourly sync. */}
-      <BwsFoodSync food={food} onSynced={() => void reload()} />
+      {canLog ? <BwsFoodSync food={food} onSynced={() => void reload()} /> : null}
 
-      {copying.copied ? (
+      {!canLog ? null : copying.copied ? (
         <CopiedNotice kcal={copying.copied.kcal} onUndo={() => void copying.undo()} busy={copying.busy} />
       ) : suggestion ? (
         <div className="flex items-center gap-3 rounded-3xl border-2 border-leaf bg-card p-3">
@@ -290,24 +300,27 @@ export function FoodHome() {
               : t('food.over', { kcal: num(sum.kcal - tg.ranges.kcal[1]) })}
         </p>
         <p className="mt-1 text-xs text-ink-3">{t('target.rangesHow')}</p>
-        {/* A past day can be marked as not all logged (left out of every average), or as all logged, at any time. */}
-        {offset > 0 && entries.length
+        {/* A day can be marked as not all logged (left out of the energy used, the targets and every average), or as all
+            logged, at any time; today too, when the rest of it will not be logged. */}
+        {offset === 0 || entries.length
           ? (() => {
               const note = notes.find((n) => n.day === day)
               const said = note?.status === 'incomplete'
-              const leftOut = said || (sum.kcal < tg.kcal * INCOMPLETE_SHARE && note?.status !== 'complete')
+              const leftOut = said || (offset > 0 && sum.kcal < tg.kcal * INCOMPLETE_SHARE && note?.status !== 'complete')
+              // Today unmarked is a day still going on: neither all logged nor left out yet.
+              const undo = offset === 0 ? null : 'complete'
               return (
                 <div className="mt-3 grid gap-2 rounded-2xl bg-card-2 p-3 text-sm">
-                  <span>{t(leftOut ? (said ? 'food.leftOut' : 'food.leftOutAuto') : 'food.countedIn')}</span>
-                  <Button size="sm" variant="secondary" className="justify-self-start bg-card" onClick={() => void setFoodDay(day, { status: leftOut ? 'complete' : 'incomplete' }).then(() => reload())}>
-                    {t(leftOut ? 'food.markComplete' : 'food.markIncomplete')}
+                  <span>{t(leftOut ? (said ? (offset === 0 ? 'food.leftOutToday' : 'food.leftOut') : 'food.leftOutAuto') : offset === 0 ? 'food.notAllToday' : 'food.countedIn')}</span>
+                  <Button size="sm" variant="secondary" className="justify-self-start border border-ink-3 bg-card" onClick={() => void setFoodDay(day, { status: leftOut ? undo : 'incomplete' }).then(() => reload())}>
+                    {t(leftOut ? (offset === 0 ? 'food.unmarkToday' : 'food.markComplete') : 'food.markIncomplete')}
                   </Button>
                 </div>
               )
             })()
           : null}
         {/* Something left out of a day before: added to that day, from here. */}
-        {offset > 0 ? (
+        {canLog && offset > 0 ? (
           <Button variant="secondary" block className="mt-3" onClick={() => addTo('/food/add')}>
             <Plus className="size-5" aria-hidden /> {t('food.addToDay')}
           </Button>
@@ -336,7 +349,7 @@ export function FoodHome() {
                 <Button size="sm" variant="ghost" onClick={() => setOpenMeal(m)} aria-label={t('mealSheet.open', { meal: t(`meal.${m}`) })}>
                   <ListTree className="size-4" aria-hidden /> {t('mealSheet.details')}
                 </Button>
-                {offset > 0 ? (
+                {canLog && offset > 0 ? (
                   <Button size="sm" variant="secondary" loading={copying.busy} onClick={() => void copyToToday(entries.filter((e) => e.meal === m))}>
                     <Copy className="size-4" aria-hidden /> {t('copyMeal.toToday')}
                   </Button>
@@ -363,7 +376,7 @@ export function FoodHome() {
                   const band = score !== null ? scoreBand(score) : null
                   return (
                     <li key={e.id} className="flex items-center gap-3">
-                      <button onClick={() => setMoving(e)} className="min-w-0 flex-1 rounded-xl text-left active:bg-card-2">
+                      <button onClick={() => canLog && setMoving(e)} className="min-w-0 flex-1 rounded-xl text-left active:bg-card-2">
                         <p className="truncate font-semibold">{e.title}</p>
                         <p className="text-sm text-ink-2">
                           {num(Number(e.kcal))} kcal · {t('macro.protein')} {num(Number(e.protein_g))} g
@@ -391,7 +404,7 @@ export function FoodHome() {
                         </span>
                       ) : null}
                       {/* Synced meals are changed in the app that logged them: a change or delete here would come back. */}
-                      {synced ? null : (
+                      {synced || !canLog ? null : (
                         <>
                           <button onClick={() => navigate(`/food/edit/${e.id}`)} className="grid size-10 place-items-center rounded-full text-ink-3 active:bg-card-2" aria-label={t('food.change', { name: e.title })}>
                             <Pencil className="size-5" />
@@ -413,7 +426,7 @@ export function FoodHome() {
       {/* Below the meals: what each meal brings to the day's target, what comes next, and how the day went. */}
       {entries.length ? <MealBreakdown entries={entries} targets={tg} /> : null}
 
-      {!justLogged && offset === 0 && entries.length ? <NextMealCard food={food} targets={tg} /> : null}
+      {canLog && !justLogged && offset === 0 && entries.length ? <NextMealCard food={food} targets={tg} /> : null}
 
       {/* Balanced days: the reward for eating by the guidelines (small, reachable, visible). */}
       <div className="flex flex-wrap items-center gap-3 rounded-3xl border border-line bg-card p-3">
@@ -456,6 +469,9 @@ export function FoodHome() {
           <History className="size-4" aria-hidden /> {t('targetHistory.open')}
         </Button>
       </Card>
+
+      {/* The family coach: who logs their own food, and whose meals only the coach adds. */}
+      {familyCoach ? <FamilyFoodLoggingCard /> : null}
 
       <Sheet open={Boolean(moving)} onClose={() => setMoving(null)} title={moving?.title ?? ''}>
         {moving ? (

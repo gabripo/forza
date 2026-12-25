@@ -1,6 +1,7 @@
 import { Barcode, Globe, Plus, Search, Star, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { FoodLoggingOffCard } from '../../components/FoodLogging'
 import { LogForPicker, useLogFor } from '../../components/LogFor'
 import { LogWhenPicker } from '../../components/LogWhen'
 import { useLogWhen } from '../../lib/logDay'
@@ -136,6 +137,14 @@ export function FoodManual() {
   const totals = sumItems(items)
   // A meal of someone else in the family, changed by the family coach or by whoever logged it: their app works out its score.
   const forOther = Boolean(editing?.user_id && session && editing.user_id !== session.user.id)
+  if (editing && !forOther && !logFor.own) {
+    return (
+      <div className="grid gap-4">
+        <PageHeader title={t('manual.editTitle')} back={backTo} />
+        <FoodLoggingOffCard />
+      </div>
+    )
+  }
   const processed = items.some((i) => i.processed || (i.foodId && PROCESSED_FOODS.has(i.foodId)))
 
   /** A product chosen in the search (the family's, or found online), for an amount. */

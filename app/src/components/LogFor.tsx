@@ -44,14 +44,21 @@ export function useLogFor() {
   const { session, profile } = useApp()
   const me = session?.user.id
   const [people, setPeople] = useState<{ id: string; display_name: string }[]>([])
+  const [ready, setReady] = useState(false)
+  const [allowed, setAllowed] = useState(false)
   const [forId, setForId] = useState<string | null>(read)
   useEffect(() => {
     if (!me) return
     let alive = true
     void canLogForFamily(me)
-      .then(async (can) => (can ? getFamilyPeople(me) : []))
-      .then((list) => alive && setPeople(list))
+      .then(async (can) => {
+        const list = can ? await getFamilyPeople(me) : []
+        if (!alive) return
+        setAllowed(can)
+        setPeople(list)
+      })
       .catch(() => {})
+      .finally(() => alive && setReady(true))
     return () => {
       alive = false
     }
@@ -60,6 +67,12 @@ export function useLogFor() {
   return {
     /** The others in the family, to log for; empty when there is nobody else, or this person cannot. */
     people,
+    /** Once it is known who that is. */
+    ready,
+    /** Whether logging from the family page is for this person at all (only the coach, on a server not updated yet). */
+    allowed,
+    /** Whether this person logs their own food (the family coach can turn it off). */
+    own: !profile?.food_logging_off?.includes('own'),
     /** Whose meal it is when not this person's own. */
     person,
     choose(id: string | null) {
@@ -115,7 +128,7 @@ export function LoggedForCard({ logged }: { logged: LoggedFor }) {
 export function LogForPicker({ logFor }: { logFor: LogFor }) {
   const { t } = useI18n()
   if (!logFor.people.length) return null
-  const options = [{ id: null, name: t('logFor.me') }, ...logFor.people.map((p) => ({ id: p.id, name: p.display_name }))]
+  const options = [...(logFor.own ? [{ id: null, name: t('logFor.me') }] : []), ...logFor.people.map((p) => ({ id: p.id, name: p.display_name }))]
   const chosen = logFor.person?.id ?? null
   return (
     <Card tone={logFor.person ? 'sky' : undefined}>

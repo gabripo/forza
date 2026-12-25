@@ -1,4 +1,5 @@
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { CanLog } from './components/FoodLogging'
 import { Layout } from './components/Layout'
 import { Loading } from './components/ui'
 import { AppProvider, useApp } from './lib/auth'
@@ -78,15 +79,15 @@ function Gate() {
         <Route path="check/dashboard" element={<ProgressDashboard />} />
         <Route path="check/energy" element={<EnergyTrend />} />
         <Route path="food" element={<FoodHome />} />
-        <Route path="food/snap" element={<FoodSnap />} />
-        <Route path="food/voice" element={<FoodVoice />} />
-        <Route path="food/add" element={<FoodManual />} />
+        <Route path="food/snap" element={<CanLog><FoodSnap /></CanLog>} />
+        <Route path="food/voice" element={<CanLog><FoodVoice /></CanLog>} />
+        <Route path="food/add" element={<CanLog><FoodManual /></CanLog>} />
         <Route path="food/edit/:id" element={<FoodManual key="edit" />} />
         <Route path="food/recipes" element={<Recipes />} />
         <Route path="food/recipes/new" element={<RecipeEditor />} />
         <Route path="food/recipes/:id" element={<RecipeEditor />} />
-        <Route path="food/menu" element={<MenuPick />} />
-        <Route path="food/build" element={<FoodBuild />} />
+        <Route path="food/menu" element={<CanLog><MenuPick /></CanLog>} />
+        <Route path="food/build" element={<CanLog><FoodBuild /></CanLog>} />
         <Route path="food/groceries" element={<FoodGroceries />} />
         <Route path="learn" element={<LearnHome />} />
         <Route path="learn/points-quiz" element={<PointsQuiz />} />
