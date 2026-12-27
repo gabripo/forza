@@ -322,7 +322,7 @@ Deno.serve(async (req) => {
   let meals = 0
   const since = new Date(String(body.meals_since ?? ''))
   // Their own food logging turned off by the family coach: no meals come in from their other apps.
-  const { data: noFood } = await admin.from('profiles').select('id').eq('id', userId).contains('food_logging_off', ['own']).maybeSingle()
+  const { data: noFood } = await admin.from('profiles').select('id').eq('id', userId).overlaps('food_logging_off', ['own', 'all']).maybeSingle()
   if (!noFood && Array.isArray(body.meals) && !Number.isNaN(since.getTime())) {
     const rows = []
     for (const m of (body.meals as Record<string, unknown>[]).slice(0, 2000)) {

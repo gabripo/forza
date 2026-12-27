@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
     // Meals of the food log: per person ids, and never for a day Health Connect already brought over.
     const hcDays = await healthConnectDays(admin, userId, offset)
     // Their own food logging turned off by the family coach: the workouts come in, the meals do not (and none are removed).
-    const { data: noFood } = await admin.from('profiles').select('id').eq('id', userId).contains('food_logging_off', ['own']).maybeSingle()
+    const { data: noFood } = await admin.from('profiles').select('id').eq('id', userId).overlaps('food_logging_off', ['own', 'all']).maybeSingle()
     const readDays = noFood ? [] : list(file.food_days).filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !hcDays.has(d))
     const food = []
     for (const f of noFood ? [] : list(file.food)) {

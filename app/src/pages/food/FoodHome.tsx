@@ -1,4 +1,4 @@
-import { Barcode, BookOpen, BookPlus, CalendarDays, Camera, ChefHat, ChevronLeft, ChevronRight, Copy, History, Info, ListTree, Mic, Pencil, PenLine, Plus, ScrollText, Share2, ShoppingBasket, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { Barcode, BookOpen, BookPlus, CalendarDays, Camera, ChefHat, ChevronLeft, ChevronRight, Copy, History, Info, ListChecks, ListTree, Mic, Pencil, PenLine, Plus, ScrollText, Share2, ShoppingBasket, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { MacroBar, Ring } from '../../components/charts'
@@ -111,6 +111,8 @@ export function FoodHome() {
   const goal = profile.goal ?? 'maintain'
   // Their own logging turned off by the family coach: the food is shown read-only, without the ways to add, change or copy it.
   const canLog = !profile.food_logging_off?.includes('own')
+  // Without the AI photos, the same page has the foods to tick.
+  const photoAi = !profile.food_logging_off?.includes('photo_ai')
   const balanced = balancedDays(food, tg)
   const last7 = Array.from({ length: 7 }, (_, i) => localDay(daysAgo(6 - i)))
   const suggestion = offset === 0 ? copySuggestion(food) : null
@@ -189,7 +191,7 @@ export function FoodHome() {
         <>
       <div className="grid grid-cols-2 gap-2">
         <Button size="lg" className="h-auto flex-col px-2 py-3 leading-tight" onClick={() => addTo('/food/snap')}>
-          <Camera className="size-6" aria-hidden /> {t('food.snap')}
+          {photoAi ? <Camera className="size-6" aria-hidden /> : <ListChecks className="size-6" aria-hidden />} {t(photoAi ? 'food.snap' : 'photoAi.tick')}
         </Button>
         <Button size="lg" variant="secondary" className="h-auto flex-col px-2 py-3 leading-tight" onClick={() => addTo('/food/voice')}>
           <Mic className="size-6 text-brand" aria-hidden /> {t('food.dictate')}
@@ -335,7 +337,7 @@ export function FoodHome() {
 
       {entries.length === 0 ? (
         <Card>
-          {offset > 0 ? <Empty icon="🗓️" title={t('food.emptyDay')} text={t('food.emptyDayText')} /> : <Empty icon="🍽️" title={t('food.empty')} text={t('food.emptyText')} />}
+          {offset > 0 ? <Empty icon="🗓️" title={t('food.emptyDay')} text={t('food.emptyDayText')} /> : <Empty icon="🍽️" title={t('food.empty')} text={t(photoAi ? 'food.emptyText' : 'photoAi.empty')} />}
         </Card>
       ) : (
         MEALS.filter((m) => entries.some((e) => e.meal === m)).map((m) => {

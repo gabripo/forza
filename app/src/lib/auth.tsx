@@ -121,6 +121,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (p) setProfile(p)
   }, [userId])
 
+  // Back on screen (the app often stays open for days): what the family coach turned off or on meanwhile. Only that is
+  // changed, and only when it is different, so that a page being filled in is not touched.
+  useEffect(() => {
+    if (!userId) return
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return
+      getProfile(userId)
+        .then((p) => {
+          const off = p?.food_logging_off ?? []
+          setProfile((now) => (!p || !now || now.id !== p.id || [...(now.food_logging_off ?? [])].sort().join() === [...off].sort().join() ? now : { ...now, food_logging_off: off }))
+        })
+        .catch(() => {})
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [userId])
+
   const refreshExercises = useCallback(async () => {
     setExercises(await loadExercises())
   }, [])

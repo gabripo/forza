@@ -133,13 +133,23 @@ pagina della famiglia può aprire il pasto di chiunque e usare **Cambia i cibi**
 poi l'app di quella persona ricalcola il punteggio. I
 pasti che arrivano da un'altra app (Build With Science) si modificano lì.
 
-**Chi può registrare il cibo, e per chi.** In fondo alla pagina **Cibo** del coach di famiglia, ogni altra persona ha
-tre interruttori: **Registra il proprio cibo**, **Registra per gli altri** e **Gli altri registrano per (nome)**. Un
-pasto da una persona a un'altra richiede che entrambe le parti siano attive. Il coach di famiglia può sempre registrare
-per tutti. Chi non registra il proprio cibo continua a vederlo, con i suoi obiettivi, ma non può aggiungerlo,
-modificarlo o eliminarlo, e i pasti dalle sue altre app (Connessione Salute, Apple Salute, Build With Science) non
-arrivano più. Non si cancella nulla, e un pasto già messo nel diario di un'altra persona si può ancora togliere. Serve
-il server aggiornato.
+**Cosa può fare ogni persona.** In fondo alla pagina **Cibo** del coach di famiglia, ogni altra persona ha cinque
+interruttori: **Usa tutta l'app** (sotto), **Registra il proprio cibo**, **Registra per gli altri**, **Gli altri
+registrano per (nome)** e **Stime AI dalle foto del cibo** (sotto). Un pasto da una persona a un'altra richiede che
+entrambe le parti siano attive. Il coach di famiglia può sempre registrare per tutti. Chi non registra il proprio cibo
+continua a vederlo, con i suoi obiettivi, ma non può aggiungerlo, modificarlo o eliminarlo, e i pasti dalle sue altre
+app (Connessione Salute, Apple Salute, Build With Science) non arrivano più. Non si cancella nulla, e un pasto già
+messo nel diario di un'altra persona si può ancora togliere. Serve il server aggiornato.
+
+**Tutto disattivato: "Il coach è in vacanza".** Con **Usa tutta l'app** disattivato, l'app di quella persona mostra
+solo questo messaggio e il peso: la pesata del mattino e il suo andamento. Un'app già aperta si chiude quando torna
+sullo schermo, e si riapre da sola quando riattivi l'interruttore. Non si cancella nulla, gli altri interruttori
+restano com'erano, e passi, pesate e allenamenti dal telefono e dalle altre app continuano ad arrivare (i pasti no).
+
+**Niente AI dalle foto del cibo.** Con **Stime AI dalle foto del cibo** disattivato, per quella persona **Fotografa il
+piatto** diventa **Spunta i cibi**, e spariscono i pulsanti per fotografare gli ingredienti di una ricetta e i cibi in
+casa. Codici a barre, etichette nutrizionali, menù, dettatura e inserimento a mano funzionano comunque. Vale per chi
+scatta la foto, anche quando registra per un'altra persona.
 
 **Una giornata non registrata per intero.** Nella pagina **Cibo**, sotto i totali del giorno, **Non registrata per
 intero: lasciala fuori** segna quella giornata (anche oggi): non conta nell'energia usata (TDEE), nell'obiettivo di

@@ -4,15 +4,15 @@ import { useNavigate } from 'react-router-dom'
 import { useApp } from '../lib/auth'
 import { getFamilyFoodLogging, setFoodLogging, useAsync } from '../lib/data'
 import { useI18n } from '../lib/i18n'
-import type { FoodLoggingDirection } from '../lib/types'
+import type { FoodLoggingSwitch } from '../lib/types'
 import { LogForPicker, useLogFor } from './LogFor'
 import { Button, Card, cx, Loading, PageHeader } from './ui'
 
-const DIRECTIONS: FoodLoggingDirection[] = ['own', 'to_others', 'from_others']
+const SWITCHES: FoodLoggingSwitch[] = ['all', 'own', 'to_others', 'from_others', 'photo_ai']
 
 /**
- * For the family coach, at the bottom of the Food page: for each other person, whether they log their own food, log
- * for the others, and the others log for them. The coach can always log for everyone.
+ * For the family coach, at the bottom of the Food page: for each other person, whether they can use the whole app, log their own food, log
+ * for the others, the others log for them, and the AI reads their photos of food. The coach can always do it all.
  */
 export function FamilyFoodLoggingCard() {
   const { t } = useI18n()
@@ -21,7 +21,7 @@ export function FamilyFoodLoggingCard() {
   const [failed, setFailed] = useState(false)
   if (!q.data?.length) return null
 
-  async function change(id: string, direction: FoodLoggingDirection, on: boolean) {
+  async function change(id: string, direction: FoodLoggingSwitch, on: boolean) {
     setBusy(true)
     setFailed(false)
     try {
@@ -42,8 +42,10 @@ export function FamilyFoodLoggingCard() {
           <li key={p.id}>
             <p className="mb-1 font-bold">{p.name}</p>
             <div className="grid gap-1 rounded-2xl bg-card-2 p-1">
-              {DIRECTIONS.map((d) => {
-                const on = !p.off.includes(d)
+              {SWITCHES.map((d) => {
+                const closed = p.off.includes('all')
+                // With everything off the others wait, as they were, for when it is on again.
+                const on = !p.off.includes(d) && (d === 'all' || !closed)
                 return (
                   <button
                     key={d}
@@ -51,7 +53,7 @@ export function FamilyFoodLoggingCard() {
                     role="switch"
                     aria-checked={on}
                     aria-label={`${p.name}: ${t(`foodLogging.dir.${d}`, { name: p.name })}`}
-                    disabled={busy}
+                    disabled={busy || (closed && d !== 'all')}
                     onClick={() => void change(p.id, d, !on)}
                     className="flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-1 text-left active:bg-card disabled:opacity-60"
                   >
@@ -63,6 +65,7 @@ export function FamilyFoodLoggingCard() {
                 )
               })}
             </div>
+            {p.off.includes('all') ? <p className="mt-1 px-1 text-sm text-ink-2">{t('foodLogging.allOff', { name: p.name })}</p> : null}
           </li>
         ))}
       </ul>

@@ -1,4 +1,4 @@
-import { ArrowUpDown, Barcode, BookOpen, Camera, Check, ChevronRight, Footprints, Lightbulb, Mic, Play, Plus, RefreshCw, Scale, Settings as SettingsIcon, TrendingUp, Trophy } from 'lucide-react'
+import { ArrowUpDown, Barcode, BookOpen, Camera, Check, ChevronRight, Footprints, Lightbulb, ListChecks, Mic, Play, Plus, RefreshCw, Scale, Settings as SettingsIcon, TrendingUp, Trophy } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BarChart, MacroBar, Ring } from '../components/charts'
@@ -172,6 +172,8 @@ export function Dashboard() {
   const hidden = homeHidden(profile.home_hidden)
   // Food logging turned off by the family coach: no ways to log, and no cards that lead to logging.
   const canLog = !profile.food_logging_off?.includes('own')
+  // Without the AI photos, the same page has the foods to tick.
+  const photoAi = !profile.food_logging_off?.includes('photo_ai')
   const sections: Record<string, ReactNode> = {
     // The weigh-in of the day: in the morning, and on an iPhone one tap to bring it from Apple Health.
     weighin: <WeighInCard weighedToday={view.weighedToday} iphoneSync={view.iphoneSync} scaleSynced={view.scaleSynced} onLog={() => setLogOpen(true)} />,
@@ -199,7 +201,7 @@ export function Dashboard() {
         {/* Log food in one glance: the most frequent action, first and big. */}
         <div className="grid grid-cols-3 gap-2">
           <Button size="lg" className="h-auto min-h-24 flex-col px-2 py-3 leading-tight" onClick={() => navigate('/food/snap')}>
-            <Camera className="size-8" aria-hidden /> {t('food.snap')}
+            {photoAi ? <Camera className="size-8" aria-hidden /> : <ListChecks className="size-8" aria-hidden />} {t(photoAi ? 'food.snap' : 'photoAi.tick')}
           </Button>
           <Button size="lg" variant="secondary" className="h-auto min-h-24 flex-col px-2 py-3 leading-tight" onClick={() => navigate('/food/voice')}>
             <Mic className="size-8 text-brand" aria-hidden /> {t('food.dictate')}

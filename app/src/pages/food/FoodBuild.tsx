@@ -75,6 +75,7 @@ const cooking = (f: Food) => !['dishes', 'drinks', 'treats'].includes(f.group)
 export function FoodBuild() {
   const { t, num, locale } = useI18n()
   const { profile } = useApp()
+  const photoAi = !profile?.food_logging_off?.includes('photo_ai')
   const { energy, food } = useEnergy()
   const navigate = useNavigate()
   const db = useFoodDb()
@@ -254,7 +255,7 @@ export function FoodBuild() {
             ))}
           </ul>
         ) : (
-          <p className="mb-3 text-ink-2">{t('build.empty')}</p>
+          <p className="mb-3 text-ink-2">{t(photoAi ? 'build.empty' : 'photoAi.buildEmpty')}</p>
         )}
         <form
           className="flex gap-2"
@@ -277,9 +278,11 @@ export function FoodBuild() {
           <Button variant="secondary" size="sm" onClick={() => setScanning(true)} loading={looking === 'scan'} disabled={Boolean(looking)}>
             <Barcode className="size-4 text-brand" aria-hidden /> {t('build.scan')}
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => setCamera(true)} loading={looking === 'photo'} disabled={Boolean(looking)}>
-            <Camera className="size-4 text-brand" aria-hidden /> {t('build.photo')}
-          </Button>
+          {photoAi ? (
+            <Button variant="secondary" size="sm" onClick={() => setCamera(true)} loading={looking === 'photo'} disabled={Boolean(looking)}>
+              <Camera className="size-4 text-brand" aria-hidden /> {t('build.photo')}
+            </Button>
+          ) : null}
           {camera ? <CameraCapture title={t('build.photo')} onPhoto={(f) => void onPhoto(f)} onClose={() => setCamera(false)} /> : null}
         </div>
         {looking ? <p className="mt-2 text-sm text-ink-2">{t('build.looking')}</p> : null}

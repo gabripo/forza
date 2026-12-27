@@ -20,7 +20,7 @@ import type {
   FoodDay,
   FoodItem,
   FoodLog,
-  FoodLoggingDirection,
+  FoodLoggingSwitch,
   Goal,
   Meal,
   Profile,
@@ -496,12 +496,12 @@ export async function getFamilyCoach(): Promise<string | null> {
 }
 
 /** For the family coach: everyone else in the family, and the directions of food logging that are off for them. */
-export async function getFamilyFoodLogging(): Promise<{ id: string; name: string; off: FoodLoggingDirection[] }[]> {
-  return check(await supabase.rpc('family_food_logging')) as { id: string; name: string; off: FoodLoggingDirection[] }[]
+export async function getFamilyFoodLogging(): Promise<{ id: string; name: string; off: FoodLoggingSwitch[] }[]> {
+  return check(await supabase.rpc('family_food_logging')) as { id: string; name: string; off: FoodLoggingSwitch[] }[]
 }
 
-/** The family coach turns one direction of someone's food logging on or off (never their own). */
-export async function setFoodLogging(id: string, direction: FoodLoggingDirection, on: boolean): Promise<void> {
+/** The family coach turns one direction of someone's food logging, or their AI photos, on or off (never their own). */
+export async function setFoodLogging(id: string, direction: FoodLoggingSwitch, on: boolean): Promise<void> {
   check(await supabase.rpc('set_food_logging', { p_user: id, p_direction: direction, p_on: on }))
 }
 
