@@ -133,15 +133,22 @@ pagina della famiglia può aprire il pasto di chiunque e usare **Cambia i cibi**
 poi l'app di quella persona ricalcola il punteggio. I
 pasti che arrivano da un'altra app (Build With Science) si modificano lì.
 
-**Cosa può fare ogni persona.** In fondo alla pagina **Cibo** del coach di famiglia, ogni altra persona ha cinque
-interruttori: **Usa tutta l'app** (sotto), **Registra il proprio cibo**, **Registra per gli altri**, **Gli altri
-registrano per (nome)** e **Stime AI dalle foto del cibo** (sotto). Un pasto da una persona a un'altra richiede che
-entrambe le parti siano attive. Il coach di famiglia può sempre registrare per tutti. Chi non registra il proprio cibo
-continua a vederlo, con i suoi obiettivi, ma non può aggiungerlo, modificarlo o eliminarlo, e i pasti dalle sue altre
-app (Connessione Salute, Apple Salute, Build With Science) non arrivano più. Non si cancella nulla, e un pasto già
-messo nel diario di un'altra persona si può ancora togliere. Serve il server aggiornato.
+**Cosa può usare ogni persona.** In fondo alla pagina **Cibo** del coach di famiglia, tocca una persona per vedere i
+suoi interruttori: **Tutta l'app**, **Allenamenti**, **Cibo**, **Peso**, **Passi e app per la salute**, **Progressi**,
+**Lezioni e consigli**, **Punti e sfida di famiglia** e **Pagina della famiglia**. Una sezione disattivata sparisce
+dall'app di quella persona: la scheda in basso, i riquadri in Home e le impostazioni; un vecchio link dice che l'ha
+disattivata il coach. Così qualcuno può tenere gli allenamenti senza il cibo. Non si cancella nulla, si può riattivare
+tutto, e il coach di famiglia ha sempre tutto attivo. Serve il server aggiornato.
 
-**Tutto disattivato: "Il coach è in vacanza".** Con **Usa tutta l'app** disattivato, l'app di quella persona mostra
+**Gli interruttori sotto Cibo (e Progressi).** Per scelte più precise, con **Cibo** ancora attivo: **Registrare il
+proprio cibo** (disattivato: si vedono il cibo e gli obiettivi, ma non si possono aggiungere, modificare o eliminare
+pasti), **Stime AI dalle foto del cibo** (sotto), **Ricette, menù e lista della spesa**, **Registrare per gli altri**
+e **Gli altri registrano per (nome)**. Un pasto da una persona a un'altra richiede che entrambe le parti siano attive,
+e uno già messo nel diario di un'altra persona si può ancora togliere. Con **Cibo** o **Registrare il proprio cibo**
+disattivato, i pasti dalle altre app (Connessione Salute, Apple Salute, Build With Science) non arrivano più; passi,
+pesate e allenamenti continuano ad arrivare in ogni caso. **Foto dei progressi** è sotto **Progressi**.
+
+**Tutto disattivato: "Il coach è in vacanza".** Con **Tutta l'app** disattivato, l'app di quella persona mostra
 solo questo messaggio e il peso: la pesata del mattino e il suo andamento. Un'app già aperta si chiude quando torna
 sullo schermo, e si riapre da sola quando riattivi l'interruttore. Non si cancella nulla, gli altri interruttori
 restano com'erano, e passi, pesate e allenamenti dal telefono e dalle altre app continuano ad arrivare (i pasti no).

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button, Card, Loading, PageHeader, Segmented, cx } from '../components/ui'
 import { useApp } from '../lib/auth'
 import { familyBoard, useAsync } from '../lib/data'
+import { featureOn } from '../lib/features'
 import { useI18n } from '../lib/i18n'
 import { GOOD_MEAL_SCORE, GOOD_MEALS_A_DAY, POINTS } from '../lib/rewards'
 
@@ -37,7 +38,7 @@ export function Challenge() {
 
   return (
     <div className="grid gap-4">
-      <PageHeader title={t('challenge.title')} subtitle={t('challenge.subtitle')} back="/check" />
+      <PageHeader title={t('challenge.title')} subtitle={t('challenge.subtitle')} back={featureOn(profile, 'progress') ? '/check' : '/'} />
 
       {!joined ? (
         <Card tone="sun">

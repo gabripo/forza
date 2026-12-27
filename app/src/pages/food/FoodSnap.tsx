@@ -16,6 +16,7 @@ import { useApp } from '../../lib/auth'
 import { scorePlate, sumItems } from '../../lib/calc'
 import { addFood, estimatePlate, uploadFoodPhoto, type AiPlate } from '../../lib/data'
 import { plainItem, rememberItems, useFoodDb, withGrams, withUsual, type LoggedItem } from '../../lib/foodDb'
+import { featureOn } from '../../lib/features'
 import { useI18n } from '../../lib/i18n'
 import { compressPhoto as compress, photoErrorKey } from '../../lib/image'
 import { useEnergy } from '../../lib/useEnergy'
@@ -153,7 +154,7 @@ export function FoodSnap() {
   if (!profile) return <Loading />
 
   // The family coach turned the AI photos off: the foods to tick stay, and the other ways to log.
-  if (profile.food_logging_off?.includes('photo_ai')) {
+  if (!featureOn(profile, 'photo_ai')) {
     return (
       <div className="grid gap-4">
         <PageHeader title={t('photoAi.tick')} back="/food" />

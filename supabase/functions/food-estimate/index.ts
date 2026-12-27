@@ -824,8 +824,11 @@ Deno.serve(async (req) => {
     return json({ error: 'bad_request' }, 400)
   }
   // What the family coach turned off for this person (a database not updated yet: nothing). Everything: no AI at all.
+  // A section: not its AI (food names in the reader's language stay, the family page shows them too).
   const off: string[] = userId ? ((await admin.from('profiles').select('food_logging_off').eq('id', userId).maybeSingle()).data?.food_logging_off ?? []) : []
   if (off.includes('all')) return json({ error: 'app_off' }, 403)
+  const refused: string[] = body.mode === 'translate' ? [] : body.mode === 'exercise' || body.mode === 'exercise_add' ? ['workouts'] : body.mode === 'menu' || body.mode === 'recipe' ? ['food', 'recipes'] : ['food']
+  if (refused.some((x) => off.includes(x))) return json({ error: 'section_off' }, 403)
   // Food names in the reader's language: kept once translated, so not counted towards the daily limit.
   if (body.mode === 'translate') return translateNames(body, admin, steps)
   // The menu, the recipe ideas, the exercise search and adding an exercise: each counts as one use of the day.

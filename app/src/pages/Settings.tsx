@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button, Card, Field, Input, NumberInput, PageHeader, Segmented } from '../components/ui'
 import { useApp } from '../lib/auth'
+import { featureOn } from '../lib/features'
 import { useI18n } from '../lib/i18n'
 import { KCAL_PER_KG, paceKcal, planWeight } from '../lib/calc'
 import { getWeights, useAsync } from '../lib/data'
@@ -39,7 +40,8 @@ export function Settings() {
       <PageHeader title={t('settings.title')} subtitle={session?.user.email} back="/" />
 
       <div className="grid gap-2">
-        <Link to="/settings/health" className="flex items-center gap-3 rounded-3xl border border-line bg-card p-4">
+        {featureOn(profile, 'steps') ? (
+      <Link to="/settings/health" className="flex items-center gap-3 rounded-3xl border border-line bg-card p-4">
           <HeartPulse className="size-6 text-brand" aria-hidden />
           <span className="flex-1">
             <span className="block font-bold">{t('health.title')}</span>
@@ -47,6 +49,7 @@ export function Settings() {
           </span>
           <ChevronRight className="size-5 text-ink-3" aria-hidden />
         </Link>
+      ) : null}
         <Link to="/settings/home" className="flex items-center gap-3 rounded-3xl border border-line bg-card p-4">
           <ArrowUpDown className="size-6 text-brand" aria-hidden />
           <span className="flex-1">
@@ -139,7 +142,8 @@ export function Settings() {
             </Field>
           </div>
           <WeightPlanCard profile={draft} weightKg={planWeight(draft, weights.data ?? [])} />
-          <Field label={t('settings.training')} hint={t('settings.trainingHint')}>
+          {featureOn(profile, 'workouts') ? (
+      <Field label={t('settings.training')} hint={t('settings.trainingHint')}>
             <Segmented<'show' | 'hide'>
               value={draft.hide_training ? 'hide' : 'show'}
               onChange={(v) => {
@@ -153,7 +157,9 @@ export function Settings() {
               ]}
             />
           </Field>
-          <Field label={t('settings.nudges')} hint={t('settings.nudgesHint')}>
+      ) : null}
+          {featureOn(profile, 'food') ? (
+      <Field label={t('settings.nudges')} hint={t('settings.nudgesHint')}>
             <Segmented<'on' | 'off'>
               value={draft.nudges_off ? 'off' : 'on'}
               onChange={(v) => {
@@ -166,7 +172,9 @@ export function Settings() {
               ]}
             />
           </Field>
-          <Field label={t('settings.salt')} hint={t('settings.saltHint')}>
+      ) : null}
+          {featureOn(profile, 'food') ? (
+      <Field label={t('settings.salt')} hint={t('settings.saltHint')}>
             <Segmented<'show' | 'hide'>
               value={draft.track_salt ? 'show' : 'hide'}
               onChange={(v) => {
@@ -179,8 +187,10 @@ export function Settings() {
               ]}
             />
           </Field>
+      ) : null}
           {/* A page for the curious: the energy used and the weight trend, week by week. Off unless turned on. */}
-          <Field label={t('trend.setting')} hint={t('trend.settingHint')}>
+          {featureOn(profile, 'progress') ? (
+      <Field label={t('trend.setting')} hint={t('trend.settingHint')}>
             <Segmented<'show' | 'hide'>
               value={draft.show_energy_trend ? 'show' : 'hide'}
               onChange={(v) => {
@@ -193,13 +203,15 @@ export function Settings() {
               ]}
             />
           </Field>
-          {draft.show_energy_trend ? (
+      ) : null}
+          {draft.show_energy_trend && featureOn(profile, 'progress') ? (
             <Link to="/check/energy" className="flex items-center gap-2 font-semibold text-brand-ink">
               {t('trend.open')} <ChevronRight className="size-4" aria-hidden />
             </Link>
           ) : null}
           {/* Meals the person usually does not have (intermittent fasting): not asked about, not suggested. */}
-          <Field label={t('settings.skipMeals')} hint={t('settings.skipMealsHint')}>
+          {featureOn(profile, 'food') ? (
+      <Field label={t('settings.skipMeals')} hint={t('settings.skipMealsHint')}>
             <div className="flex flex-wrap gap-2">
               {(['breakfast', 'lunch', 'dinner'] as const).map((m) => {
                 const on = (draft.skip_meals ?? []).includes(m)
@@ -221,13 +233,16 @@ export function Settings() {
               })}
             </div>
           </Field>
-          <Field label={t('onb.perWeek')}>
+      ) : null}
+          {featureOn(profile, 'workouts') ? (
+      <Field label={t('onb.perWeek')}>
             <Segmented<number>
               value={draft.workouts_per_week}
               onChange={(v) => set('workouts_per_week', v)}
               options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }))}
             />
           </Field>
+      ) : null}
           <Button size="lg" block onClick={save} loading={busy}>
             {saved ? t('settings.saved') : t('common.save')}
           </Button>

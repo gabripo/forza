@@ -2,6 +2,7 @@ import { CheckCircle2, Undo2, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useApp } from '../lib/auth'
 import { canLogForFamily, deleteFood, getFamilyPeople } from '../lib/data'
+import { featureOn } from '../lib/features'
 import { useI18n } from '../lib/i18n'
 import type { FoodLog } from '../lib/types'
 import { Button, Card, cx } from './ui'
@@ -72,7 +73,7 @@ export function useLogFor() {
     /** Whether logging from the family page is for this person at all (only the coach, on a server not updated yet). */
     allowed,
     /** Whether this person logs their own food (the family coach can turn it off). */
-    own: !profile?.food_logging_off?.includes('own'),
+    own: featureOn(profile, 'own'),
     /** Whose meal it is when not this person's own. */
     person,
     choose(id: string | null) {

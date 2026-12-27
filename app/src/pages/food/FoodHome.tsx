@@ -9,7 +9,8 @@ import { CopiedNotice } from '../../components/CopyMeal'
 import { EatenShare } from '../../components/EatenShare'
 import { DayEvaluationCard, DayQuestionCard } from '../../components/DayCards'
 import { EnergyExplainer } from '../../components/EnergyExplainer'
-import { FamilyFoodLoggingCard, FoodLoggingOffCard } from '../../components/FoodLogging'
+import { CoachSwitchesCard } from '../../components/CoachSwitches'
+import { FoodLoggingOffCard } from '../../components/FoodLogging'
 import { forgetLogFor, LoggedForCard, type LoggedFor } from '../../components/LogFor'
 import { MealAnomalyCards } from '../../components/MealAnomalies'
 import { MealBreakdown } from '../../components/MealBreakdown'
@@ -31,6 +32,7 @@ import { useFoodDb } from '../../lib/foodDb'
 import { startMeal, type LogStart } from '../../lib/logDay'
 import { recipeDraftFromLogs } from '../../lib/recipeFromLogs'
 import { useIsFamilyCoach } from '../../lib/family'
+import { featureOn } from '../../lib/features'
 import { useI18n } from '../../lib/i18n'
 import type { FoodLog, Meal, SharedCopy } from '../../lib/types'
 import { balancedDays } from '../../lib/rewards'
@@ -110,9 +112,10 @@ export function FoodHome() {
   const tg = energy.targets
   const goal = profile.goal ?? 'maintain'
   // Their own logging turned off by the family coach: the food is shown read-only, without the ways to add, change or copy it.
-  const canLog = !profile.food_logging_off?.includes('own')
+  const canLog = featureOn(profile, 'own')
   // Without the AI photos, the same page has the foods to tick.
-  const photoAi = !profile.food_logging_off?.includes('photo_ai')
+  const photoAi = featureOn(profile, 'photo_ai')
+  const recipes = featureOn(profile, 'recipes')
   const balanced = balancedDays(food, tg)
   const last7 = Array.from({ length: 7 }, (_, i) => localDay(daysAgo(6 - i)))
   const suggestion = offset === 0 ? copySuggestion(food) : null
@@ -202,14 +205,19 @@ export function FoodHome() {
         <Button size="lg" variant="secondary" className="h-auto flex-col px-2 py-3 leading-tight" onClick={() => addTo('/food/add')}>
           <PenLine className="size-6 text-brand" aria-hidden /> {t('food.manual')}
         </Button>
+        {recipes ? (
+          <>
         <Button variant="secondary" className="leading-tight" onClick={() => navigate('/food/recipes')}>
           <BookOpen className="size-5 text-brand" aria-hidden /> {t('food.recipes')}
         </Button>
         <Button variant="secondary" className="leading-tight" onClick={() => navigate('/food/menu')}>
           <ScrollText className="size-5 text-brand" aria-hidden /> {t('food.menu')}
         </Button>
+          </>
+        ) : null}
       </div>
       {/* Nothing in mind: the foods at home become a recipe that fits what is left of the day. */}
+      {recipes ? (
       <button onClick={() => navigate('/food/build')} className="flex items-center gap-3 rounded-3xl border-2 border-dashed border-brand bg-card p-3 text-left active:bg-card-2">
         <ChefHat className="size-8 shrink-0 text-brand" aria-hidden />
         <span>
@@ -217,9 +225,11 @@ export function FoodHome() {
           <span className="block text-brand-ink">{t('food.buildCta')}</span>
         </span>
       </button>
+      ) : null}
         </>
       ) : null}
       {/* Going shopping: what is usually eaten, as a list that fits the targets. */}
+      {recipes ? (
       <button onClick={() => navigate('/food/groceries')} className="flex items-center gap-3 rounded-3xl border-2 border-dashed border-brand bg-card p-3 text-left active:bg-card-2">
         <ShoppingBasket className="size-8 shrink-0 text-brand" aria-hidden />
         <span>
@@ -227,6 +237,7 @@ export function FoodHome() {
           <span className="block text-brand-ink">{t('food.groceryCta')}</span>
         </span>
       </button>
+      ) : null}
 
       {/* Meals from Build With Science: brought now, instead of at the next hourly sync. */}
       {canLog ? <BwsFoodSync food={food} onSynced={() => void reload()} /> : null}
@@ -472,8 +483,8 @@ export function FoodHome() {
         </Button>
       </Card>
 
-      {/* The family coach: who logs their own food, and whose meals only the coach adds. */}
-      {familyCoach ? <FamilyFoodLoggingCard /> : null}
+      {/* The family coach: what each other person can use, in the whole app. */}
+      {familyCoach ? <CoachSwitchesCard /> : null}
 
       <Sheet open={Boolean(moving)} onClose={() => setMoving(null)} title={moving?.title ?? ''}>
         {moving ? (
@@ -521,9 +532,11 @@ export function FoodHome() {
               <Share2 className="size-5" aria-hidden /> {t('share.this')}
             </Button>
             {/* A meal (from Build With Science too) kept as a family recipe, to log again in one tap. */}
-            <Button variant="secondary" onClick={() => toRecipe([moving])}>
-              <BookPlus className="size-5" aria-hidden /> {t('food.makeRecipe')}
-            </Button>
+            {recipes ? (
+              <Button variant="secondary" onClick={() => toRecipe([moving])}>
+                <BookPlus className="size-5" aria-hidden /> {t('food.makeRecipe')}
+              </Button>
+            ) : null}
             {/* Shared before: the copies in the others' logs, which this person can change. */}
             <SharedCopies key={moving.id} meal={moving} />
           </div>
@@ -558,7 +571,7 @@ export function FoodHome() {
           setOpenMeal(null)
           setSharing(ids)
         }}
-        onRecipe={(logs) => toRecipe(logs)}
+        onRecipe={recipes ? (logs) => toRecipe(logs) : undefined}
       />
       <ShareMealSheet key={sharing?.join(',') ?? 'none'} meals={sharing ? food.filter((f) => sharing.includes(f.id)) : null} onClose={() => setSharing(null)} />
       <Sheet open={history} onClose={() => setHistory(false)} title={t('targetHistory.title')}>

@@ -1,6 +1,7 @@
 import { CalendarRange } from 'lucide-react'
 import { useState } from 'react'
 import { useApp } from '../lib/auth'
+import { featureOn } from '../lib/features'
 import { useI18n } from '../lib/i18n'
 import type { WeekSummary } from '../lib/weekSummary'
 import { Button } from './ui'
@@ -50,9 +51,9 @@ export function WeekSummaryCard({ summary, onChanged }: { summary: WeekSummary; 
   const rows: [string, string][] = [
     // Days right on target are told only when there are some: never "0 days".
     ['🍽️', t(s.daysOnTarget ? 'week.foodOnTarget' : 'week.food', { days: s.foodDays, kcal: num(s.avgKcal), target: num(s.targetNow), onTarget: s.daysOnTarget, protein: num(s.avgProtein) })],
-    ['⚖️', s.trendChange !== null ? t('week.weight', { change: signed(s.trendChange, (v) => kg(v)), pace: signed(s.paceKgPerWeek, (v) => num(v, 2)) }) : t('week.weightFew', { n: s.weighIns })],
-    ['💪', t('week.workouts', { n: s.workouts, goal: s.workoutsGoal })],
-    ...(s.avgSteps !== null ? ([['👟', t('week.steps', { n: num(s.avgSteps), goal: num(s.stepsGoal) })]] as [string, string][]) : []),
+    ...(!featureOn(profile, 'weight') ? [] : ([['⚖️', s.trendChange !== null ? t('week.weight', { change: signed(s.trendChange, (v) => kg(v)), pace: signed(s.paceKgPerWeek, (v) => num(v, 2)) }) : t('week.weightFew', { n: s.weighIns })]] as [string, string][])),
+    ...(featureOn(profile, 'workouts') ? ([['💪', t('week.workouts', { n: s.workouts, goal: s.workoutsGoal })]] as [string, string][]) : []),
+    ...(s.avgSteps !== null && featureOn(profile, 'steps') ? ([['👟', t('week.steps', { n: num(s.avgSteps), goal: num(s.stepsGoal) })]] as [string, string][]) : []),
     ['🔥', Math.abs(s.tdeeNow - s.tdeeBefore) >= 20 ? t('week.energyMoved', { now: num(s.tdeeNow), before: num(s.tdeeBefore) }) : t('week.energySame', { now: num(s.tdeeNow) })],
     ['🎯', s.targetNow !== s.targetBefore ? t('week.targetMoved', { now: num(s.targetNow), before: num(s.targetBefore) }) : t('week.targetSame', { now: num(s.targetNow) })],
   ]

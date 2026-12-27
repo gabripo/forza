@@ -11,6 +11,7 @@ import { localDay } from '../../lib/calc'
 import { estimatePlate, recipesFromAi } from '../../lib/data'
 import { logsOfDay } from '../../lib/dayCheck'
 import { frequentFoods, searchAll, useFoodDb, type DbFood } from '../../lib/foodDb'
+import { featureOn } from '../../lib/features'
 import { useI18n } from '../../lib/i18n'
 import { compressPhoto, photoErrorKey } from '../../lib/image'
 import type { ProductItem } from '../../lib/products'
@@ -75,7 +76,7 @@ const cooking = (f: Food) => !['dishes', 'drinks', 'treats'].includes(f.group)
 export function FoodBuild() {
   const { t, num, locale } = useI18n()
   const { profile } = useApp()
-  const photoAi = !profile?.food_logging_off?.includes('photo_ai')
+  const photoAi = featureOn(profile, 'photo_ai')
   const { energy, food } = useEnergy()
   const navigate = useNavigate()
   const db = useFoodDb()

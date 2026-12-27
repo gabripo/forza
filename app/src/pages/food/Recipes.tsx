@@ -11,6 +11,7 @@ import { useApp } from '../../lib/auth'
 import { sumItems } from '../../lib/calc'
 import { deleteRecipe, estimatePlate, estimateText, getFood, getRecipes, importRecipe, saveRecipe, searchBimby, useAsync, type FoundRecipe } from '../../lib/data'
 import { loadFoodDb, plainItem, rememberItems, useFoodDb, withUsual, type LoggedItem } from '../../lib/foodDb'
+import { featureOn } from '../../lib/features'
 import { useI18n } from '../../lib/i18n'
 import { compressPhoto, photoErrorKey } from '../../lib/image'
 import { localDay } from '../../lib/calc'
@@ -380,7 +381,7 @@ const editable = (steps: RecipeStep[] | undefined): EditorStep[] => (steps ?? []
 export function RecipeEditor() {
   const { t, num, locale } = useI18n()
   const { profile, session } = useApp()
-  const photoAi = !profile?.food_logging_off?.includes('photo_ai')
+  const photoAi = featureOn(profile, 'photo_ai')
   const navigate = useNavigate()
   const { id } = useParams()
   const draft = (useLocation().state as { draft?: Draft } | null)?.draft

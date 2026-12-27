@@ -29,6 +29,7 @@ import { copySuggestion } from '../lib/copyMeal'
 import { getActivities, getFood, getFoodDays, getLessonProgress, getMoves, getQuizAnswers, getSessions, getSteps, getTemplates, getWeights, useAsync } from '../lib/data'
 import { motivation } from '../lib/dayCheck'
 import { computeEnergy, WINDOW_DAYS } from '../lib/energy'
+import { featureOn, HOME_FEATURE, noTraining } from '../lib/features'
 import { useI18n } from '../lib/i18n'
 import { activityMinutes, nextTemplate } from '../lib/plan'
 import { POINTS, weekPoints } from '../lib/rewards'
@@ -155,7 +156,9 @@ export function Dashboard() {
   if (!view || !profile) return null
 
   const goal = profile.workouts_per_week
-  const message = view.trainedToday
+  const message = !featureOn(profile, 'workouts')
+    ? t('dash.msg.default')
+    : view.trainedToday
     ? t('dash.msg.trainedToday')
     : view.thisWeek >= goal
       ? t('dash.msg.weekDone')
@@ -171,12 +174,16 @@ export function Dashboard() {
   // Every section of the page, shown in the order the person (or their coach) chose.
   const hidden = homeHidden(profile.home_hidden)
   // Food logging turned off by the family coach: no ways to log, and no cards that lead to logging.
-  const canLog = !profile.food_logging_off?.includes('own')
+  const canLog = featureOn(profile, 'own')
   // Without the AI photos, the same page has the foods to tick.
-  const photoAi = !profile.food_logging_off?.includes('photo_ai')
+  const photoAi = featureOn(profile, 'photo_ai')
+  const noTrain = noTraining(profile)
+  const steps = featureOn(profile, 'steps')
+  // The challenge opens from Progress and Learn: with both off, its card on Home is the only way in.
+  const noWayToPoints = !featureOn(profile, 'progress') && !featureOn(profile, 'learn')
   const sections: Record<string, ReactNode> = {
     // The weigh-in of the day: in the morning, and on an iPhone one tap to bring it from Apple Health.
-    weighin: <WeighInCard weighedToday={view.weighedToday} iphoneSync={view.iphoneSync} scaleSynced={view.scaleSynced} onLog={() => setLogOpen(true)} />,
+    weighin: <WeighInCard weighedToday={view.weighedToday} iphoneSync={view.iphoneSync} scaleSynced={view.scaleSynced && steps} onLog={() => setLogOpen(true)} />,
     // A meal that looks logged by mistake: asked until it is corrected or said to be right.
     anomaly: canLog ? <MealAnomalyCards food={view.food} onChanged={() => void reload()} limit={1} moreTo="/food" /> : null,
     // Once a week: the targets follow the energy, worked out every day, and stay still until the next one (also in Food).
@@ -234,7 +241,7 @@ export function Dashboard() {
         {/* Daily checklist */}
         <Checklist
           items={[
-            ...(profile.hide_training
+            ...(noTrain
               ? []
               : [
                   {
@@ -244,16 +251,16 @@ export function Dashboard() {
                     to: view.next && !view.trainedToday && (view.next.daysAway ?? 0) === 0 ? `/train?start=${view.next.template.id}` : '/train',
                   },
                 ]),
-            view.scaleSynced
+            ...(!featureOn(profile, 'weight') ? [] : [view.scaleSynced
               ? { key: 'weight', done: view.weighedToday, label: view.weighedToday ? t('check.list.weighed') : t('check.list.weighScale'), to: '/weights' }
-              : { key: 'weight', done: view.weighedToday, label: view.weighedToday ? t('check.list.weighed') : t('check.list.weigh'), onClick: () => setLogOpen(true) },
+              : { key: 'weight', done: view.weighedToday, label: view.weighedToday ? t('check.list.weighed') : t('check.list.weigh'), onClick: () => setLogOpen(true) }]),
             ...(canLog ? [{ key: 'food', done: view.todayFoodCount > 0, label: view.todayFoodCount ? t('check.list.foodDone', { n: view.todayFoodCount }) : t('check.list.food'), to: '/food' }] : []),
-            {
+            ...(steps ? [{
               key: 'steps',
               done: (view.stepsToday ?? 0) >= profile.steps_goal,
               label: t('check.list.steps', { n: num(view.stepsToday ?? 0), goal: num(profile.steps_goal) }),
               to: '/settings/health',
-            },
+            }] : []),
           ]}
         />
       </>
@@ -261,7 +268,7 @@ export function Dashboard() {
     workout: (
       <>
         {/* Next workout */}
-        {profile.hide_training ? null : (
+        {noTrain ? null : (
           <Card tone="brand">
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
@@ -293,7 +300,7 @@ export function Dashboard() {
     lesson: (
       <>
         {/* Next lesson: a question to make it curious, and what it is worth. */}
-        {view.nextLesson ? (
+        {view.nextLesson && featureOn(profile, 'learn') ? (
           <Link to={`/learn/${view.nextLesson.id}`} className="grid gap-2 rounded-3xl border-2 border-sky bg-card p-4">
             <span className="flex items-center gap-3">
               <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-sky-soft text-3xl" aria-hidden>
@@ -314,7 +321,7 @@ export function Dashboard() {
             ) : null}
             <span className="text-sm text-ink-2">{t('dash.lessonReward', { pts: POINTS.lesson + POINTS.quiz })}</span>
           </Link>
-        ) : view.quiz?.unlocked && !view.quiz.done ? (
+        ) : view.quiz?.unlocked && !view.quiz.done && featureOn(profile, 'challenge') ? (
           <PointsQuizCard quiz={view.quiz} teaser />
         ) : null}
       </>
@@ -444,18 +451,18 @@ export function Dashboard() {
     strength: (
       <>
         {/* Strength */}
-        {profile.hide_training ? null : (
+        {noTrain ? null : (
           <Card title={t('dash.strength')}>
             <StrengthChart sets={view.allSets} />
           </Card>
         )}
       </>
     ),
-    week: (
+    week: noTrain && !steps ? null : (
       <>
         {/* Week */}
         <Card title={t('dash.thisWeek')}>
-          {profile.hide_training ? null : (
+          {noTrain ? null : (
             <>
               <p className="mb-2 text-lg">
                 <b>{t('dash.workoutsOf', { n: view.thisWeek, goal })}</b>
@@ -463,7 +470,8 @@ export function Dashboard() {
               <BarChart bars={view.weeks} goal={{ v: goal, label: t('dash.goal') }} />
             </>
           )}
-          <div className={cx('flex items-center gap-3', !profile.hide_training && 'mt-4')}>
+          {steps ? (
+          <div className={cx('flex items-center gap-3', !noTrain && 'mt-4')}>
             <Footprints className="size-6 text-ink-2" aria-hidden />
             <div className="flex-1">
               <div className="mb-1 flex justify-between text-sm">
@@ -482,6 +490,7 @@ export function Dashboard() {
               )}
             </div>
           </div>
+          ) : null}
         </Card>
       </>
     ),
@@ -507,7 +516,7 @@ export function Dashboard() {
 
       {/* The sections in the person's order, without the ones they hid. */}
       {homeOrder(profile.home_order)
-        .filter((id) => !hidden.includes(id))
+        .filter((id) => (!hidden.includes(id) || (id === 'points' && noWayToPoints)) && (!HOME_FEATURE[id] || featureOn(profile, HOME_FEATURE[id])))
         .map((id) => (
           <Fragment key={id}>{sections[id]}</Fragment>
         ))}
@@ -538,6 +547,7 @@ interface ChecklistItem {
 function Checklist({ items }: { items: ChecklistItem[] }) {
   const { t } = useI18n()
   const done = items.filter((i) => i.done).length
+  if (!items.length) return null
   return (
     <Card title={t('check.list.title')} action={<span className="text-sm font-bold text-ink-2">{t('check.list.count', { n: done, total: items.length })}</span>}>
       <ul className="grid gap-1">
