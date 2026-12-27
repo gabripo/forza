@@ -31,6 +31,7 @@ import { Device, downloadAdb, findAdb } from './lib/adb.mjs'
 import { appProxy, appTarget, listenOnPort } from './lib/app-view.mjs'
 import { autoSyncSettings, autoSyncTick, saveAutoSync } from './lib/auto-sync.mjs'
 import { autostartEnabled, setAutostart } from './lib/autostart.mjs'
+import { codeOnDisk, findRunning, stopRunning } from './lib/running.mjs'
 import { Stop } from './lib/bws-extract.mjs'
 import { DEFAULT_APP_URL, loadConnection } from './lib/connection.mjs'
 import { DEFAULT_ORDER, modelSuggestions, orderSecret, PROVIDERS } from './lib/food-ai.mjs'
@@ -45,6 +46,8 @@ const BACKGROUND = process.argv.includes('--background')
 // The local development stack keeps its own settings, so tests never touch the real ones.
 if (LOCAL) process.env.FORZA_COACH_HOME ??= join(configDir(), 'local')
 const TOKEN = randomBytes(24).toString('hex')
+// The version this program started with: the files may be updated while it runs.
+const CODE = await codeOnDisk()
 
 // ---------------------------------------------------------------------------
 // Connection to the Forza! server
@@ -602,6 +605,10 @@ async function status() {
     store,
     platform: platform(),
     region: regionForTimeZone(),
+    code: CODE,
+    outdated: (await codeOnDisk().catch(() => CODE)) !== CODE,
+    busy: [...jobs.values()].some((j) => j.status === 'running'),
+    folder: join(here, '..'),
   }
 }
 
@@ -1024,20 +1031,23 @@ function openBrowser(link) {
 }
 
 // One Coach per computer: a second start (e.g. a double-click while it runs at login) opens the
-// running one instead. Its address and token are in a file only this user can read.
+// running one instead. Its address and token are in a file only this user can read. One from before an
+// update gives way to this one, unless it is in the middle of something.
 const RUNNING = join(configDir(), 'running.json')
-try {
-  const other = JSON.parse(await readFile(RUNNING, 'utf8'))
-  process.kill(other.pid, 0)
-  const res = await fetch(`http://127.0.0.1:${other.port}/api/status`, { headers: { authorization: `Bearer ${other.token}` } })
-  if (res.ok) {
+const other = await findRunning(RUNNING)
+if (other) {
+  const outdated = !BACKGROUND && other.status.code !== CODE
+  if (outdated && !other.status.busy && (await stopRunning(other.pid))) {
+    console.log('\nAn older Forza! Coach was still running: it was closed, and this version takes its place.')
+    // The next login starts this version too, also when the older one was in another folder.
+    if (!LOCAL && autostartEnabled()) await setAutostart(true).catch((e) => console.error(`Could not update the start at login: ${e.message}`))
+  } else {
     const link = `http://127.0.0.1:${other.port}/#token=${other.token}`
     console.log(`\nForza! Coach is already running → ${link}\n`)
+    if (outdated) console.log(other.status.busy ? 'It is an older version, busy with an import or an update: start Coach again when it has finished.\n' : 'It is an older version and could not be closed: restart the computer, then start Coach again.\n')
     if (!BACKGROUND && !process.argv.includes('--no-open')) openBrowser(link)
     process.exit(0)
   }
-} catch {
-  // not running
 }
 
 await connect()

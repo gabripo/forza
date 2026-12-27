@@ -449,6 +449,8 @@ Docker non serve.
 
 Quando esce una nuova versione, scarica di nuovo lo ZIP (punto 1), sostituisci la vecchia cartella, avvia
 Coach e clicca **Setup → Update the server**. Non si perde nulla: i dati sono nel tuo progetto Supabase.
+Se una versione precedente di Coach è ancora attiva (per esempio avviata all'accesso), avviare quella nuova la chiude e ne
+prende il posto. **Setup** mostra la cartella da cui Coach è in esecuzione.
 
 **Senza il computer (GitHub).** Se tieni Forza! in un tuo repository GitHub, può aggiornare il server da solo. Una
 volta sola: crea un token di accesso su [supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens)

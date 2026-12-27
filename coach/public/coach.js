@@ -104,6 +104,13 @@ function render() {
     app.innerHTML = '<p class="pad muted">Loading…</p>'
     return
   }
+  // The page is read from the disk, the program is not: after an update the two may not match.
+  if (state.status.outdated || !state.status.code) {
+    app.innerHTML = `<div class="card" style="max-width:640px;margin:24px auto"><h2>Forza! Coach was updated</h2>
+      <p>The older version is still running. Start Forza! Coach again with its start file (double-click it): the new version takes its place. Then close this page.</p>
+      <p class="muted small">If this page comes back, restart the computer first: that closes the older version.</p></div>`
+    return
+  }
   if (!state.status.configured || state.view === 'setup') {
     app.innerHTML = setupView()
     return
@@ -2089,6 +2096,7 @@ function serverView() {
     </div>
     <div class="card"><h2>Update Forza!</h2>
       <p>After downloading a newer version of Forza!, run this once: it brings the database and the server functions up to date. Nothing is deleted.</p>
+      <p class="muted small">Coach is running from ${esc(st.folder)}, version ${esc(st.code)}.</p>
       ${st.accessToken
         ? `<button class="btn" data-action="setup-update" ${st.ref ? '' : 'disabled'}>Update the server</button>`
         : `<p class="muted small">Needs a Supabase access token: <a href="https://supabase.com/dashboard/account/tokens" target="_blank" rel="noreferrer">Account → Access Tokens</a> → Generate new token, then paste it here.</p>

@@ -910,3 +910,34 @@ test('what a person can use: switches and the message, as in the app', async () 
   assert.deepEqual(SWITCHES.map((s) => s.id).sort(), known.sort())
   for (const [section, id] of Object.entries(HOME_FEATURE)) assert.ok(HOME_SECTIONS.some((s) => s.id === section) && known.includes(id))
 })
+
+test('a running Coach from before an update is recognised and closed', async () => {
+  const { codeOnDisk, findRunning, stopRunning } = await import('../lib/running.mjs')
+  const { cp, mkdir, writeFile } = await import('node:fs/promises')
+  const { spawn } = await import('node:child_process')
+  const { once } = await import('node:events')
+  const root = await mkdtemp(join(tmpdir(), 'forza-code-'))
+  let child
+  try {
+    for (const d of ['coach/lib', 'coach/public', 'shared']) await mkdir(join(root, d), { recursive: true })
+    await cp(new URL('../server.mjs', import.meta.url), join(root, 'coach/server.mjs'))
+    const before = await codeOnDisk(root)
+    assert.equal(await codeOnDisk(root), before)
+    await writeFile(join(root, 'shared/new.mjs'), '// new')
+    assert.notEqual(await codeOnDisk(root), before)
+    // Nothing running, then an older one (its status has no version yet).
+    const file = join(root, 'running.json')
+    assert.equal(await findRunning(file), null)
+    child = spawn(process.execPath, ['-e', "require('http').createServer((q,r)=>r.writeHead(q.headers.authorization==='Bearer t'?200:401).end('{}')).listen(0,'127.0.0.1',function(){console.log(this.address().port)})"])
+    const port = Number(String((await once(child.stdout, 'data'))[0]))
+    await writeFile(file, JSON.stringify({ pid: child.pid, port, token: 'wrong' }))
+    assert.equal(await findRunning(file), null)
+    await writeFile(file, JSON.stringify({ pid: child.pid, port, token: 't' }))
+    assert.equal((await findRunning(file)).status.code, undefined)
+    assert.equal(await stopRunning(child.pid), true)
+    assert.equal(await findRunning(file), null)
+  } finally {
+    child?.kill()
+    await rm(root, { recursive: true, force: true })
+  }
+})
