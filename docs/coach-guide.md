@@ -422,6 +422,8 @@ Coach is for setting up, following progress and editing plans. You don't need Do
 
 When a new version of Forza! is out, download the ZIP again (step 1), replace the old folder, start
 Coach and click **Setup → Update the server**. Nothing is lost: the data lives in your Supabase project.
+If an older Coach is still running (for example, started at login), starting the new one closes it and takes its place.
+**Setup** shows the folder Coach is running from.
 
 **Without the computer (GitHub).** If you keep Forza! in your own GitHub repository, it can update the server by
 itself. Once: make an access token at [supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens)
