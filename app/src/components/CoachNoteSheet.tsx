@@ -1,9 +1,8 @@
 import { useState } from 'react'
+import { COACH_NOTE_MAX as MAX } from '../../../shared/coach-switches.mjs'
 import { setCoachNote } from '../lib/data'
 import { useI18n } from '../lib/i18n'
 import { Button, Sheet } from './ui'
-
-const MAX = 500
 
 /** The family coach writes to one person why something is off for them. Mounted when opened, so it starts from `note`. */
 export function CoachNoteSheet({ person, onClose, onSaved }: { person: { id: string; name: string; note: string }; onClose: () => void; onSaved: () => Promise<unknown> }) {

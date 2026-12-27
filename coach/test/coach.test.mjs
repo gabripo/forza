@@ -871,3 +871,42 @@ test('a person\'s app: only the app\'s files, from where it is published, at an 
     server.close()
   }
 })
+
+test('what a person can use: switches and the message, as in the app', async () => {
+  const { setNote, setSwitch } = await import('../lib/switches.mjs')
+  const { closedAbove, HOME_FEATURE, SWITCHES } = await import('../../shared/coach-switches.mjs')
+  const { HOME_SECTIONS } = await import('../../shared/home-sections.mjs')
+  const people = { enzo: { food_logging_off: ['photo_ai'], coach_note: '' }, gab: { food_logging_off: [], coach_note: '' }, old: { display_name: 'x' } }
+  const db = {
+    from: (table) => {
+      let id, patch
+      const run = async () => {
+        if (table === 'family') return { data: { coach_id: 'gab' }, error: null }
+        if (patch) Object.assign(people[id], patch)
+        return { data: people[id] ?? null, error: null }
+      }
+      const q = { select: () => q, update: (p) => ((patch = p), q), eq: (_k, v) => ((id = v), q), maybeSingle: run, single: run }
+      return q
+    },
+  }
+  assert.deepEqual((await setSwitch(db, 'enzo', { what: 'food', on: false })).food_logging_off, ['photo_ai', 'food'])
+  assert.deepEqual((await setSwitch(db, 'enzo', { what: 'food', on: false })).food_logging_off, ['photo_ai', 'food'])
+  assert.equal((await setNote(db, 'enzo', { note: '  Rest!  ' })).coach_note, 'Rest!')
+  assert.deepEqual((await setSwitch(db, 'enzo', { what: 'food', on: true })).food_logging_off, ['photo_ai'])
+  await assert.rejects(setSwitch(db, 'enzo', { what: 'nope', on: false }), /Unknown switch/)
+  await assert.rejects(setSwitch(db, 'enzo', { what: 'food', on: 'false' }), /Unknown switch/)
+  await assert.rejects(setSwitch(db, 'gab', { what: 'food', on: false }), /family coach/)
+  await assert.rejects(setSwitch(db, 'nobody', { what: 'food', on: false }), /gone/)
+  await assert.rejects(setSwitch(db, 'old', { what: 'food', on: false }), /Update the server/)
+  await assert.rejects(setNote(db, 'enzo', { note: 'x'.repeat(501) }), /500/)
+  await setSwitch(db, 'enzo', { what: 'photo_ai', on: true })
+  await assert.rejects(setNote(db, 'enzo', { note: 'x' }), /Turn something off/)
+  // A finer switch waits for the one above it; every value is one the database knows.
+  assert.equal(closedAbove(['food'], 'own'), true)
+  assert.equal(closedAbove(['food'], 'workouts'), false)
+  assert.equal(closedAbove(['all'], 'all'), false)
+  const sql = await readFile(new URL('../../supabase/migrations/20261227000002_coach_switches_sections.sql', import.meta.url), 'utf8')
+  const known = [...sql.match(/check \(food_logging_off <@ array\[([^\]]+)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1])
+  assert.deepEqual(SWITCHES.map((s) => s.id).sort(), known.sort())
+  for (const [section, id] of Object.entries(HOME_FEATURE)) assert.ok(HOME_SECTIONS.some((s) => s.id === section) && known.includes(id))
+})

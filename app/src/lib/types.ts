@@ -1,3 +1,4 @@
+import type { CoachSwitch } from '../../../shared/coach-switches.mjs'
 import type { TargetTuning } from './calc'
 import type { RecipeStep } from './recipeSteps'
 export type Locale = 'en' | 'it'
@@ -16,24 +17,9 @@ export type L10n = { en: string; it: string }
 /**
  * What the family coach can turn off for a person: the whole app, a section of it, or a part of the food logging
  * (`own`: into their own log; `to_others`: from them into the others' logs; `from_others`: from the others into
- * theirs; `photo_ai`: the AI estimate from a photo of food). Listed with their order in lib/features.
+ * theirs; `photo_ai`: the AI estimate from a photo of food). Listed with their order in shared/coach-switches.mjs.
  */
-export type CoachSwitch =
-  | 'all'
-  | 'workouts'
-  | 'food'
-  | 'own'
-  | 'photo_ai'
-  | 'recipes'
-  | 'to_others'
-  | 'from_others'
-  | 'weight'
-  | 'steps'
-  | 'progress'
-  | 'photos'
-  | 'learn'
-  | 'challenge'
-  | 'family'
+export type { CoachSwitch }
 
 export interface Profile {
   id: string
