@@ -20,7 +20,7 @@ import type {
   FoodDay,
   FoodItem,
   FoodLog,
-  FoodLoggingSwitch,
+  CoachSwitch,
   Goal,
   Meal,
   Profile,
@@ -496,13 +496,18 @@ export async function getFamilyCoach(): Promise<string | null> {
 }
 
 /** For the family coach: everyone else in the family, and the directions of food logging that are off for them. */
-export async function getFamilyFoodLogging(): Promise<{ id: string; name: string; off: FoodLoggingSwitch[] }[]> {
-  return check(await supabase.rpc('family_food_logging')) as { id: string; name: string; off: FoodLoggingSwitch[] }[]
+export async function getFamilyFoodLogging(): Promise<{ id: string; name: string; off: CoachSwitch[]; note?: string }[]> {
+  return check(await supabase.rpc('family_food_logging')) as { id: string; name: string; off: CoachSwitch[]; note?: string }[]
 }
 
-/** The family coach turns one direction of someone's food logging, or their AI photos, on or off (never their own). */
-export async function setFoodLogging(id: string, direction: FoodLoggingSwitch, on: boolean): Promise<void> {
+/** The family coach turns a section of the app, or a part of the food logging, on or off for someone (never their own). */
+export async function setFoodLogging(id: string, direction: CoachSwitch, on: boolean): Promise<void> {
   check(await supabase.rpc('set_food_logging', { p_user: id, p_direction: direction, p_on: on }))
+}
+
+/** The family coach's message to someone with something off; empty takes it away. */
+export async function setCoachNote(id: string, note: string): Promise<void> {
+  check(await supabase.rpc('set_coach_note', { p_user: id, p_note: note }))
 }
 
 /**

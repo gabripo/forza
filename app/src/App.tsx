@@ -3,6 +3,7 @@ import { CanLog } from './components/FoodLogging'
 import { Layout } from './components/Layout'
 import { Loading } from './components/ui'
 import { AppProvider, useApp } from './lib/auth'
+import { featureOfPage, featureOn } from './lib/features'
 import { I18nProvider } from './lib/i18n'
 import { isConfigured } from './lib/supabase'
 import { useUpdateOnSafePage } from './lib/updates'
@@ -41,6 +42,7 @@ import { SessionDetail } from './pages/train/SessionDetail'
 import { SessionEditor } from './pages/train/SessionEditor'
 import { TrainHome } from './pages/train/TrainHome'
 import { WorkoutEditor } from './pages/train/WorkoutEditor'
+import { TurnedOff } from './pages/TurnedOff'
 import { Weights } from './pages/Weights'
 import { Welcome } from './pages/Welcome'
 
@@ -65,6 +67,17 @@ function Gate() {
   if (!profile?.onboarded_at) return <Onboarding />
   // The family coach turned everything off for this person: only the weigh-in is left.
   if (profile.food_logging_off?.includes('all')) return <CoachAway />
+  // A section turned off: its pages, whichever link leads there. The rest of the app stays.
+  const feature = featureOfPage(location.pathname)
+  if (feature && !featureOn(profile, feature)) {
+    return (
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="*" element={<TurnedOff />} />
+        </Route>
+      </Routes>
+    )
+  }
   return (
     <Routes>
       <Route element={<Layout />}>

@@ -130,15 +130,27 @@ its own person's log.
 page they can open anyone's meal and **Change the foods** in it, not only in those they logged; that person's app then
 scores it again. Meals from another app (Build With Science) are changed there.
 
-**What each person can do.** At the bottom of the family coach's **Food** page, each other person has five switches:
-**Uses the whole app** (below), **Logs their own food**, **Logs for the others**, **The others log for them** and **AI
-estimates from food photos** (below). A meal from one person to another needs both sides on. The family coach can
-always log for everyone. Someone who does not log their own food still sees it, with their targets, but cannot add,
-change or delete it, and meals from their other apps (Health Connect, Apple Health, Build With Science) stop coming
-in. Nothing is deleted, and a meal already put into someone else's log can still be taken back. Needs the server
-updated.
+**What each person can use.** At the bottom of the family coach's **Food** page, tap a person to see their switches:
+**The whole app**, **Workouts**, **Food**, **Weight**, **Steps and health apps**, **Progress**, **Lessons and tips**,
+**Points and family challenge** and **Family page**. A section that is off disappears from that person's app: its tab,
+its cards on Home and its settings; an old link to it says that the coach turned it off. So someone can keep the
+workouts with no food at all. Nothing is deleted, everything can be turned on again, and the family coach always has
+everything. Needs the server updated.
 
-**Everything off: "The coach is on vacation".** With **Uses the whole app** off, that person's app shows only this
+**Say why, in your own words.** When you turn something off for a person, the app asks for a message for them (up to
+500 characters; **No message** skips it). Only that person sees it: on Home until they tap **Got it**, then in Settings
+and wherever something is off, also under "The coach is on vacation". There is one message per person: change or remove
+it from the same card. It is deleted when everything is on again.
+
+**The switches under Food (and Progress).** For finer choices, with **Food** still on: **Logging their own food**
+(off: they see their food and targets, but cannot add, change or delete meals), **AI estimates from food photos**
+(below), **Recipes, menus and shopping list**, **Logging for the others** and **The others logging for (name)**. A
+meal from one person to another needs both sides on, and one already put into someone else's log can still be taken
+back. With **Food** or **Logging their own food** off, meals from their other apps (Health Connect, Apple Health,
+Build With Science) stop coming in; steps, weigh-ins and workouts keep coming, whatever is off. **Progress photos** is
+under **Progress**.
+
+**Everything off: "The coach is on vacation".** With **The whole app** off, that person's app shows only this
 message and their weight: the weigh-in of the morning and its history. An app already open closes the next time it
 comes back on screen, and opens again by itself once the switch is on. Nothing is deleted, the other switches stay as
 they were, and steps, weigh-ins and workouts from their phone and other apps keep coming in (meals do not).

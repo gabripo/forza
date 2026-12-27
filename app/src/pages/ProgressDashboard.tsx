@@ -8,6 +8,7 @@ import { useApp } from '../lib/auth'
 import { daysAgo, localDay, weekStart } from '../lib/calc'
 import { getFood, getFoodDays, getFoodTotals, getSessions, getSteps, getWeights, useAsync } from '../lib/data'
 import { computeEnergy, incompleteDays } from '../lib/energy'
+import { featureOn } from '../lib/features'
 import { useI18n } from '../lib/i18n'
 
 type Range = 30 | 90 | 180 | 365 | 3650
@@ -148,6 +149,7 @@ export function ProgressDashboard() {
         </Field>
       </div>
 
+      {featureOn(profile, 'weight') ? (
       <Panel
         title={t('check.weight')}
         value={lastW ? `${kg(Number(lastW.weight_kg))} kg` : undefined}
@@ -155,25 +157,33 @@ export function ProgressDashboard() {
       >
         <WeightChart weights={view.weights} target={profile.target_weight_kg} />
       </Panel>
+      ) : null}
 
-      {view.fat.length >= 2 ? (
+      {view.fat.length >= 2 && featureOn(profile, 'weight') ? (
         <Panel title={t('dashboard.bodyFat')} value={`${num(view.fat.at(-1)!.v, 1)}%`} change={t('dashboard.change', { v: `${num(view.fat.at(-1)!.v - view.fat[0].v, 1)} %` })}>
           <LineChart series={[{ id: 'fat', label: t('dashboard.bodyFat'), color: 'var(--series-1)', style: dense ? 'line' : 'both', points: view.fat }]} formatY={(v) => num(v, 0)} formatValue={(v) => `${num(v, 1)}%`} formatX={fmtDay} />
         </Panel>
       ) : null}
 
+      {featureOn(profile, 'workouts') ? (
       <Panel title={t('check.strength')}>
         <StrengthChart sets={view.sets} />
       </Panel>
+      ) : null}
 
+      {featureOn(profile, 'workouts') ? (
       <Panel title={t('dashboard.workouts')} value={String(view.workouts)} change={t('dashboard.perWeek', { n: num(view.workouts / Math.max(1, view.perWeek.length), 1) })}>
         <BarChart bars={view.perWeek} goal={{ v: profile.workouts_per_week, label: t('dashboard.goal') }} />
       </Panel>
+      ) : null}
 
+      {featureOn(profile, 'workouts') ? (
       <Panel title={t('dashboard.volume')} value={`${num(avg(view.volume.map((v) => v.value).filter(Boolean)) ?? 0)} kg`} change={t('dashboard.weekAverage')}>
         <BarChart bars={view.volume} formatValue={(v) => `${num(v)} kg`} />
       </Panel>
+      ) : null}
 
+      {featureOn(profile, 'steps') ? (
       <Panel title={t('dashboard.steps')} value={view.steps.length ? num(avg(view.steps.map((s) => s.v)) ?? 0) : undefined} change={view.steps.length ? t('dashboard.dayAverage') : undefined}>
         <LineChart
           series={[{ id: 'steps', label: t('dashboard.steps'), color: 'var(--series-1)', style: dense ? 'line' : 'both', points: view.steps }]}
@@ -183,7 +193,9 @@ export function ProgressDashboard() {
           emptyText={t('dashboard.none')}
         />
       </Panel>
+      ) : null}
 
+      {featureOn(profile, 'food') ? (
       <Panel title={t('dashboard.calories')} value={before(view.kcal).length ? `${num(avg(before(view.kcal).map((s) => s.v)) ?? 0)} kcal` : undefined} change={view.kcal.length ? t('dashboard.dayAverage') : undefined}>
         <LineChart
           series={[{ id: 'kcal', label: t('dashboard.calories'), color: 'var(--series-1)', style: dense ? 'line' : 'both', points: view.kcal }]}
@@ -194,7 +206,9 @@ export function ProgressDashboard() {
           emptyText={t('dashboard.none')}
         />
       </Panel>
+      ) : null}
 
+      {featureOn(profile, 'food') ? (
       <Panel title={t('macro.protein')} value={before(view.protein).length ? `${num(avg(before(view.protein).map((s) => s.v)) ?? 0)} g` : undefined} change={view.protein.length ? t('dashboard.dayAverage') : undefined}>
         <LineChart
           series={[{ id: 'protein', label: t('macro.protein'), color: 'var(--series-1)', style: dense ? 'line' : 'both', points: view.protein }]}
@@ -205,10 +219,13 @@ export function ProgressDashboard() {
           emptyText={t('dashboard.none')}
         />
       </Panel>
+      ) : null}
 
+      {featureOn(profile, 'food') ? (
       <Panel title={t('targetHistory.title')}>
         <TargetHistory />
       </Panel>
+      ) : null}
     </div>
   )
 }

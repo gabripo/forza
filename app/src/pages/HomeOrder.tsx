@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, RotateCcw } from 'lucide-react'
 import { Button, Card, PageHeader } from '../components/ui'
 import { useApp } from '../lib/auth'
 import { useIsFamilyCoach } from '../lib/family'
+import { featureOn, HOME_FEATURE, noTraining } from '../lib/features'
 import { useI18n } from '../lib/i18n'
 import { HOME_SECTIONS, homeHidden, homeOrder } from '../../../shared/home-sections.mjs'
 
@@ -20,7 +21,7 @@ export function HomeOrder() {
   // they keep their place, unseen.
   const shown = order.filter((id) => {
     const s = HOME_SECTIONS.find((x) => x.id === id)
-    return !(profile.hide_training && s?.training) && !(s?.coach && !familyCoach) && !(s?.energy && !profile.show_energy_trend)
+    return !(noTraining(profile) && s?.training) && !(HOME_FEATURE[id] && !featureOn(profile, HOME_FEATURE[id])) && !(s?.coach && !familyCoach) && !(s?.energy && !profile.show_energy_trend)
   })
 
   function toggle(id: string) {

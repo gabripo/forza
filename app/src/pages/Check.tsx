@@ -8,8 +8,10 @@ import { useApp } from '../lib/auth'
 import { dailyWeights, daysAgo, localDay, recordEvents, slopePerWeek, strengthChangePct, strengthHistory, weekStreak, weightTrend } from '../lib/calc'
 import { addCheckin, getCheckins, getFood, getSessions, getSteps, getWeights, useAsync } from '../lib/data'
 import { computeEnergy } from '../lib/energy'
+import { featureOn } from '../lib/features'
 import { useI18n } from '../lib/i18n'
 import { saveNodeAsImage } from '../lib/share'
+import type { CoachSwitch } from '../lib/types'
 
 type Period = 28 | 84 | 3650
 
@@ -166,7 +168,9 @@ export function Check() {
     const allSets = sessions.flatMap((s) => s.sets.filter((x) => !x.is_warmup))
     const streak = weekStreak(sessions.map((s) => s.started_at))
     const records = recordEvents(allSets).slice(0, 5)
-    return { streak, records, totalWorkouts: sessions.length, verdicts, recentCheckins, latest: checkins[0] ?? null, trendNow: trend.at(-1)?.trend ?? null, change, inPeriod }
+    // What the family coach turned off for this person is not judged either.
+    const of: Record<string, CoachSwitch> = { weight: 'weight', strength: 'workouts', consistency: 'workouts', steps: 'steps', food: 'food' }
+    return { streak, records, totalWorkouts: sessions.length, verdicts: verdicts.filter((v) => featureOn(profile, of[v.id])), recentCheckins, latest: checkins[0] ?? null, trendNow: trend.at(-1)?.trend ?? null, change, inPeriod }
   }, [data, profile, period, t, l, num, exercises])
 
   if (loading && !data) return <Loading />
@@ -199,6 +203,7 @@ export function Check() {
           <ChevronRight className="size-5 text-ink-3" aria-hidden />
         </Link>
       ) : null}
+      {featureOn(profile, 'challenge') ? (
       <Link to="/challenge" className="flex items-center gap-3 rounded-3xl bg-sun-soft p-4">
         <span className="text-3xl" aria-hidden>
           🏆
@@ -209,6 +214,7 @@ export function Check() {
         </span>
         <ChevronRight className="size-5 text-ink-3" aria-hidden />
       </Link>
+      ) : null}
       <Segmented<Period>
         value={period}
         onChange={setPeriod}
@@ -243,6 +249,7 @@ export function Check() {
         <Share2 className="size-5" aria-hidden /> {t('check.share')}
       </Button>
 
+      {featureOn(profile, 'workouts') ? (
       <Card title={t('check.training')}>
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-brand-soft p-3">
@@ -279,7 +286,9 @@ export function Check() {
           </>
         ) : null}
       </Card>
+      ) : null}
 
+      {featureOn(profile, 'photos') ? (
       <Link to="/check/photos" className="flex items-center gap-3 rounded-3xl border border-line bg-card p-4">
         <Camera className="size-6 text-brand" aria-hidden />
         <span className="flex-1">
@@ -288,6 +297,7 @@ export function Check() {
         </span>
         <ChevronRight className="size-5 text-ink-3" aria-hidden />
       </Link>
+      ) : null}
 
       {view.verdicts.map((v) => (
         <Card key={v.id}>

@@ -7,6 +7,7 @@ import { useApp } from '../../lib/auth'
 import { localDay } from '../../lib/calc'
 import { getFood, getLessonProgress, getQuizAnswers, getSessions, getSteps, getWeights, useAsync } from '../../lib/data'
 import { computeEnergy } from '../../lib/energy'
+import { featureOn } from '../../lib/features'
 import { useI18n } from '../../lib/i18n'
 import { badges, POINTS, weekPoints } from '../../lib/rewards'
 import { quizOf, useKnowledge } from '../../lib/knowledge'
@@ -54,7 +55,7 @@ export function LearnHome() {
     <div className="grid gap-4">
       <PageHeader title={t('learn.title')} subtitle={t('learn.subtitle')} />
 
-      {view ? (
+      {!featureOn(profile, 'challenge') ? null : view ? (
         <div className="grid gap-3 rounded-3xl border border-line bg-card p-4">
           <div className="flex items-center gap-3">
             <span className="grid size-12 place-items-center rounded-2xl bg-sun-soft text-sun">
@@ -89,7 +90,7 @@ export function LearnHome() {
         <div className="h-60 animate-pulse rounded-3xl border border-line bg-card" aria-hidden />
       )}
 
-      {view ? <PointsQuizCard quiz={view.quiz} /> : null}
+      {view && featureOn(profile, 'challenge') ? <PointsQuizCard quiz={view.quiz} /> : null}
 
       <Segmented<Track>
         value={track}

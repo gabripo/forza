@@ -2,25 +2,32 @@ import { BookOpen, Dumbbell, Home, LineChart, Settings, Utensils } from 'lucide-
 import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { useApp } from '../lib/auth'
+import { featureOfPage, featureOn, noTraining } from '../lib/features'
 import { useI18n } from '../lib/i18n'
+import type { Profile } from '../lib/types'
 import { loadActive } from '../lib/workout'
 import { cx } from './ui'
 
 // Home sits in the middle, within thumb's reach from both sides.
 const TRAIN = { to: '/train', key: 'nav.train', Icon: Dumbbell }
 const SETTINGS = { to: '/settings', key: 'nav.settings', Icon: Settings }
-const tabs = (hideTraining: boolean) => [
-  hideTraining ? SETTINGS : TRAIN,
+// Without training, Settings takes its place. A section the family coach turned off has no tab.
+const tabs = (profile: Profile | null) => [
+  noTraining(profile) ? SETTINGS : TRAIN,
   { to: '/check', key: 'nav.check', Icon: LineChart },
   { to: '/', key: 'nav.home', Icon: Home },
   { to: '/food', key: 'nav.food', Icon: Utensils },
   { to: '/learn', key: 'nav.learn', Icon: BookOpen },
-]
+].filter(({ to }) => {
+  const feature = featureOfPage(to)
+  return !feature || featureOn(profile, feature)
+})
 
 export function Layout() {
   const { t } = useI18n()
   const { profile } = useApp()
-  const active = loadActive()
+  const active = featureOn(profile, 'workouts') ? loadActive() : null
+  const shown = tabs(profile)
   const { pathname } = useLocation()
   const navType = useNavigationType()
   // A new page starts at its top; "back" keeps where the browser left it.
@@ -43,8 +50,8 @@ export function Layout() {
         </NavLink>
       ) : null}
       <nav className="no-print pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 backdrop-blur" aria-label="Main">
-        <ul className="mx-auto grid max-w-xl grid-cols-5">
-          {tabs(Boolean(profile?.hide_training)).map(({ to, key, Icon }) => (
+        <ul className="mx-auto grid max-w-xl" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>
+          {shown.map(({ to, key, Icon }) => (
             <li key={to}>
               <NavLink
                 to={to}

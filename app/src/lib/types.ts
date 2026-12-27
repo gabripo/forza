@@ -14,13 +14,26 @@ export type ExerciseKind = 'reps' | 'bodyweight' | 'time' | 'cardio'
 export type L10n = { en: string; it: string }
 
 /**
- * A direction of food logging, which the family coach can turn off for a person: into their own log, from them into
- * the others' logs, from the others into theirs.
+ * What the family coach can turn off for a person: the whole app, a section of it, or a part of the food logging
+ * (`own`: into their own log; `to_others`: from them into the others' logs; `from_others`: from the others into
+ * theirs; `photo_ai`: the AI estimate from a photo of food). Listed with their order in lib/features.
  */
-export type FoodLoggingDirection = 'own' | 'to_others' | 'from_others'
-
-/** What the family coach can turn off for a person: a direction, the AI estimate from a photo of food, or the whole app. */
-export type FoodLoggingSwitch = FoodLoggingDirection | 'photo_ai' | 'all'
+export type CoachSwitch =
+  | 'all'
+  | 'workouts'
+  | 'food'
+  | 'own'
+  | 'photo_ai'
+  | 'recipes'
+  | 'to_others'
+  | 'from_others'
+  | 'weight'
+  | 'steps'
+  | 'progress'
+  | 'photos'
+  | 'learn'
+  | 'challenge'
+  | 'family'
 
 export interface Profile {
   id: string
@@ -65,8 +78,10 @@ export interface Profile {
   home_hidden?: string[] | null
   /** "Energy and weight in detail": a page with the energy used and the weight trend week by week. */
   show_energy_trend?: boolean
-  /** What the family coach turned off for this person: directions of food logging, AI photos of food, the whole app. */
-  food_logging_off?: FoodLoggingSwitch[]
+  /** What the family coach turned off for this person: sections of the app, parts of the food logging. */
+  food_logging_off?: CoachSwitch[]
+  /** What the family coach wrote to this person about what is off (missing on a server not updated yet). */
+  coach_note?: string
   /** Shown on the family challenge board. */
   challenge_opt_in: boolean
   /** Build With Science workouts are synced by Forza! Coach. */
