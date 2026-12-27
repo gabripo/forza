@@ -130,12 +130,22 @@ its own person's log.
 page they can open anyone's meal and **Change the foods** in it, not only in those they logged; that person's app then
 scores it again. Meals from another app (Build With Science) are changed there.
 
-**Who can log food, and for whom.** At the bottom of the family coach's **Food** page, each other person has three
-switches: **Logs their own food**, **Logs for the others** and **The others log for them**. A meal from one person to
-another needs both sides on. The family coach can always log for everyone. Someone who does not log their own food
-still sees it, with their targets, but cannot add, change or delete it, and meals from their other apps (Health
-Connect, Apple Health, Build With Science) stop coming in. Nothing is deleted, and a meal already put into someone
-else's log can still be taken back. Needs the server updated.
+**What each person can do.** At the bottom of the family coach's **Food** page, each other person has five switches:
+**Uses the whole app** (below), **Logs their own food**, **Logs for the others**, **The others log for them** and **AI
+estimates from food photos** (below). A meal from one person to another needs both sides on. The family coach can
+always log for everyone. Someone who does not log their own food still sees it, with their targets, but cannot add,
+change or delete it, and meals from their other apps (Health Connect, Apple Health, Build With Science) stop coming
+in. Nothing is deleted, and a meal already put into someone else's log can still be taken back. Needs the server
+updated.
+
+**Everything off: "The coach is on vacation".** With **Uses the whole app** off, that person's app shows only this
+message and their weight: the weigh-in of the morning and its history. An app already open closes the next time it
+comes back on screen, and opens again by itself once the switch is on. Nothing is deleted, the other switches stay as
+they were, and steps, weigh-ins and workouts from their phone and other apps keep coming in (meals do not).
+
+**No AI from food photos.** With **AI estimates from food photos** off, **Snap a plate** becomes **Tick foods** for that
+person, and the photo buttons for a recipe's ingredients and the foods at home are gone. Barcodes, nutrition labels,
+menus, dictating and typing still work. It counts for whoever takes the photo, also when they log for someone else.
 
 **A day not all logged.** On the **Food** page, under the day's totals, **Not all logged: leave it out** marks that day
 (today too): it does not count in the energy used (TDEE), the calorie target or the averages. The same place takes the

@@ -823,6 +823,9 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: 'bad_request' }, 400)
   }
+  // What the family coach turned off for this person (a database not updated yet: nothing). Everything: no AI at all.
+  const off: string[] = userId ? ((await admin.from('profiles').select('food_logging_off').eq('id', userId).maybeSingle()).data?.food_logging_off ?? []) : []
+  if (off.includes('all')) return json({ error: 'app_off' }, 403)
   // Food names in the reader's language: kept once translated, so not counted towards the daily limit.
   if (body.mode === 'translate') return translateNames(body, admin, steps)
   // The menu, the recipe ideas, the exercise search and adding an exercise: each counts as one use of the day.
@@ -857,6 +860,9 @@ Deno.serve(async (req) => {
   if (mode === 'transcribe' ? !/^audio\/(webm|ogg|mp4|mpeg|wav|aac|flac|x-m4a)$/.test(mime) : !words && !/^image\/(jpeg|png|webp)$/.test(mime)) {
     return json({ error: 'bad_image' }, 400)
   }
+  // The family coach can turn off the AI reading photos of food for a person (a label or a menu is not a photo of
+  // food). Before the daily count: a refused photo is not a use.
+  if (mode === 'plate' && off.includes('photo_ai')) return json({ error: 'photo_ai_off' }, 403)
   // Only Gemini listens to audio: the other services in the order are skipped for a voice note.
   const usable = mode === 'transcribe' ? steps.filter((s) => s.provider === 'gemini') : steps
   if (!usable.length) return json({ error: 'not_configured' }, 503)

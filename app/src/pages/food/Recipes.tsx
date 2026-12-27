@@ -380,6 +380,7 @@ const editable = (steps: RecipeStep[] | undefined): EditorStep[] => (steps ?? []
 export function RecipeEditor() {
   const { t, num, locale } = useI18n()
   const { profile, session } = useApp()
+  const photoAi = !profile?.food_logging_off?.includes('photo_ai')
   const navigate = useNavigate()
   const { id } = useParams()
   const draft = (useLocation().state as { draft?: Draft } | null)?.draft
@@ -565,12 +566,14 @@ export function RecipeEditor() {
           </Field>
           {/* Packaged foods by their barcode; a photo of the foods, or of the recipe written down. */}
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" onClick={() => setScanning(true)} loading={looking === 'scan'} disabled={Boolean(looking)}>
+            <Button variant="secondary" className={photoAi ? undefined : 'col-span-2'} onClick={() => setScanning(true)} loading={looking === 'scan'} disabled={Boolean(looking)}>
               <Barcode className="size-5 text-brand" aria-hidden /> {t('recipes.scan')}
             </Button>
-            <Button variant="secondary" onClick={() => setCamera(true)} loading={looking === 'photo'} disabled={Boolean(looking)}>
-              <Camera className="size-5 text-brand" aria-hidden /> {t('recipes.photo')}
-            </Button>
+            {photoAi ? (
+              <Button variant="secondary" onClick={() => setCamera(true)} loading={looking === 'photo'} disabled={Boolean(looking)}>
+                <Camera className="size-5 text-brand" aria-hidden /> {t('recipes.photo')}
+              </Button>
+            ) : null}
             {/* A meal logged before (one from Build With Science too), or several picked together. */}
             <Button variant="secondary" className="col-span-2" onClick={() => setFromLog(true)} disabled={Boolean(looking)}>
               <History className="size-5 text-brand" aria-hidden /> {t('recipes.fromLogTitle')}
@@ -581,7 +584,7 @@ export function RecipeEditor() {
             </Button>
             {camera ? <CameraCapture title={t('recipes.photo')} onPhoto={(f) => void onPhoto(f)} onClose={() => setCamera(false)} /> : null}
           </div>
-          <p className="-mt-2 text-xs text-ink-3">{t('recipes.scanHint')}</p>
+          <p className="-mt-2 text-xs text-ink-3">{t(photoAi ? 'recipes.scanHint' : 'photoAi.scanHint')}</p>
           {!items && text.trim() ? (
             <Button size="lg" block onClick={() => void workOut()} loading={busy}>
               <Sparkles className="size-5" aria-hidden /> {t('recipes.workOut')}

@@ -8,6 +8,7 @@ import { isConfigured } from './lib/supabase'
 import { useUpdateOnSafePage } from './lib/updates'
 import { Challenge } from './pages/Challenge'
 import { Check } from './pages/Check'
+import { CoachAway } from './pages/CoachAway'
 import { Dashboard } from './pages/Dashboard'
 import { FoodBuild } from './pages/food/FoodBuild'
 import { FoodGroceries } from './pages/food/FoodGroceries'
@@ -62,6 +63,8 @@ function Gate() {
   if (loading) return <Loading />
   if (!session) return <Login />
   if (!profile?.onboarded_at) return <Onboarding />
+  // The family coach turned everything off for this person: only the weigh-in is left.
+  if (profile.food_logging_off?.includes('all')) return <CoachAway />
   return (
     <Routes>
       <Route element={<Layout />}>

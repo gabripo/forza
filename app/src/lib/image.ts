@@ -54,7 +54,7 @@ export async function compressPhoto(file: File, maxSide = 1024): Promise<{ blob:
 /** The message for a photo that went wrong: not readable, or the food AI's own answer (limit, not set up, failed). */
 export function photoErrorKey(e: unknown): string {
   const code = (e as Error)?.message
-  return code === PHOTO_UNREADABLE ? 'camera.unreadable' : code === 'daily_limit_reached' ? 'snap.limit' : code === 'not_configured' ? 'snap.notConfigured' : 'snap.failed'
+  return code === PHOTO_UNREADABLE ? 'camera.unreadable' : code === 'daily_limit_reached' ? 'snap.limit' : code === 'not_configured' ? 'snap.notConfigured' : code === 'photo_ai_off' ? 'photoAi.off' : 'snap.failed'
 }
 
 /** Chrome's ImageCapture (not in every browser, nor in TypeScript's DOM types): a still photo from a camera track. */

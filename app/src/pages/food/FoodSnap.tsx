@@ -1,4 +1,4 @@
-import { Camera, ChevronDown, ImagePlus, Sparkles, Trash2 } from 'lucide-react'
+import { Camera, ChevronDown, ImagePlus, Lock, PenLine, Sparkles, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CameraCapture } from '../../components/CameraCapture'
@@ -75,7 +75,7 @@ export function FoodSnap() {
       setItems(r.items.map((i) => withUsual({ ...i, grams: Math.round(i.grams), origin: 'ai' as const }, i.name)))
     } catch (e) {
       const code = (e as Error).message
-      setError(t(code === 'daily_limit_reached' ? 'snap.limit' : code === 'not_configured' ? 'snap.notConfigured' : 'snap.failed'))
+      setError(t(code === 'daily_limit_reached' ? 'snap.limit' : code === 'not_configured' ? 'snap.notConfigured' : code === 'photo_ai_off' ? 'photoAi.off' : 'snap.failed'))
     } finally {
       setBusy(false)
     }
@@ -151,6 +151,24 @@ export function FoodSnap() {
   }
 
   if (!profile) return <Loading />
+
+  // The family coach turned the AI photos off: the foods to tick stay, and the other ways to log.
+  if (profile.food_logging_off?.includes('photo_ai')) {
+    return (
+      <div className="grid gap-4">
+        <PageHeader title={t('photoAi.tick')} back="/food" />
+        <LogForPicker logFor={logFor} />
+        <LogWhenPicker when={when} />
+        <QuickPick onSave={(items) => void saveQuick(items)} saving={saving} disabled={!energy} />
+        <Button size="lg" variant="secondary" block onClick={() => navigate('/food/add', { state: when.pass() })}>
+          <PenLine className="size-5" aria-hidden /> {t('food.manual')}
+        </Button>
+        <p className="flex items-start gap-3 rounded-3xl border border-line bg-card-2 p-3 text-sm text-ink-2">
+          <Lock className="size-5 shrink-0 text-ink-3" aria-hidden /> {t('photoAi.off')}
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="grid gap-4">

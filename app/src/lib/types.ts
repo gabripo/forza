@@ -19,6 +19,9 @@ export type L10n = { en: string; it: string }
  */
 export type FoodLoggingDirection = 'own' | 'to_others' | 'from_others'
 
+/** What the family coach can turn off for a person: a direction, the AI estimate from a photo of food, or the whole app. */
+export type FoodLoggingSwitch = FoodLoggingDirection | 'photo_ai' | 'all'
+
 export interface Profile {
   id: string
   display_name: string
@@ -62,8 +65,8 @@ export interface Profile {
   home_hidden?: string[] | null
   /** "Energy and weight in detail": a page with the energy used and the weight trend week by week. */
   show_energy_trend?: boolean
-  /** The directions of food logging the family coach turned off for this person. */
-  food_logging_off?: FoodLoggingDirection[]
+  /** What the family coach turned off for this person: directions of food logging, AI photos of food, the whole app. */
+  food_logging_off?: FoodLoggingSwitch[]
   /** Shown on the family challenge board. */
   challenge_opt_in: boolean
   /** Build With Science workouts are synced by Forza! Coach. */

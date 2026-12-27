@@ -578,7 +578,12 @@ trigger on `food_logs` (`food_logs_logging_off`, `food_logging_blocked()`), so i
 functions such as `share_meal()`. Still allowed: scores, the "looked at" mark, `shared_from` cleared by the database,
 and deleting a meal put into someone else's log. The family coach and writes without a signed-in person are never
 blocked. `family_people()` lists only the logs this person can write to; `health-ingest` and `bws-ingest` skip meals
-while `own` is off.
+while `own` is off. A fourth value, `photo_ai`, turns off the AI reading photos of food: `food-estimate` refuses its
+photo mode (plate, foods at home, a recipe's ingredients) with `photo_ai_off`, before the daily count; labels, menus,
+voice and words are not touched. Whoever becomes the family coach gets everything on again.
+A fifth value, `all`, closes the whole app for the person: `Gate` shows `CoachAway` ("The coach is on vacation", with the weigh-in and its history)
+instead of any page. On the server it blocks food logging in every direction and all the AI modes; other writes are
+stopped by the app only. The profile is read again when the app comes back on screen, and every minute on that page.
 
 **The family at a glance (family coach only).** On the coach's Home, **Your family today** has one line per person:
 calories eaten against their target, and how many meals. It opens **Your family**: day by day (back four weeks),
