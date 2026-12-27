@@ -18,6 +18,8 @@ import { fileURLToPath } from 'node:url'
 import QRCode from 'qrcode'
 import { cleanTemplate, importHistory } from '../shared/history-import.mjs'
 import { alertHistory, computeEnergy, energyTrend, explainTargets, incompleteDays, pastTargets, planKey, targetSeries, tdeeVariants, TUNING_DEFAULTS } from '../shared/energy.mjs'
+import { HOME_FEATURE, SWITCHES } from '../shared/coach-switches.mjs'
+import { setNote, setSwitch } from './lib/switches.mjs'
 import { applyRecalibration, recalibration } from './lib/recalibrate.mjs'
 import { HOME_SECTIONS, homeHidden, homeOrder } from '../shared/home-sections.mjs'
 import { addCustom, deleteCustom, saveOverride, updateCustom, uploadMedia } from './lib/exercises.mjs'
@@ -346,6 +348,8 @@ async function userData(id) {
     energyTrend: profile.data ? energyTrend(profile.data, weights.data ?? [], steps.data ?? [], sessions.data ?? [], foodDays.data ?? [], notes.data ?? [], TREND_WEEKS) : null,
     // The energy used measured in several ordinary ways, to compare with what Build With Science+ shows (lib/tdeeVariants.ts).
     tdeeVariants: profile.data ? tdeeVariants(profile.data, weights.data ?? [], foodDays.data ?? [], notes.data ?? []) : null,
+    switches: SWITCHES,
+    homeFeature: HOME_FEATURE,
     homeSections: HOME_SECTIONS,
     homeOrder: homeOrder(profile.data?.home_order),
     homeHidden: homeHidden(profile.data?.home_hidden),
@@ -816,6 +820,9 @@ const routes = [
   ['GET', /^\/api\/users\/([\w-]+)\/food-day$/, (m, _body, query) => foodDay(m[1], query)],
   ['GET', /^\/api\/users\/([\w-]+)\/alerts$/, (m) => alertsOf(m[1])],
   ['PUT', /^\/api\/users\/([\w-]+)\/profile$/, (m, body) => saveProfile(m[1], body)],
+  // What they can use in the app, and the coach's message about it.
+  ['PUT', /^\/api\/users\/([\w-]+)\/switch$/, (m, body) => setSwitch(need(), m[1], body)],
+  ['PUT', /^\/api\/users\/([\w-]+)\/note$/, (m, body) => setNote(need(), m[1], body)],
   ['POST', /^\/api\/users\/([\w-]+)\/signin-code$/, (m) => signInCode(m[1])],
   ['POST', /^\/api\/users\/([\w-]+)\/app-view$/, (m, body) => appView(m[1], body)],
   [

@@ -410,6 +410,10 @@ Apri Forza! Coach quando vuoi:
 - **Profile → Training section**: scegli **Hidden** per chi non registrerà mai gli allenamenti nell'app (per
   esempio vuole solo mangiare meglio). La scheda Allenati e le voci sugli allenamenti in Home spariscono; si
   può riattivarla in Impostazioni.
+- **Profile → What (nome) can use**: gli stessi interruttori della tua app (Cibo → Cosa può usare ogni persona).
+  Togli la spunta a una sezione, o a una parte della registrazione del cibo, per disattivarla per quella persona: vale
+  subito. Dopo la prima, Coach ti chiede un messaggio che spieghi il motivo; lo cambi o lo togli lì. Per il coach di
+  famiglia è sempre tutto attivo.
 - **Profile → Home page**: spunta le parti da mostrare e porta in alto quello che conta di più per la persona
   (per esempio i pulsanti del cibo per primi e l'allenamento in fondo), poi **Save Home page**. Di base si vedono
   solo la pesata del mattino, un pasto che sembra sbagliato, registra il cibo, prossimo allenamento, peso, cibo di

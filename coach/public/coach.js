@@ -21,6 +21,9 @@ const state = {
   signin: null,
   view: 'people',
   recal: null,
+  // The message being written to a person ({ id, text }), and who was asked about already.
+  note: null,
+  noteAsked: new Set(),
   users: [],
   selected: null,
   data: null,
@@ -2228,7 +2231,54 @@ function profileView(d) {
       ${p.onboarded_at ? `<p class="muted small">Set-up done on ${fmtDate(p.onboarded_at)}.</p>` : '<label class="row small"><input type="checkbox" name="finish_setup" value="1"> Set-up done: they go straight to the home screen</label>'}
       <div><button class="btn">Save profile</button></div>
     </form></div>
+    ${switchesView(d)}
     ${homeOrderView(d)}`
+}
+
+/** Whether a switch waits because something above it is off (as shared/coach-switches.mjs does in the app). */
+function closedAbove(d, off, id) {
+  const parent = d.switches.find((s) => s.id === id)?.parent
+  return id !== 'all' && (off.includes('all') || (parent !== undefined && off.includes(parent)))
+}
+
+/** What they can use in the app, section by section, and the message that says why something is off. */
+function switchesView(d) {
+  const p = d.profile ?? {}
+  const name = esc(p.display_name || 'this person')
+  const card = (body) => `<div class="card" id="switches-card"><h2>What ${name} can use</h2>${body}</div>`
+  if (state.family?.coach_id === state.selected) return card(`<p class="muted">${name} is the family coach: everything is always on.</p>`)
+  if (p.coach_note === undefined) return card('<p class="muted">Open <b>Setup</b> and click <b>Update the server</b> to turn sections of the app on and off.</p>')
+  const off = p.food_logging_off ?? []
+  const rows = d.switches
+    .map(({ id, parent, en }) => {
+      const closed = closedAbove(d, off, id)
+      return `<label class="row small" style="flex-wrap:nowrap;padding:3px 0 3px ${parent ? 26 : 0}px${closed ? ';opacity:.55' : ''}"><input type="checkbox" role="switch" data-switch="${esc(id)}" ${off.includes(id) || closed ? '' : 'checked'} ${closed ? 'disabled' : ''}> ${parent ? esc(en) : `<b>${esc(en)}</b>`}</label>`
+    })
+    .join('')
+  const writing = state.note?.id === state.selected ? state.note : null
+  const message = !off.length
+    ? ''
+    : writing
+      ? `<form class="stack" data-form="coach-note" style="margin-top:12px">
+          <label class="field"><b>Tell ${name} why?</b><textarea name="note" rows="4" maxlength="500" placeholder="For example: “Let’s take a break from counting calories. Just enjoy your workouts for two weeks!”">${esc(writing.text)}</textarea></label>
+          <p class="muted small">Only ${name} sees it: on Home and wherever something is off. It goes away once everything is on again.</p>
+          <div class="row"><button class="btn">Send message</button><button type="button" class="btn secondary" data-action="note-cancel">${p.coach_note ? 'Cancel' : 'No message'}</button></div>
+        </form>`
+      : `<div style="margin-top:12px">${p.coach_note ? `<p class="small"><b>Your message to ${name}</b><br><span style="white-space:pre-line;overflow-wrap:anywhere">${esc(p.coach_note)}</span></p>` : ''}
+          <div class="row"><button class="btn secondary small" data-action="note-write">${p.coach_note ? 'Change message' : `Write to ${name} why`}</button>${p.coach_note ? '<button class="btn secondary small" data-action="note-remove">Remove message</button>' : ''}</div></div>`
+  return card(`<p class="muted">Untick what you want to turn off: it applies at once, and disappears from ${name}'s app the next time it opens. The same switches are in your own app: Food → What each person can use.</p>
+    ${rows}
+    ${off.includes('all') ? `<p class="small">${name} sees “The coach is on vacation” and can only log their weight.</p>` : ''}
+    ${message}
+    <p class="muted small" style="margin-top:12px">For a meal between two people, both sides must be on. Steps, weigh-ins and workouts from other apps keep coming in; meals stop when food, or logging their own, is off. Nothing is deleted, and you can turn it back on at any time.</p>`)
+}
+
+/** Only these two cards: a profile being filled in above is not touched. */
+function renderSwitches() {
+  const card = document.getElementById('switches-card')
+  if (!card) return
+  card.outerHTML = switchesView(state.data)
+  document.getElementById('home-card').outerHTML = homeOrderView(state.data)
 }
 
 /** The order of the sections on their Home page: what they see first when they open Forza!. */
@@ -2240,12 +2290,15 @@ function homeOrderView(d) {
       const hidden = s.training && p.hide_training
       const notCoach = s.coach && state.family?.coach_id !== state.selected
       const noEnergy = s.energy && !p.show_energy_trend
+      const off = state.family?.coach_id === state.selected ? [] : (p.food_logging_off ?? [])
+      const feature = s.training ? 'workouts' : d.homeFeature[id]
+      const turnedOff = feature && (off.includes(feature) || closedAbove(d, off, feature))
       const on = !d.homeHidden.includes(id)
-      return `<tr><td>${i + 1}</td><td><label class="row small" style="flex-wrap:nowrap"><input type="checkbox" data-home-shown="${esc(id)}" ${on ? 'checked' : ''}> ${esc(s.en)}</label>${hidden ? ' <span class="muted small">(hidden: training section is off)</span>' : notCoach ? ' <span class="muted small">(hidden: not the family coach)</span>' : noEnergy ? ' <span class="muted small">(hidden: "Energy and weight in detail" is off)</span>' : ''}</td>
+      return `<tr><td>${i + 1}</td><td><label class="row small" style="flex-wrap:nowrap"><input type="checkbox" data-home-shown="${esc(id)}" ${on ? 'checked' : ''}> ${esc(s.en)}</label>${turnedOff ? ' <span class="muted small">(hidden: turned off above)</span>' : hidden ? ' <span class="muted small">(hidden: training section is off)</span>' : notCoach ? ' <span class="muted small">(hidden: not the family coach)</span>' : noEnergy ? ' <span class="muted small">(hidden: "Energy and weight in detail" is off)</span>' : ''}</td>
         <td class="row" style="flex-wrap:nowrap"><button class="btn secondary small" data-action="home-up" data-i="${i}" ${i ? '' : 'disabled'}>↑</button><button class="btn secondary small" data-action="home-down" data-i="${i}" ${i < d.homeOrder.length - 1 ? '' : 'disabled'}>↓</button></td></tr>`
     })
     .join('')
-  return `<div class="card"><h2>Home page</h2>
+  return `<div class="card" id="home-card"><h2>Home page</h2>
     <p class="muted">What they see first when they open Forza!. Tick the parts to show, move them up or down, then save: their phone shows the new Home page the next time the app opens. They can also change it in the app (Settings → Arrange the Home page).</p>
     <table><tbody>${rows}</tbody></table>
     <div class="row" style="margin-top:8px"><button class="btn" data-action="home-save">Save Home page</button>${p.home_order || p.home_hidden ? '<button class="btn secondary" data-action="home-reset">Back to the usual Home page</button>' : ''}</div>
@@ -2597,6 +2650,31 @@ app.addEventListener('change', async (e) => {
     state.data.homeHidden = e.target.checked ? state.data.homeHidden.filter((x) => x !== id) : [...state.data.homeHidden, id]
     return
   }
+  // Something they can use, on or off: at once. What is being written to them stays.
+  if (e.target.dataset?.switch) {
+    const { selected, data } = state
+    const what = e.target.dataset.switch
+    const on = e.target.checked
+    const draft = document.querySelector('#switches-card textarea')
+    if (draft && state.note) state.note.text = draft.value
+    document.querySelectorAll('[data-switch]').forEach((x) => (x.disabled = true))
+    let ask = false
+    try {
+      Object.assign(data.profile, await api(`/api/users/${selected}/switch`, { method: 'PUT', body: { what, on } }))
+      if (!data.profile.food_logging_off.length) state.note = null
+      // Just turned off, with no message yet: the moment to say why, asked once per person.
+      ask = !on && !data.profile.coach_note && !state.note && !state.noteAsked.has(selected)
+      if (ask) {
+        state.noteAsked.add(selected)
+        state.note = { id: selected, text: '' }
+      }
+    } catch (err) {
+      toast(`Error: ${err.message}`)
+    }
+    if (state.data !== data) return
+    renderSwitches()
+    return (ask ? document.querySelector('#switches-card textarea') : document.querySelector(`[data-switch="${what}"]`))?.focus()
+  }
   if (e.target.id === 'weights-csv') {
     const file = e.target.files?.[0]
     if (!file) return
@@ -2843,6 +2921,17 @@ app.addEventListener('click', async (e) => {
       await loadModels(order.at(-1).provider)
       return render()
     }
+    if (action === 'note-write' || action === 'note-cancel') {
+      state.note = action === 'note-write' ? { id: state.selected, text: state.data.profile.coach_note } : null
+      renderSwitches()
+      return document.querySelector('#switches-card textarea')?.focus()
+    }
+    if (action === 'note-remove') {
+      const { selected, data } = state
+      Object.assign(data.profile, await api(`/api/users/${selected}/note`, { method: 'PUT', body: { note: '' } }))
+      toast('Message removed')
+      return renderSwitches()
+    }
     if (action === 'home-up' || action === 'home-down') {
       const order = state.data.homeOrder
       const i = Number(btn.dataset.i)
@@ -3081,6 +3170,13 @@ app.addEventListener('submit', async (e) => {
       state.kb = await api('/api/kb')
       toast('Saved: everyone sees it the next time they open Learn')
       return render()
+    }
+    if (form.dataset.form === 'coach-note') {
+      const { selected, data } = state
+      Object.assign(data.profile, await api(`/api/users/${selected}/note`, { method: 'PUT', body: { note: form.elements.note.value } }))
+      state.note = null
+      toast('Message saved')
+      return renderSwitches()
     }
     if (form.dataset.form === 'profile') {
       const body = { ...data, finish_setup: Boolean(data.finish_setup) }

@@ -1,29 +1,7 @@
+import { closedAbove, HOME_FEATURE, SWITCHES } from '../../../shared/coach-switches.mjs'
 import type { CoachSwitch, Profile } from './types'
 
-/** Every switch of the family coach, in the order shown; a switch with a `parent` goes off with it. */
-export const SWITCHES: { id: CoachSwitch; parent?: CoachSwitch }[] = [
-  { id: 'all' },
-  { id: 'workouts' },
-  { id: 'food' },
-  { id: 'own', parent: 'food' },
-  { id: 'photo_ai', parent: 'food' },
-  { id: 'recipes', parent: 'food' },
-  { id: 'to_others', parent: 'food' },
-  { id: 'from_others', parent: 'food' },
-  { id: 'weight' },
-  { id: 'steps' },
-  { id: 'progress' },
-  { id: 'photos', parent: 'progress' },
-  { id: 'learn' },
-  { id: 'challenge' },
-  { id: 'family' },
-]
-
-/** Whether a switch waits because something above it is off: it keeps its place for when that is on again. */
-export function closedAbove(off: CoachSwitch[], id: CoachSwitch): boolean {
-  const parent = SWITCHES.find((s) => s.id === id)?.parent
-  return id !== 'all' && (off.includes('all') || (parent !== undefined && off.includes(parent)))
-}
+export { closedAbove, HOME_FEATURE, SWITCHES }
 
 /** Whether this person can use something: on, unless the family coach turned it off, or what it belongs to. */
 export function featureOn(profile: Pick<Profile, 'food_logging_off'> | null | undefined, id: CoachSwitch): boolean {
@@ -51,18 +29,3 @@ const PAGES: [RegExp, CoachSwitch][] = [
 
 /** What a page belongs to; null for Home and Settings, always open. */
 export const featureOfPage = (pathname: string): CoachSwitch | null => PAGES.find(([p]) => p.test(pathname))?.[1] ?? null
-
-/** The sections of Home that go with a section of the app (the ids of shared/home-sections; training has its own mark). */
-export const HOME_FEATURE: Record<string, CoachSwitch> = {
-  weighin: 'weight',
-  anomaly: 'own',
-  checkin: 'food',
-  summary: 'food',
-  log: 'own',
-  tip: 'learn',
-  weight: 'weight',
-  trend: 'progress',
-  food: 'food',
-  family: 'family',
-  points: 'challenge',
-}

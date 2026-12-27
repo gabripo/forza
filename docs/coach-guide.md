@@ -387,6 +387,9 @@ Open Forza! Coach whenever you like:
 - **Profile → Training section**: choose **Hidden** for someone who will never log workouts in the app (for
   example, they only want to eat better). The Train tab and the workout items on Home disappear; they can
   change it back in Settings.
+- **Profile → What (name) can use**: the same switches as in your app (Food → What each person can use). Untick a
+  section or a part of the food logging to turn it off for that person: it applies at once. After the first one, Coach
+  asks for a message saying why; change or remove it there. For the family coach everything is always on.
 - **Profile → Home page**: tick the parts to show and move what matters most to the top (for example the
   food buttons first and the workout last), then **Save Home page**. By default only the morning weigh-in, a
   meal that looks wrong, log food, next workout, weight, food today and (for you) your family are shown. They can
