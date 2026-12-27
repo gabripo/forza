@@ -1,6 +1,7 @@
 import { ArrowUpDown, Barcode, BookOpen, Camera, Check, ChevronRight, Footprints, Lightbulb, ListChecks, Mic, Play, Plus, RefreshCw, Scale, Settings as SettingsIcon, TrendingUp, Trophy } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { CoachNote } from '../components/CoachNote'
 import { BarChart, MacroBar, Ring } from '../components/charts'
 import { AppHandoffCard } from '../components/AppHandoff'
 import { ConsistencyLink } from '../components/Consistency'
@@ -513,6 +514,9 @@ export function Dashboard() {
 
       {/* In Safari on an iPhone: a code for the Forza! icon on the Home Screen, which keeps its own sign-in. */}
       <AppHandoffCard name={profile.display_name} />
+
+      {/* Why something is missing from their app, in the coach's own words. */}
+      <CoachNote dismissible />
 
       {/* The sections in the person's order, without the ones they hid. */}
       {homeOrder(profile.home_order)

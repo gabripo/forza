@@ -1,10 +1,11 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, MessageCircle } from 'lucide-react'
 import { useState } from 'react'
 import { getFamilyFoodLogging, setFoodLogging, useAsync } from '../lib/data'
 import { closedAbove, SWITCHES } from '../lib/features'
 import { useI18n } from '../lib/i18n'
 import type { CoachSwitch } from '../lib/types'
-import { Card, cx } from './ui'
+import { CoachNoteSheet } from './CoachNoteSheet'
+import { Button, Card, cx } from './ui'
 
 /**
  * For the family coach, at the bottom of the Food page: what each other person can use, section by section. One person
@@ -16,7 +17,12 @@ export function CoachSwitchesCard() {
   const [open, setOpen] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  // Whose message is being written; and who was asked about already, so that turning off more does not ask each time.
+  const [writing, setWriting] = useState<string | null>(null)
+  const [asked, setAsked] = useState<string[]>([])
   if (!q.data?.length) return null
+
+  const to = q.data.find((p) => p.id === writing)
 
   async function change(id: string, what: CoachSwitch, on: boolean) {
     setBusy(true)
@@ -24,6 +30,11 @@ export function CoachSwitchesCard() {
     try {
       await setFoodLogging(id, what, on)
       await q.reload()
+      // Just turned off, with no message yet: the moment to say why. (No `note`: a server not updated yet.)
+      if (!on && !asked.includes(id) && q.data?.find((p) => p.id === id)?.note === '') {
+        setAsked([...asked, id])
+        setWriting(id)
+      }
     } catch {
       setFailed(true)
     } finally {
@@ -55,6 +66,19 @@ export function CoachSwitchesCard() {
               </button>
               {shown ? (
                 <div className="grid gap-1 pt-1">
+                  {p.off.length && p.note !== undefined ? (
+                    <div className="mx-2 mb-1 grid justify-items-start gap-2 rounded-xl bg-card p-3">
+                      {p.note ? (
+                        <p className="text-sm">
+                          <b className="block">{t('coachNote.yours', { name: p.name })}</b>
+                          <span className="break-words whitespace-pre-line text-ink-2">{p.note}</span>
+                        </p>
+                      ) : null}
+                      <Button size="sm" variant="secondary" onClick={() => setWriting(p.id)}>
+                        <MessageCircle className="size-4" aria-hidden /> {t(p.note ? 'coachNote.edit' : 'coachNote.write', { name: p.name })}
+                      </Button>
+                    </div>
+                  ) : null}
                   {SWITCHES.map(({ id, parent }) => {
                     const closed = closedAbove(p.off, id)
                     const on = !p.off.includes(id) && !closed
@@ -90,6 +114,7 @@ export function CoachSwitchesCard() {
         </p>
       ) : null}
       <p className="mt-3 text-xs text-ink-3">{t('coachSwitch.note')}</p>
+      {to ? <CoachNoteSheet person={{ id: to.id, name: to.name, note: to.note ?? '' }} onClose={() => setWriting(null)} onSaved={q.reload} /> : null}
     </Card>
   )
 }

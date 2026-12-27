@@ -1,6 +1,7 @@
 import { Camera, ChevronDown, ImagePlus, Lock, PenLine, Sparkles, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { CoachNote } from '../../components/CoachNote'
 import { CameraCapture } from '../../components/CameraCapture'
 import { LogForPicker, useLogFor } from '../../components/LogFor'
 import { LogWhenPicker } from '../../components/LogWhen'
@@ -167,6 +168,7 @@ export function FoodSnap() {
         <p className="flex items-start gap-3 rounded-3xl border border-line bg-card-2 p-3 text-sm text-ink-2">
           <Lock className="size-5 shrink-0 text-ink-3" aria-hidden /> {t('photoAi.off')}
         </p>
+        <CoachNote />
       </div>
     )
   }

@@ -1,6 +1,7 @@
 import { ArrowUpDown, ChevronRight, HeartPulse, LogOut, Smartphone } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { CoachNote } from '../components/CoachNote'
 import { Button, Card, Field, Input, NumberInput, PageHeader, Segmented } from '../components/ui'
 import { useApp } from '../lib/auth'
 import { featureOn } from '../lib/features'
@@ -38,6 +39,7 @@ export function Settings() {
   return (
     <div className="grid gap-4">
       <PageHeader title={t('settings.title')} subtitle={session?.user.email} back="/" />
+      <CoachNote />
 
       <div className="grid gap-2">
         {featureOn(profile, 'steps') ? (

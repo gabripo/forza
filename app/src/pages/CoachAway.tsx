@@ -1,5 +1,6 @@
 import { CheckCircle2, Palmtree, Scale, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { CoachNote } from '../components/CoachNote'
 import { LogWeightSheet } from '../components/LogWeightSheet'
 import { Button, Card, Loading } from '../components/ui'
 import { WeightHistory } from '../components/WeightHistory'
@@ -57,6 +58,7 @@ export function CoachAway() {
         <h1 className="text-3xl font-extrabold">{t('away.title')}</h1>
         <p className="text-lg text-ink-2">{t('away.text')}</p>
       </header>
+      <CoachNote />
 
       <Card title={t(todays.length ? 'away.done' : 'away.weigh')}>
         {todays.length ? (

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useApp } from '../lib/auth'
 import { featureOn } from '../lib/features'
 import { useI18n } from '../lib/i18n'
+import { CoachNote } from './CoachNote'
 import { LogForPicker, useLogFor } from './LogFor'
 import { Button, Loading, PageHeader } from './ui'
 
@@ -22,6 +23,7 @@ export function FoodLoggingOffCard() {
           <span className="text-ink-2">{t('foodLogging.offText')}</span>
         </p>
       </div>
+      <CoachNote />
       {logFor.people.length ? (
         <Button variant="secondary" className="border border-ink-3 bg-card" onClick={() => navigate(featureOn(profile, 'family') ? '/family' : '/food/add')}>
           <Users className="size-5" aria-hidden /> {t('foodLogging.forOthers')}

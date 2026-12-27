@@ -140,6 +140,11 @@ dall'app di quella persona: la scheda in basso, i riquadri in Home e le impostaz
 disattivata il coach. Così qualcuno può tenere gli allenamenti senza il cibo. Non si cancella nulla, si può riattivare
 tutto, e il coach di famiglia ha sempre tutto attivo. Serve il server aggiornato.
 
+**Spiega il motivo, con parole tue.** Quando disattivi qualcosa per una persona, l'app ti chiede un messaggio per lei
+(fino a 500 caratteri; **Nessun messaggio** per saltarlo). Lo vede solo quella persona: in Home finché non tocca **Ho
+capito**, poi nelle Impostazioni e dove qualcosa è disattivato, anche sotto «Il coach è in vacanza». Il messaggio è uno
+per persona: lo cambi o lo togli dallo stesso riquadro. Si cancella quando torna tutto attivo.
+
 **Gli interruttori sotto Cibo (e Progressi).** Per scelte più precise, con **Cibo** ancora attivo: **Registrare il
 proprio cibo** (disattivato: si vedono il cibo e gli obiettivi, ma non si possono aggiungere, modificare o eliminare
 pasti), **Stime AI dalle foto del cibo** (sotto), **Ricette, menù e lista della spesa**, **Registrare per gli altri**

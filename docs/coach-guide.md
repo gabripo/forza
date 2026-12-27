@@ -137,6 +137,11 @@ its cards on Home and its settings; an old link to it says that the coach turned
 workouts with no food at all. Nothing is deleted, everything can be turned on again, and the family coach always has
 everything. Needs the server updated.
 
+**Say why, in your own words.** When you turn something off for a person, the app asks for a message for them (up to
+500 characters; **No message** skips it). Only that person sees it: on Home until they tap **Got it**, then in Settings
+and wherever something is off, also under "The coach is on vacation". There is one message per person: change or remove
+it from the same card. It is deleted when everything is on again.
+
 **The switches under Food (and Progress).** For finer choices, with **Food** still on: **Logging their own food**
 (off: they see their food and targets, but cannot add, change or delete meals), **AI estimates from food photos**
 (below), **Recipes, menus and shopping list**, **Logging for the others** and **The others logging for (name)**. A

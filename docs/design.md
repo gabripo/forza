@@ -590,6 +590,8 @@ directions to `food`; `photos` to `progress`), and which section each page and e
 `TurnedOff` in place of any page of a closed section, so no link gets around it; tabs, cards and settings are left
 out by the same functions. On the server `food` counts as every food direction off, and `food-estimate` refuses the AI
 of a closed section (`section_off`); the other sections are closed by the app only.
+`profiles.coach_note` is the coach's message to that person about it (`set_coach_note()`, same guard trigger, which also
+clears it when nothing is off). `CoachNote` shows it; the card asks for it after the first switch turned off.
 
 **The family at a glance (family coach only).** On the coach's Home, **Your family today** has one line per person:
 calories eaten against their target, and how many meals. It opens **Your family**: day by day (back four weeks),

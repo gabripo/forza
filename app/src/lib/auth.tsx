@@ -121,7 +121,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (p) setProfile(p)
   }, [userId])
 
-  // Back on screen (the app often stays open for days): what the family coach turned off or on meanwhile. Only that is
+  // Back on screen (the app often stays open for days): what the family coach turned off or on, or wrote, meanwhile. Only that is
   // changed, and only when it is different, so that a page being filled in is not touched.
   useEffect(() => {
     if (!userId) return
@@ -129,8 +129,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (document.visibilityState !== 'visible') return
       getProfile(userId)
         .then((p) => {
-          const off = p?.food_logging_off ?? []
-          setProfile((now) => (!p || !now || now.id !== p.id || [...(now.food_logging_off ?? [])].sort().join() === [...off].sort().join() ? now : { ...now, food_logging_off: off }))
+          const key = (x: Profile) => JSON.stringify([[...(x.food_logging_off ?? [])].sort(), x.coach_note ?? ''])
+          setProfile((now) => (!p || !now || now.id !== p.id || key(now) === key(p) ? now : { ...now, food_logging_off: p.food_logging_off ?? [], coach_note: p.coach_note }))
         })
         .catch(() => {})
     }

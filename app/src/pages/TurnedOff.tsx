@@ -1,5 +1,6 @@
 import { Home, Lock } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { CoachNote } from '../components/CoachNote'
 import { Button } from '../components/ui'
 import { useI18n } from '../lib/i18n'
 
@@ -14,6 +15,7 @@ export function TurnedOff() {
       </span>
       <h1 className="text-2xl font-extrabold">{t('turnedOff.title')}</h1>
       <p className="text-ink-2">{t('turnedOff.text')}</p>
+      <CoachNote />
       <Button onClick={() => navigate('/', { replace: true })}>
         <Home className="size-5" aria-hidden /> {t('nav.home')}
       </Button>

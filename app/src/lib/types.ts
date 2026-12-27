@@ -80,6 +80,8 @@ export interface Profile {
   show_energy_trend?: boolean
   /** What the family coach turned off for this person: sections of the app, parts of the food logging. */
   food_logging_off?: CoachSwitch[]
+  /** What the family coach wrote to this person about what is off (missing on a server not updated yet). */
+  coach_note?: string
   /** Shown on the family challenge board. */
   challenge_opt_in: boolean
   /** Build With Science workouts are synced by Forza! Coach. */
